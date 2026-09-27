@@ -1,0 +1,12 @@
+# An override that builds the image locally instead of pulling it. Only needed
+# when CI is not the one building — a laptop, or a first deploy before the
+# pipeline exists.
+#
+#   IMAGE_TAG=local docker compose -f compose.yaml -f compose.build.yaml up -d --build
+#
+# On a 1 GB box this runs Vite and TypeScript inside the container and needs the
+# swap from docs/DEPLOY.md. The pipeline exists so you do not have to do this.
+services:
+  app:
+    build: .
+    pull_policy: build

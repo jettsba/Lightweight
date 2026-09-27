@@ -1,0 +1,48 @@
+# Lightweight as its own compose project. It publishes no host port: the shared
+# Caddy proxy reaches it over the `edge` network, so every other project on this
+# box can serve through the same 80/443 without a collision.
+#
+# This file only *runs* an image — GitHub Actions builds it (see
+# .github/workflows/deploy.yml), the server pulls it:
+#
+#   docker network create edge   # once per box
+#   cp .env.example .env         # then fill in API_TOKEN
+#   sh update.sh latest
+#
+# To build on this machine instead (a laptop, or a server with no CI):
+#   docker compose -f compose.yaml -f compose.build.yaml up -d --build
+
+# Pinned so the volume is `lightweight_data` whatever the directory is called.
+name: lightweight
+
+services:
+  app:
+    image: ${IMAGE_REPO:-ghcr.io/jettsba/lightweight}:${IMAGE_TAG:-latest}
+    container_name: lightweight
+    restart: unless-stopped
+    environment:
+      # Required. Without it the API is open to anything that can reach the container.
+      API_TOKEN: ${API_TOKEN:?set API_TOKEN in .env}
+      TZ: ${TZ:-Asia/Tbilisi}
+      BACKUP_AT: ${BACKUP_AT:-04:00}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+      NODE_OPTIONS: --max-old-space-size=192
+    volumes:
+      - data:/data
+    networks:
+      - edge
+    # A one-user log needs very little. The cap keeps one project from taking
+    # the whole box down, which matters on a 1 GB machine.
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  data:
+
+networks:
+  edge:
+    external: true

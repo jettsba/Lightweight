@@ -1,0 +1,35 @@
+# One block per project. Caddy gets and renews the certificate by itself;
+# the only requirement is that the domain's A record points at this box.
+#
+# Replace lightweight.example.com with your domain, then:
+#   docker compose -f caddy-compose.yaml up -d
+#   docker compose -f caddy-compose.yaml exec caddy caddy reload --config /etc/caddy/Caddyfile
+
+lightweight.lol {
+	encode zstd gzip
+
+	# The app container, by its name on the `edge` network.
+	reverse_proxy lightweight:8080
+
+	header {
+		# The app is same-origin only; it loads fonts from its own bundle.
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+
+	log {
+		output file /data/lightweight-access.log {
+			roll_size 10MiB
+			roll_keep 3
+		}
+	}
+}
+
+# A second project later looks like this — no port juggling, no nginx config:
+#
+# other.example.com {
+# 	reverse_proxy other-app:3000
+# }

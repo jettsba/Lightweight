@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "design/directions/index.html"
+        ],
+        "createdAt": "2026-09-27T13:17:05.553Z",
+        "reason": "Archived mockup rounds that chose the app's style; they are standalone pages with their own Google Fonts and explanatory type, not product surfaces. DESIGN.md documents the app. Decided by Claude, not the user."
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "design/directions/round-1.html"
+        ],
+        "createdAt": "2026-09-27T13:17:05.574Z",
+        "reason": "Archived mockup rounds that chose the app's style; they are standalone pages with their own Google Fonts and explanatory type, not product surfaces. DESIGN.md documents the app. Decided by Claude, not the user."
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "design/directions/round-2.html"
+        ],
+        "createdAt": "2026-09-27T13:17:05.590Z",
+        "reason": "Archived mockup rounds that chose the app's style; they are standalone pages with their own Google Fonts and explanatory type, not product surfaces. DESIGN.md documents the app. Decided by Claude, not the user."
+      }
+    ]
+  }
+}

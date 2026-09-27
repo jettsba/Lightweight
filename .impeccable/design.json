@@ -1,0 +1,217 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-27T00:00:00Z",
+  "title": "Design System: Lightweight",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ink Ground",
+        "canonical": "#0b0a09",
+        "tonalRamp": ["oklch(15% 0.008 60)", "oklch(25% 0.008 60)", "oklch(35% 0.008 60)", "oklch(45% 0.008 60)", "oklch(57% 0.008 60)", "oklch(69% 0.008 60)", "oklch(82% 0.008 60)", "oklch(95% 0.008 60)"]
+      },
+      "raise": {
+        "role": "neutral",
+        "displayName": "Raise",
+        "canonical": "#141210",
+        "tonalRamp": ["oklch(15% 0.009 65)", "oklch(25% 0.009 65)", "oklch(35% 0.009 65)", "oklch(45% 0.009 65)", "oklch(57% 0.009 65)", "oklch(69% 0.009 65)", "oklch(82% 0.009 65)", "oklch(95% 0.009 65)"]
+      },
+      "bone": {
+        "role": "neutral",
+        "displayName": "Bone",
+        "canonical": "#e9e1cd",
+        "tonalRamp": ["oklch(15% 0.024 90)", "oklch(26% 0.024 90)", "oklch(37% 0.024 90)", "oklch(48% 0.024 90)", "oklch(60% 0.024 90)", "oklch(72% 0.024 90)", "oklch(84% 0.024 90)", "oklch(95% 0.024 90)"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#0b0a09",
+        "tonalRamp": ["oklch(15% 0.008 60)", "oklch(25% 0.008 60)", "oklch(35% 0.008 60)", "oklch(45% 0.008 60)", "oklch(57% 0.008 60)", "oklch(69% 0.008 60)", "oklch(82% 0.008 60)", "oklch(95% 0.008 60)"]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Bone",
+        "canonical": "#aaa294",
+        "tonalRamp": ["oklch(15% 0.018 88)", "oklch(26% 0.018 88)", "oklch(37% 0.018 88)", "oklch(48% 0.018 88)", "oklch(60% 0.018 88)", "oklch(70% 0.018 88)", "oklch(83% 0.018 88)", "oklch(95% 0.018 88)"]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "rgba(233, 225, 205, 0.3)",
+        "tonalRamp": ["rgba(233, 225, 205, 0.06)", "rgba(233, 225, 205, 0.1)", "rgba(233, 225, 205, 0.16)", "rgba(233, 225, 205, 0.22)", "rgba(233, 225, 205, 0.3)", "rgba(233, 225, 205, 0.45)", "rgba(233, 225, 205, 0.65)", "rgba(233, 225, 205, 1)"]
+      },
+      "line-quiet": {
+        "role": "neutral",
+        "displayName": "Quiet Rule",
+        "canonical": "rgba(233, 225, 205, 0.16)",
+        "tonalRamp": ["rgba(233, 225, 205, 0.04)", "rgba(233, 225, 205, 0.08)", "rgba(233, 225, 205, 0.12)", "rgba(233, 225, 205, 0.16)", "rgba(233, 225, 205, 0.24)", "rgba(233, 225, 205, 0.4)", "rgba(233, 225, 205, 0.6)", "rgba(233, 225, 205, 1)"]
+      },
+      "red": {
+        "role": "primary",
+        "displayName": "Press Red",
+        "canonical": "#d42a1e",
+        "tonalRamp": ["oklch(18% 0.09 30)", "oklch(28% 0.13 30)", "oklch(38% 0.17 30)", "oklch(46% 0.19 30)", "oklch(54% 0.21 30)", "oklch(66% 0.17 30)", "oklch(80% 0.1 30)", "oklch(94% 0.03 30)"]
+      },
+      "red-light": {
+        "role": "primary",
+        "displayName": "Signal Red",
+        "canonical": "#ef4a3c",
+        "tonalRamp": ["oklch(18% 0.09 32)", "oklch(28% 0.13 32)", "oklch(38% 0.17 32)", "oklch(48% 0.19 32)", "oklch(62% 0.2 32)", "oklch(73% 0.15 32)", "oklch(85% 0.08 32)", "oklch(95% 0.025 32)"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "One per screen: the greeting, finish and logs headlines, the body-weight figure, plan names. 900 at font-stretch 75%." },
+      "headline": { "displayName": "Headline", "purpose": "Exercise names on a full card, profile section headings, finish stats." },
+      "title": { "displayName": "Title", "purpose": "Compact card names, panel and dialog headings, achievement titles, the workout clock." },
+      "numeral": { "displayName": "Numeral", "purpose": "The data class. Weights, reps, set counts, the 250px watermark digit. Always 900 / 75% width / tabular-nums / zero letter-spacing." },
+      "body": { "displayName": "Body", "purpose": "Default for anything written in words. 500 at 100% width, uppercase, 0.05em." },
+      "label": { "displayName": "Label", "purpose": "Units, sublabels, table headers, hints, legends. 12px is the product-wide floor." }
+    },
+    "shadows": [
+      { "name": "stroke-hair", "value": "inset 0 0 0 1.5px rgba(233, 225, 205, 0.3)", "purpose": "Hairline box: the progression line, the verify row, scrolling exercise chips. Not a shadow — the border mechanism, chosen so a state change never reflows." },
+      { "name": "stroke-rule", "value": "inset 0 0 0 2px rgba(233, 225, 205, 0.3)", "purpose": "Resting 2px frame on outline buttons, day tiles, rep inputs, feeling toggles, achievement stamps." },
+      { "name": "stroke-bone", "value": "inset 0 0 0 2px #e9e1cd", "purpose": "A box that holds a value you own: weight boxes, profile fields, dialogs, toasts." },
+      { "name": "stroke-signal", "value": "inset 0 0 0 2px #ef4a3c", "purpose": "Attention frame: a missed set, an invalid field, a destructive control, the Heavy feeling, the selected day." },
+      { "name": "sheet-rule", "value": "0 -2px 0 #e9e1cd", "purpose": "The only non-inset shadow in the product. Zero blur, zero spread: a printed top rule on the bottom sheet, not a glow." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Default easing: press feedback, overlay fades, the achievement stamp." },
+      { "name": "ease-drawer", "value": "cubic-bezier(0.32, 0.72, 0, 1)", "purpose": "Bottom sheet translate only, 260ms." },
+      { "name": "press", "value": "transform: scale(0.97) 120ms var(--ease-out)", "purpose": "Every enabled button on :active. Stripped under prefers-reduced-motion." },
+      { "name": "state-swap", "value": "160ms ease (background-color, color, box-shadow, opacity)", "purpose": "Colour and stroke state changes on buttons and rep inputs." },
+      { "name": "stamp", "value": "stamp 420ms var(--ease-out) both; delay calc(160ms + var(--i) * 90ms)", "purpose": "The only authored moment in the product: an achievement lands oversized and faint at scale(1.12) rotate(-1.5deg), then presses flat. Staggered by --i. Becomes a 200ms fade under prefers-reduced-motion." },
+      { "name": "dialog", "value": "opacity 180ms, scale 180ms var(--ease-out) from scale(0.96)", "purpose": "Centred dialog enter and exit." }
+    ],
+    "breakpoints": [
+      { "name": "short", "value": "max-height: 740px" },
+      { "name": "logs-narrow", "value": "max-width: 640px" },
+      { "name": "wide", "value": "min-width: 900px" },
+      { "name": "desktop-pointer", "value": "min-width: 900px and (pointer: fine)" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Go Button",
+      "kind": "button",
+      "refersTo": "button-go",
+      "description": "The primary action: START / RESUME WORKOUT. A red fill is an action.",
+      "html": "<button class=\"ds-btn-go\">RESUME WORKOUT <small>14M 36S</small></button>",
+      "css": ".ds-btn-go { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; height: 68px; background: #d42a1e; color: #0b0a09; border: 0; border-radius: 0; font: 900 34px/1 'Tektur Variable', 'Arial Narrow', system-ui, sans-serif; font-stretch: 75%; letter-spacing: 0; text-transform: uppercase; cursor: pointer; transition: transform 120ms cubic-bezier(0.23,1,0.32,1), background-color 160ms ease; } .ds-btn-go small { font: 900 20px/1 'Tektur Variable', 'Arial Narrow', system-ui, sans-serif; font-stretch: 75%; letter-spacing: 0; font-variant-numeric: tabular-nums; } .ds-btn-go:active { transform: scale(0.97); } .ds-btn-go:focus-visible { outline: 2px solid #ef4a3c; outline-offset: 3px; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-line",
+      "description": "Secondary action. A 2px rule stroke that lifts to full bone on hover; the danger variant recolours text and stroke to Signal Red.",
+      "html": "<button class=\"ds-btn-line\">EXPORT CSV</button> <button class=\"ds-btn-line ds-danger\">DISCARD WORKOUT</button>",
+      "css": ".ds-btn-line { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 18px; background: none; color: #e9e1cd; border: 0; border-radius: 0; box-shadow: inset 0 0 0 2px rgba(233,225,205,0.3); font: 500 13px/1.4 'Tektur Variable', 'Arial Narrow', system-ui, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; transition: transform 120ms cubic-bezier(0.23,1,0.32,1), box-shadow 160ms ease; } .ds-btn-line:hover { box-shadow: inset 0 0 0 2px #e9e1cd; } .ds-btn-line:active { transform: scale(0.97); } .ds-btn-line:focus-visible { outline: 2px solid #ef4a3c; outline-offset: 3px; } .ds-btn-line.ds-danger { color: #ef4a3c; box-shadow: inset 0 0 0 2px #ef4a3c; } .ds-btn-line.ds-danger:hover { box-shadow: inset 0 0 0 2px #ef4a3c; }"
+    },
+    {
+      "name": "Header Bar",
+      "kind": "nav",
+      "refersTo": "header-button",
+      "description": "Sticky 56px header on a rigid 44px | 1fr | 44px grid. Centre shows programme state or the run control; a workout in progress is never hidden behind START.",
+      "html": "<div class=\"ds-hd\"><button class=\"ds-ic\" aria-label=\"Plans\"><svg viewBox=\"0 0 24 24\"><path d=\"M4 6h16v14H4zM4 10.5h16M8.5 3v5M15.5 3v5M8 14.5h3M13 14.5h3M8 17.5h3\"/></svg></button><span class=\"ds-hd-state\">WEEK 1 <small>/ 12</small></span><button class=\"ds-ic\" aria-label=\"Profile\"><svg viewBox=\"0 0 24 24\"><path d=\"M12 3.5l4.25 4.25L12 12 7.75 7.75zM4 21v-1.75L8.5 15h7l4.5 4.25V21\"/></svg></button></div>",
+      "css": ".ds-hd { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; height: 56px; background: #0b0a09; color: #e9e1cd; font: 500 13px/1.4 'Tektur Variable', 'Arial Narrow', system-ui, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; } .ds-hd svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: square; stroke-linejoin: miter; } .ds-ic { width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; color: inherit; cursor: pointer; transition: color 160ms ease; } .ds-ic:hover { color: #e9e1cd; } .ds-ic:focus-visible { outline: 2px solid #ef4a3c; outline-offset: 3px; } .ds-hd-state { justify-self: center; display: flex; align-items: baseline; gap: 8px; font: 900 18px/1 'Tektur Variable', 'Arial Narrow', system-ui, sans-serif; font-stretch: 75%; letter-spacing: 0; } .ds-hd-state small { font: 500 12px/1 'Tektur Variable', 'Arial Narrow', system-ui, sans-serif; letter-spacing: 0.05em; color: #aaa294; }"
+    },
+    {
+      "name": "Day Tile",
+      "kind": "chip",
+      "refersTo": "day-tile",
+      "description": "Home-screen day picker. The suggested day carries a Signal Red frame and grain behind its letter — a red frame is attention, never an action.",
+      "html": "<div class=\"ds-days\"><button class=\"ds-day\" role=\"radio\" aria-checked=\"false\"><b>A</b><span>PRESS + QUADS</span></button><button class=\"ds-day ds-on\" role=\"radio\" aria-checked=\"true\"><b>C</b><span>DELTS + LEGS + ARMS</span></button></div>",
+      "css": ".ds-days { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font: 500 13px/1.4 'Tektur Variable', 'Arial Narrow', system-ui, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; } .ds-day { position: relative; display: grid; grid-template-rows: auto auto; align-content: space-between; min-height: 110px; padding: 12px; text-align: left; overflow: hidden; background: none; border: 0; border-radius: 0; color: #e9e1cd; box-shadow: inset 0 0 0 2px rgba(233,225,205,0.3); cursor: pointer; transition: transform 120ms cubic-bezier(0.23,1,0.32,1), box-shadow 160ms ease; } .ds-day b { font: 900 62px/0.78 'Tektur Variable', 'Arial Narrow', system-ui, sans-serif; font-stretch: 75%; letter-spacing: 0; } .ds-day span { font-size: 12px; line-height: 1.25; } .ds-day:active { transform: scale(0.97); } .ds-day:focus-visible { outline: 2px solid #ef4a3c; outline-offset: 3px; } .ds-day.ds-on { color: #ef4a3c; box-shadow: inset 0 0 0 2px #ef4a3c; } .ds-day.ds-on span { color: #e9e1cd; }"
+    },
+    {
+      "name": "Weight Box",
+      "kind": "input",
+      "refersTo": "weight-box",
+      "description": "The per-exercise working weight: 44px steppers flanking a 42px Signal Red numeral, in a 2px bone box. The invalid state swaps the bone stroke for Signal Red.",
+      "html": "<div class=\"ds-wbox\"><button class=\"ds-stp\" aria-label=\"Less\"><svg viewBox=\"0 0 24 24\"><path d=\"M5 12h14\"/></svg></button><span class=\"ds-wv\"><input class=\"ds-w-in\" value=\"62.5\" inputmode=\"decimal\" aria-label=\"Weight\"><span class=\"ds-u\">KG</span></span><button class=\"ds-stp\" aria-label=\"More\"><svg viewBox=\"0 0 24 24\"><path d=\"M5 12h14M12 5v14\"/></svg></button></div>",
+      "css": ".ds-wbox { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; align-items: center; min-height: 64px; background: #0b0a09; color: #e9e1cd; box-shadow: inset 0 0 0 2px #e9e1cd; font: 500 13px/1.4 'Tektur Variable', 'Arial Narrow', system-ui, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; } .ds-wbox svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: square; stroke-linejoin: miter; } .ds-stp { height: 100%; min-height: 48px; display: grid; place-items: center; background: none; border: 0; color: inherit; cursor: pointer; } .ds-stp:active { color: #ef4a3c; } .ds-stp:focus-visible { outline: 2px solid #ef4a3c; outline-offset: -4px; } .ds-wv { min-width: 0; display: flex; align-items: baseline; justify-content: center; gap: 4px; } .ds-w-in { min-width: 0; width: 100%; max-width: 4.6ch; text-align: right; background: none; border: 0; border-radius: 0; caret-color: #ef4a3c; color: #ef4a3c; font: 900 42px/1 'Tektur Variable', 'Arial Narrow', system-ui, sans-serif; font-stretch: 75%; letter-spacing: 0; font-variant-numeric: tabular-nums; } .ds-w-in:focus-visible { outline: 2px solid #ef4a3c; outline-offset: 2px; } .ds-u { font-size: 12px; white-space: nowrap; }"
+    },
+    {
+      "name": "Set Row",
+      "kind": "custom",
+      "refersTo": "rep-input",
+      "description": "The ruled data row. A bone-filled rep input means the set landed at the top of its range; a Signal Red frame on the row means it fell short.",
+      "html": "<ul class=\"ds-sets\"><li class=\"ds-set\"><span class=\"ds-sn\">1</span><span class=\"ds-sw\">62.5</span><span class=\"ds-sr\">6-8</span><input class=\"ds-rin ds-top\" value=\"8\" inputmode=\"numeric\" aria-label=\"Reps, set 1\"><span class=\"ds-mk\"></span></li><li class=\"ds-set ds-low\"><span class=\"ds-sn\">2</span><span class=\"ds-sw\">57.5</span><span class=\"ds-sr\">6-8</span><input class=\"ds-rin\" value=\"5\" inputmode=\"numeric\" aria-label=\"Reps, set 2\"><span class=\"ds-mk\"></span></li></ul>",
+      "css": ".ds-sets { list-style: none; margin: 0; padding: 0; border-top: 1.5px solid rgba(233,225,205,0.3); color: #e9e1cd; font: 500 13px/1.4 'Tektur Variable', 'Arial Narrow', system-ui, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; } .ds-set { display: grid; grid-template-columns: 18px minmax(0,1fr) auto 72px 24px; align-items: center; gap: 10px; min-height: 60px; padding: 0 6px; border-bottom: 1.5px solid rgba(233,225,205,0.3); } .ds-sn { font-size: 12px; color: #aaa294; } .ds-sw { font: 900 32px/1 'Tektur Variable', 'Arial Narrow', system-ui, sans-serif; font-stretch: 75%; letter-spacing: 0; font-variant-numeric: tabular-nums; } .ds-sr { font-size: 15px; } .ds-rin { height: 48px; width: 100%; text-align: center; background: none; border: 0; border-radius: 0; color: #e9e1cd; caret-color: #ef4a3c; font: 900 34px/1 'Tektur Variable', 'Arial Narrow', system-ui, sans-serif; font-stretch: 75%; font-variant-numeric: tabular-nums; letter-spacing: 0; box-shadow: inset 0 0 0 2px rgba(233,225,205,0.3); transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease; } .ds-rin:focus-visible { outline: 2px solid #ef4a3c; outline-offset: 2px; } .ds-rin.ds-top { background: #e9e1cd; color: #0b0a09; box-shadow: none; } .ds-set.ds-low { box-shadow: inset 0 0 0 2px #ef4a3c; } .ds-set.ds-low .ds-rin { box-shadow: inset 0 0 0 2px #ef4a3c; }"
+    },
+    {
+      "name": "Progression Hint",
+      "kind": "custom",
+      "refersTo": "progression-hint",
+      "description": "The Go-up chip: the memorable moment, and the one small red fill in the product. Always 44px tall whatever state it holds, so the sets below never shift.",
+      "html": "<div class=\"ds-flag\"><button class=\"ds-hint\"><svg viewBox=\"0 0 24 24\"><path d=\"M6 13l6-6 6 6M6 19l6-6 6 6\"/></svg> GO UP TO 65 <span class=\"ds-why\">ALL SETS AT TOP</span></button></div>",
+      "css": ".ds-flag { min-height: 44px; display: flex; align-items: stretch; font: 500 12px/1.4 'Tektur Variable', 'Arial Narrow', system-ui, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; } .ds-hint { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px; text-align: left; background: #ef4a3c; color: #0b0a09; border: 0; border-radius: 0; box-shadow: none; font: inherit; font-weight: 700; cursor: pointer; transition: transform 120ms cubic-bezier(0.23,1,0.32,1); } .ds-hint svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: square; stroke-linejoin: miter; flex: none; } .ds-hint .ds-why { margin-left: auto; text-align: right; color: #0b0a09; font-weight: 500; } .ds-hint:active { transform: scale(0.97); } .ds-hint:focus-visible { outline: 2px solid #ef4a3c; outline-offset: 3px; }"
+    },
+    {
+      "name": "Feeling Toggle",
+      "kind": "chip",
+      "refersTo": "feeling-chip",
+      "description": "Effort drawn as dither density, not as words alone. Selection is an outline, never a fill: Light goes bone, Heavy goes Signal Red.",
+      "html": "<div class=\"ds-feel\"><button class=\"ds-f ds-light\" role=\"radio\" aria-checked=\"false\"><span class=\"ds-g\"></span>LIGHT</button><button class=\"ds-f ds-heavy ds-on\" role=\"radio\" aria-checked=\"true\"><span class=\"ds-g\"></span>HEAVY</button></div>",
+      "css": ".ds-feel { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font: 500 12px/1.4 'Tektur Variable', 'Arial Narrow', system-ui, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; } .ds-f { --ds-gc: #aaa294; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px; text-align: left; overflow: hidden; background: none; border: 0; border-radius: 0; color: #aaa294; box-shadow: inset 0 0 0 2px rgba(233,225,205,0.3); font: inherit; cursor: pointer; transition: transform 120ms cubic-bezier(0.23,1,0.32,1), box-shadow 160ms ease, color 160ms ease; } .ds-f .ds-g { width: 40px; height: 30px; flex: none; background: var(--ds-gc); -webkit-mask-repeat: repeat; mask-repeat: repeat; -webkit-mask-size: 96px; mask-size: 96px; } .ds-f.ds-light .ds-g { -webkit-mask-image: var(--grain-18); mask-image: var(--grain-18); } .ds-f.ds-heavy .ds-g { -webkit-mask-image: var(--grain-86); mask-image: var(--grain-86); } .ds-f:active { transform: scale(0.97); } .ds-f:focus-visible { outline: 2px solid #ef4a3c; outline-offset: 3px; } .ds-f.ds-light.ds-on { --ds-gc: #e9e1cd; color: #e9e1cd; box-shadow: inset 0 0 0 2px #e9e1cd; } .ds-f.ds-heavy.ds-on { --ds-gc: #ef4a3c; color: #ef4a3c; box-shadow: inset 0 0 0 2px #ef4a3c; }"
+    },
+    {
+      "name": "Achievement Stamp",
+      "kind": "card",
+      "refersTo": "dialog",
+      "description": "The only authored motion in the product: the stamp lands oversized and faint, then presses flat, staggered by --i.",
+      "html": "<ol class=\"ds-ach\"><li class=\"ds-stamp ds-pr\" style=\"--i:0\"><span class=\"ds-badge\"><svg viewBox=\"0 0 24 24\"><path d=\"M3 20l6.5-11 4 6.5L17 10l4 10zM9.5 9l1.5-5\"/></svg></span><span><span class=\"ds-kind\">PERSONAL RECORD</span><b>INCLINE PRESS</b><span class=\"ds-det\">62.5 KG x 8</span></span></li></ol>",
+      "css": ".ds-ach { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; color: #e9e1cd; font: 500 13px/1.4 'Tektur Variable', 'Arial Narrow', system-ui, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; } .ds-stamp { display: grid; grid-template-columns: 64px minmax(0,1fr); gap: 14px; align-items: center; padding: 12px; box-shadow: inset 0 0 0 2px rgba(233,225,205,0.3); animation: ds-stamp 420ms cubic-bezier(0.23,1,0.32,1) both; animation-delay: calc(160ms + var(--i,0) * 90ms); } .ds-stamp.ds-pr { box-shadow: inset 0 0 0 2px #ef4a3c; } @keyframes ds-stamp { from { opacity: 0; transform: scale(1.12) rotate(-1.5deg); } 60% { opacity: 1; } to { opacity: 1; transform: none; } } .ds-badge { width: 64px; height: 64px; display: grid; place-items: center; background: #e9e1cd; color: #0b0a09; } .ds-stamp.ds-pr .ds-badge { background: #d42a1e; } .ds-badge svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: square; stroke-linejoin: miter; } .ds-stamp b { display: block; font: 900 30px/0.9 'Tektur Variable', 'Arial Narrow', system-ui, sans-serif; font-stretch: 75%; letter-spacing: 0; } .ds-kind { display: block; color: #ef4a3c; margin: 0 0 4px; font-size: 12px; } .ds-det { display: block; margin-top: 6px; color: #aaa294; font-size: 12px; } @media (prefers-reduced-motion: reduce) { .ds-stamp { animation: none; } }"
+    },
+    {
+      "name": "Profile Tabs",
+      "kind": "nav",
+      "refersTo": "tab-active",
+      "description": "Three-up strip in one 2px rule box. The current tab is a bone fill with ink text.",
+      "html": "<nav class=\"ds-tabs\"><a href=\"#\">PROFILE</a><a href=\"#\" aria-current=\"page\">BODY</a><a href=\"#\">LOGS</a></nav>",
+      "css": ".ds-tabs { display: grid; grid-template-columns: repeat(3, 1fr); box-shadow: inset 0 0 0 2px rgba(233,225,205,0.3); font: 500 13px/1.4 'Tektur Variable', 'Arial Narrow', system-ui, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; } .ds-tabs a { display: grid; place-items: center; min-height: 48px; text-decoration: none; color: #aaa294; transition: color 160ms ease, background-color 160ms ease; } .ds-tabs a:hover { color: #e9e1cd; } .ds-tabs a:focus-visible { outline: 2px solid #ef4a3c; outline-offset: -3px; } .ds-tabs a[aria-current='page'] { color: #0b0a09; background: #e9e1cd; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Pressed Print",
+    "overview": "Lightweight looks like a black-ink flyer run off a copier, not a fitness dashboard. Every surface is the same near-black ground; nothing floats, nothing glows, nothing is rounded. Structure comes from ruled lines and inset strokes — a hairline divides, a 2px box holds a value you can type into. The only imagery is 1-bit dithered photography printed in red or bone, framed like a plate on a page, with registration marks in the margin.\n\nThe type does the shouting. One family, Tektur, carries the whole product: 900 weight compressed to 75% width for names and numbers, 500 at normal width and uppercase for everything else. Numbers are enormous on purpose — a working weight is the biggest thing on the card, not a caption under a chart. Body copy is small, wide-tracked, and deliberately quiet so the numerals have room.\n\nRed is rationed and it carries two distinct meanings, which is the single most important thing to learn about this system. It refuses the category defaults it was designed against: no neon accents, no rounded black cards, no progress rings, no gradient fills, no drop shadows.",
+    "keyCharacteristics": [
+      "Ink ground, bone type, one red — three colours and two greys, nothing else",
+      "Zero radius everywhere; corners are square without exception",
+      "No shadows at all; depth is stroke weight (1px, 1.5px, 2px)",
+      "One typeface in two settings: compressed 900 for data, 500 caps for language",
+      "Grain lives in imagery and effort glyphs, never under a number",
+      "Big targets, big numerals, one-handed and sweaty-handed by design"
+    ],
+    "rules": [
+      { "name": "The Two Meanings Rule", "body": "A red fill is an action — take it (START, NEXT, the Go-up chip). A red frame is attention — look at it (a missed set, a destructive control, an invalid field, the Heavy feeling, the selected day). Never fill red to mean \"warning\" and never frame red to mean \"press me.\"", "section": "colors" },
+      { "name": "The Two Reds Rule", "body": "Press Red is for large fills and imagery only. Anything at label size — text, a 1.5–2px line, a small chip fill — uses Signal Red, because ink on Press Red only reaches 3.9:1 and needs display sizing to pass.", "section": "colors" },
+      { "name": "The Bone Fill Rule", "body": "A bone fill means one thing: a set landed at the top of its range. Nothing else in the product fills bone except the tab and toggle selections that borrow the same \"this one is chosen\" reading, and the achievement badge plate. Never introduce a bone fill as decoration.", "section": "colors" },
+      { "name": "The Grain Rule", "body": "Grain belongs to imagery and to the effort glyphs, and nowhere else. No dither mask is ever applied beneath a number, a label, or a data row.", "section": "colors" },
+      { "name": "The One Face Rule", "body": "Tektur only, in exactly two settings: 900 at 75% width with zero letter-spacing for names and numbers, 500 at 100% width uppercase with 0.05em for everything else. There is no third setting and no second family.", "section": "typography" },
+      { "name": "The Ghost Target Rule", "body": "A target is not a value. Rep-input placeholders render at 500 weight, 100% width, 0.62em — visibly lighter and smaller than the 900 numeral the field will hold, so an empty field never reads as data.", "section": "typography" },
+      { "name": "The Thumb Zone Rule", "body": "On the home screen the primary action is pinned to the bottom of the viewport by an expanding spacer, not by fixed positioning. It is a phone rule only, and it is explicitly released above 900px with a fine pointer.", "section": "layout" },
+      { "name": "The No-Shadow Rule", "body": "Nothing casts. If a surface needs to separate from what is behind it, give it a 2px inset stroke and an opaque ground — never a blur, never an offset.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do use a red fill for an action and a red frame for attention, and keep the two apart.",
+      "Do pick Signal Red (#ef4a3c) for anything at label size or on a 1.5–2px line, and Press Red (#d42a1e) only for large fills and printed imagery.",
+      "Do reserve a bone fill for \"top of range\" in the data layer.",
+      "Do set every numeral at 900 / font-stretch: 75% / tabular-nums / zero letter-spacing.",
+      "Do hold the floors on every screen: 12px minimum text, 44px minimum tap target, 4.5:1 contrast (3:1 for large text). An audit across all seven routes at 390px and 1440px currently reports zero violations; keep it there.",
+      "Do build borders with inset 0 0 0 Npx box-shadows so a state change never reflows the layout.",
+      "Do write mask properties in longhand (mask-image, mask-repeat, mask-position, mask-size plus -webkit- twins) — Safari will not parse var() inside the mask shorthand.",
+      "Do gate every hover treatment behind (hover: hover) and (pointer: fine).",
+      "Do keep press feedback to scale(0.97) at 120ms on --ease-out, and strip movement (never colour) under prefers-reduced-motion."
+    ],
+    "donts": [
+      "Don't add a radius. Zero everywhere, inputs and dialogs included.",
+      "Don't cast a shadow, glow, or gradient. Depth is stroke weight and overlay order.",
+      "Don't put grain under a number, a label, or a data row.",
+      "Don't introduce a second typeface, a third type setting, or a weight between 500 and 900.",
+      "Don't go below 12px, and don't let a placeholder render at the numeral's weight or size.",
+      "Don't tint a surface to imply elevation; dialogs, sheets and overlays are all the same ink ground.",
+      "Don't put ink text on Press Red below display size — it measures 3.9:1.",
+      "Don't add a second accent hue. Red carries every signal this product has."
+    ]
+  }
+}

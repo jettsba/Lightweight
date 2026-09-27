@@ -1,0 +1,194 @@
+# Build here, run there. The server never compiles anything: GitHub builds the
+# image, proves it works by driving a whole workout through it, pushes it to
+# GHCR, and the box only pulls and restarts. That is what keeps a 1 GB VDS out
+# of swap — see docs/DEPLOY.md.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'design/**'
+  pull_request:
+  workflow_dispatch:
+
+# One deploy at a time. A newer push supersedes an older run in flight.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Unit tests and types. Runs beside the image build, not before it: the image
+  # has its own, stronger check, and nothing is deployed unless both pass.
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+
+      # The commit sha is the deployable identity: `latest` moves, this does not,
+      # so a rollback is one command with a tag you can read off a run.
+      - id: meta
+        run: |
+          {
+            echo "image=ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+            echo "tag=sha-$(echo "$GITHUB_SHA" | cut -c1-7)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          docker build \
+            --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.created=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            -t "$IMAGE:$TAG" .
+
+      # The image itself is the thing being shipped, so the image is what gets
+      # tested: started exactly as the server starts it, then driven end to end.
+      - name: Prove the image works
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          KEY: ci-probe-key-not-a-secret
+        run: |
+          docker run -d --name probe -p 8080:8080 \
+            -e "API_TOKEN=$KEY" -e BACKUP_AT=off "$IMAGE:$TAG"
+
+          # Wait on the image's own HEALTHCHECK rather than a fixed sleep.
+          healthy=no
+          for _ in $(seq 1 45); do
+            state=$(docker inspect -f '{{.State.Health.Status}}' probe)
+            if [ "$state" = healthy ]; then healthy=yes; break; fi
+            if [ "$state" = unhealthy ]; then break; fi
+            sleep 2
+          done
+          if [ "$healthy" != yes ]; then
+            echo "::error::the container never became healthy"
+            docker logs probe
+            exit 1
+          fi
+
+          # The health probe must stay open: a healthcheck cannot authenticate.
+          curl -fsS http://127.0.0.1:8080/api/health | grep -q '"ok":true'
+
+          # Everything else must not. A deploy that quietly loses the key is worse
+          # than a deploy that fails.
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/bootstrap)
+          if [ "$code" != 401 ]; then
+            echo "::error::/api/bootstrap answered $code without a key, expected 401"
+            exit 1
+          fi
+
+          # The client build is in the image and every unknown path is the shell.
+          curl -fsS http://127.0.0.1:8080/ | grep -q 'id="root"'
+          curl -fsS http://127.0.0.1:8080/profile | grep -q 'id="root"'
+
+          # A whole workout: 43 exercises, progression, finish, history, refusals.
+          node scripts/smoke.mjs http://127.0.0.1:8080 "$KEY"
+
+          # A clean SIGTERM is what `docker compose up -d` relies on to not corrupt
+          # the database on every deploy.
+          docker stop -t 15 probe
+          docker logs probe 2>&1 | grep -q 'SIGTERM: shutting down'
+
+      - name: Push
+        if: github.event_name != 'pull_request'
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$TAG"
+          docker tag "$IMAGE:$TAG" "$IMAGE:latest"
+          docker push "$IMAGE:latest"
+          echo "pushed $IMAGE:$TAG" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: [check, image]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Ship it
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ vars.SSH_PORT || '22' }}
+          APP_DIR: ${{ vars.APP_DIR || 'lightweight' }}
+          IMAGE: ${{ needs.image.outputs.image }}
+          TAG: ${{ needs.image.outputs.tag }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          for name in SSH_KEY SSH_KNOWN_HOSTS SSH_HOST SSH_USER; do
+            if [ -z "${!name}" ]; then
+              echo "::error::secret $name is not set — see the CI/CD section of docs/DEPLOY.md"
+              exit 1
+            fi
+          done
+
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+          remote="$SSH_USER@$SSH_HOST"
+          common="-o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15"
+          ssh_opts="-p $SSH_PORT $common"
+          # scp spells the port -P; -p means "preserve times" and would eat the number.
+          scp_opts="-P $SSH_PORT $common"
+
+          # The server holds no source and no git checkout: the compose file and
+          # this one script are the whole deployment surface.
+          # shellcheck disable=SC2086
+          ssh -n $ssh_opts "$remote" "mkdir -p '$APP_DIR'"
+          # shellcheck disable=SC2086
+          scp $scp_opts compose.yaml .env.example deploy/update.sh "$remote:$APP_DIR/"
+
+          # A job-scoped token, piped in and thrown away, instead of a long-lived
+          # registry password sitting on the box.
+          # shellcheck disable=SC2086
+          printf '%s' "$REGISTRY_TOKEN" | ssh $ssh_opts "$remote" \
+            "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin"
+
+          # shellcheck disable=SC2086
+          ssh -n $ssh_opts "$remote" "sh '$APP_DIR/update.sh' '$IMAGE' '$TAG'"
+
+          # shellcheck disable=SC2086
+          ssh -n $ssh_opts "$remote" "docker logout ghcr.io" || true
+
+          echo "deployed $IMAGE:$TAG to $SSH_HOST" >> "$GITHUB_STEP_SUMMARY"

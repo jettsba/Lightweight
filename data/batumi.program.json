@@ -1,0 +1,71 @@
+{
+  "$comment": "Curated from ~/Personal/Training/Program_Batumi.html (raw extract: data/batumi.raw.json). Steps come from each exercise's 'Цель' line; block-2 swaps from the program's rules tab. week_from/week_to select the block. Regenerate the seed with `npm run seed:build`.",
+  "id": "batumi",
+  "name": "Batumi Block",
+  "start_date": "2026-09-29",
+  "weeks": 12,
+  "deload_weeks": [6, 12],
+  "days": [
+    {
+      "code": "A",
+      "title": "Press + quads",
+      "exercises": [
+        { "id": "a1", "slot": "1", "role": "anchor", "en": "Bench press", "ru": "Жим штанги лёжа", "scheme": "rpt", "sets": 3, "ranges": [[4, 6], [6, 8], [8, 10]], "load": "total", "step": 2.5, "rpt": "pct", "initial": 75 },
+        { "id": "a2", "slot": "2", "role": "base", "en": "Hack squat", "ru": "Гакк-присед", "scheme": "double", "sets": 3, "ranges": [[6, 10]], "load": "per_side", "step": 5, "initial": 20 },
+        { "id": "a3", "slot": "3", "role": "second", "en": "Chest-supported row", "ru": "Тяга с упором в грудь", "scheme": "double", "sets": 3, "ranges": [[8, 10]], "load": "per_side", "step": 2.5, "initial": 35, "weeks": [1, 6] },
+        { "id": "a3b", "slot": "3", "role": "second", "en": "Chest-supported row, wide", "ru": "Тяга с упором, горизонтальные ручки", "scheme": "double", "sets": 3, "ranges": [[8, 10]], "load": "per_side", "step": 2.5, "initial": null, "weeks": [7, 12], "replaces": "a3" },
+        { "id": "a4", "slot": "4", "role": "second", "en": "Incline dumbbell press", "ru": "Жим гантелей на наклонной 30°", "scheme": "double", "sets": 3, "ranges": [[8, 12]], "load": "total", "step": 2, "initial": 22, "weeks": [1, 6] },
+        { "id": "a4b", "slot": "4", "role": "second", "en": "Incline hammer press", "ru": "Жим в наклонном хаммере", "scheme": "double", "sets": 3, "ranges": [[8, 12]], "load": "per_side", "step": 2.5, "initial": null, "weeks": [7, 12], "replaces": "a4" },
+        { "id": "a5a", "slot": "5a", "group": "a5", "role": "isolation", "en": "Seated leg curl", "ru": "Сгибания ног сидя", "scheme": "double", "sets": 3, "ranges": [[10, 12]], "load": "total", "step": 5, "initial": 35, "weeks": [1, 6] },
+        { "id": "a5ab", "slot": "5a", "group": "a5", "role": "isolation", "en": "Kneeling leg curl", "ru": "Сгибания ног на коленях", "scheme": "double", "sets": 3, "ranges": [[10, 12]], "load": "total", "step": 5, "initial": null, "weeks": [7, 12], "replaces": "a5a" },
+        { "id": "a5b", "slot": "5b", "group": "a5", "role": "isolation", "en": "Lateral raise machine", "ru": "Махи в стороны в тренажёре", "scheme": "double", "sets": 3, "ranges": [[12, 20]], "load": "total", "step": 5, "drop": true, "initial": null, "weeks": [1, 6] },
+        { "id": "a5bb", "slot": "5b", "group": "a5", "role": "isolation", "en": "Cable lateral raise", "ru": "Махи в кроссовере", "scheme": "double", "sets": 3, "ranges": [[12, 20]], "load": "total", "step": 2.5, "drop": true, "initial": null, "weeks": [7, 12], "replaces": "a5b" },
+        { "id": "a6a", "slot": "6a", "group": "a6", "role": "isolation", "en": "Overhead rope extension", "ru": "Разгибания из-за головы на канате", "scheme": "double", "sets": 3, "ranges": [[10, 12]], "load": "total", "step": 5, "initial": 25, "weeks": [1, 6] },
+        { "id": "a6ab", "slot": "6a", "group": "a6", "role": "isolation", "en": "Single-arm overhead extension", "ru": "Разгибания из-за головы одной рукой", "scheme": "double", "sets": 3, "ranges": [[10, 12]], "load": "total", "step": 2.5, "initial": null, "weeks": [7, 12], "replaces": "a6a" },
+        { "id": "a6b", "slot": "6b", "group": "a6", "role": "isolation", "en": "Ab crunch machine", "ru": "Скручивания в тренажёре", "scheme": "double", "sets": 3, "ranges": [[10, 15]], "load": "total", "step": 5, "initial": null },
+        { "id": "a7", "slot": "7", "role": "finisher", "en": "Farmer's walk", "ru": "Фермерская прогулка", "scheme": "distance", "sets": 2, "ranges": [[40, 40]], "distance": 40, "load": "total", "step": 2, "initial": null }
+      ]
+    },
+    {
+      "code": "B",
+      "title": "Back + hinge",
+      "exercises": [
+        { "id": "b1", "slot": "1", "role": "anchor", "en": "Weighted pull-up", "ru": "Подтягивания с весом", "scheme": "rpt", "sets": 3, "ranges": [[4, 6], [6, 8], [8, 12]], "load": "added", "step": 2.5, "rpt": "minus5", "initial": 10 },
+        { "id": "b2", "slot": "2", "role": "base", "en": "Romanian deadlift", "ru": "Румынская тяга", "scheme": "double", "sets": 3, "ranges": [[6, 10]], "load": "total", "step": 5, "initial": 50 },
+        { "id": "b3", "slot": "3", "role": "base", "en": "Hammer chest press", "ru": "Жим в хаммере", "scheme": "double", "sets": 3, "ranges": [[6, 10]], "load": "per_side", "step": 2.5, "initial": 20, "weeks": [1, 6] },
+        { "id": "b3b", "slot": "3", "role": "base", "en": "Hammer wide chest press", "ru": "Жим в хаммере Wide", "scheme": "double", "sets": 3, "ranges": [[6, 10]], "load": "per_side", "step": 2.5, "initial": null, "weeks": [7, 12], "replaces": "b3" },
+        { "id": "b4", "slot": "4", "role": "second", "en": "Seated cable row", "ru": "Горизонтальная тяга в блоке", "scheme": "double", "sets": 3, "ranges": [[10, 12]], "load": "total", "step": 5, "initial": 50, "weeks": [1, 6] },
+        { "id": "b4b", "slot": "4", "role": "second", "en": "Single-arm cable row", "ru": "Тяга одной рукой в блоке", "scheme": "double", "sets": 3, "ranges": [[10, 12]], "load": "total", "step": 2.5, "initial": null, "weeks": [7, 12], "replaces": "b4" },
+        { "id": "b5a", "slot": "5a", "group": "b5", "role": "isolation", "en": "Leg extension", "ru": "Разгибания ног", "scheme": "double", "sets": 3, "ranges": [[10, 15]], "load": "total", "step": 5, "initial": 45 },
+        { "id": "b5b", "slot": "5b", "group": "b5", "role": "isolation", "en": "Reverse pec deck", "ru": "Обратная бабочка", "scheme": "double", "sets": 3, "ranges": [[12, 20]], "load": "total", "step": 5, "drop": true, "initial": 25, "weeks": [1, 6] },
+        { "id": "b5bb", "slot": "5b", "group": "b5", "role": "isolation", "en": "Cable reverse fly", "ru": "Разведения в кроссовере", "scheme": "double", "sets": 3, "ranges": [[12, 20]], "load": "total", "step": 2.5, "drop": true, "initial": null, "weeks": [7, 12], "replaces": "b5b" },
+        { "id": "b6a", "slot": "6a", "group": "b6", "role": "isolation", "en": "Incline dumbbell curl", "ru": "Сгибания на наклонной скамье", "scheme": "double", "sets": 3, "ranges": [[8, 12]], "load": "total", "step": 2, "initial": 10, "weeks": [1, 6] },
+        { "id": "b6ab", "slot": "6a", "group": "b6", "role": "isolation", "en": "Bayesian cable curl", "ru": "Байесовские сгибания в кроссовере", "scheme": "double", "sets": 3, "ranges": [[8, 12]], "load": "total", "step": 2.5, "initial": null, "weeks": [7, 12], "replaces": "b6a" },
+        { "id": "b6b", "slot": "6b", "group": "b6", "role": "isolation", "en": "Dumbbell lateral raise", "ru": "Махи гантелями в стороны", "scheme": "double", "sets": 3, "ranges": [[12, 20]], "load": "total", "step": 2, "initial": 8 },
+        { "id": "b7", "slot": "7", "role": "finisher", "en": "Farmer's walk", "ru": "Фермерская прогулка", "scheme": "distance", "sets": 2, "ranges": [[40, 40]], "distance": 40, "load": "total", "step": 2, "initial": null }
+      ]
+    },
+    {
+      "code": "C",
+      "title": "Delts + legs + arms",
+      "exercises": [
+        { "id": "c1", "slot": "1", "role": "anchor", "en": "Machine shoulder press", "ru": "Жим плеч в тренажёре", "scheme": "rpt", "sets": 3, "ranges": [[6, 8], [8, 10], [10, 12]], "load": "per_side", "step": 2.5, "rpt": "pct", "initial": 20 },
+        { "id": "c2", "slot": "2", "group": "c2", "role": "base", "en": "45° leg press", "ru": "Жим ногами 45°", "scheme": "double", "sets": 3, "ranges": [[8, 12]], "load": "total", "step": 10, "initial": 100, "weeks": [1, 6] },
+        { "id": "c2b", "slot": "2", "group": "c2", "role": "base", "en": "Super leg press", "ru": "Жим ногами Super Leg Press", "scheme": "double", "sets": 3, "ranges": [[8, 12]], "load": "total", "step": 10, "initial": null, "weeks": [7, 12], "replaces": "c2" },
+        { "id": "c2p", "slot": "2+", "group": "c2", "role": "isolation", "en": "Calf raise on leg press", "ru": "Икры в жиме ногами", "scheme": "double", "sets": 3, "ranges": [[10, 15]], "load": "total", "step": 10, "initial": 80 },
+        { "id": "c3", "slot": "3", "role": "second", "en": "Underhand lat pulldown", "ru": "Тяга верхнего блока обратным хватом", "scheme": "double", "sets": 3, "ranges": [[8, 12]], "load": "total", "step": 5, "initial": 50, "weeks": [1, 6] },
+        { "id": "c3b", "slot": "3", "role": "second", "en": "Plate-loaded high row", "ru": "Рычажная тяга сверху", "scheme": "double", "sets": 3, "ranges": [[8, 12]], "load": "per_side", "step": 2.5, "initial": null, "weeks": [7, 12], "replaces": "c3" },
+        { "id": "c4", "slot": "4", "role": "isolation", "en": "Pec deck", "ru": "Бабочка", "scheme": "double", "sets": 3, "ranges": [[10, 15]], "load": "total", "step": 5, "drop": true, "initial": 40, "weeks": [1, 6] },
+        { "id": "c4b", "slot": "4", "role": "isolation", "en": "Low-to-high cable fly", "ru": "Кроссовер снизу вверх", "scheme": "double", "sets": 3, "ranges": [[10, 15]], "load": "total", "step": 2.5, "drop": true, "initial": null, "weeks": [7, 12], "replaces": "c4" },
+        { "id": "c5a", "slot": "5a", "group": "c5", "role": "isolation", "en": "Machine preacher curl", "ru": "Бицепс в тренажёре (Скотт)", "scheme": "double", "sets": 3, "ranges": [[8, 12]], "load": "total", "step": 5, "initial": 20, "weeks": [1, 6] },
+        { "id": "c5ab", "slot": "5a", "group": "c5", "role": "isolation", "en": "Plate-loaded biceps curl", "ru": "Бицепс на блинах", "scheme": "double", "sets": 3, "ranges": [[8, 12]], "load": "total", "step": 2.5, "initial": null, "weeks": [7, 12], "replaces": "c5a" },
+        { "id": "c5b", "slot": "5b", "group": "c5", "role": "isolation", "en": "Cable pushdown", "ru": "Разгибания на блоке вниз", "scheme": "double", "sets": 3, "ranges": [[10, 12]], "load": "total", "step": 5, "drop": true, "initial": 45, "weeks": [1, 6] },
+        { "id": "c5bb", "slot": "5b", "group": "c5", "role": "isolation", "en": "Dips", "ru": "Брусья", "scheme": "double", "sets": 3, "ranges": [[10, 12]], "load": "added", "step": 2.5, "initial": 0, "weeks": [7, 12], "replaces": "c5b" },
+        { "id": "c6a", "slot": "6a", "group": "c6", "role": "isolation", "en": "Single-arm cable lateral raise", "ru": "Махи в кроссовере одной рукой", "scheme": "double", "sets": 3, "ranges": [[12, 20]], "load": "total", "step": 2.5, "initial": 5, "weeks": [1, 6] },
+        { "id": "c6ab", "slot": "6a", "group": "c6", "role": "isolation", "en": "Lateral raise machine", "ru": "Махи в тренажёре OnHim", "scheme": "double", "sets": 3, "ranges": [[12, 20]], "load": "total", "step": 5, "initial": null, "weeks": [7, 12], "replaces": "c6a" },
+        { "id": "c6b", "slot": "6b", "group": "c6", "role": "isolation", "en": "Hanging leg raise", "ru": "Подъёмы ног в висе", "scheme": "double", "sets": 3, "ranges": [[10, 15]], "load": "bodyweight", "step": 0, "initial": null },
+        { "id": "c7", "slot": "7", "role": "finisher", "en": "Farmer's walk", "ru": "Фермерская прогулка", "scheme": "distance", "sets": 2, "ranges": [[40, 40]], "distance": 40, "load": "total", "step": 2, "initial": null }
+      ]
+    }
+  ]
+}

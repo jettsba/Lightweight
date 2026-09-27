@@ -1,0 +1,14 @@
+node_modules
+dist
+data-store
+.git
+.impeccable
+.wrangler
+design
+docs
+tests
+.claude
+.DS_Store
+*.log
+.dev.vars
+.github

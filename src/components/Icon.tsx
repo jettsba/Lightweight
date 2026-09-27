@@ -1,0 +1,33 @@
+const PATHS = {
+  plans: 'M4 6h16v14H4zM4 10.5h16M8.5 3v5M15.5 3v5M8 14.5h3M13 14.5h3M8 17.5h3',
+  profile: 'M12 3.5l4.25 4.25L12 12 7.75 7.75zM4 21v-1.75L8.5 15h7l4.5 4.25V21',
+  close: 'M5 5l14 14M19 5L5 19',
+  copy: 'M9 9h11v11H9zM5 15V4h11',
+  minus: 'M5 12h14',
+  plus: 'M5 12h14M12 5v14',
+  check: 'M4 12.5l5 5L20 6.5',
+  low: 'M3 7l6 6 4-4 8 8M21 11v6h-6',
+  up: 'M12 20V5M6 11l6-6 6 6',
+  goup: 'M6 13l6-6 6 6M6 19l6-6 6 6',
+  next: 'M12 4v15M6 13l6 6 6-6',
+  drop: 'M12 4v10M7 9.5l5 5 5-5M5 20h14',
+  back: 'M20 12H5M11 6l-6 6 6 6',
+  forward: 'M4 12h15M13 6l6 6-6 6',
+  download: 'M12 4v11M7 10l5 5 5-5M4 20h16',
+  // achievement badges
+  peak: 'M3 20l6.5-11 4 6.5L17 10l4 10zM9.5 9l1.5-5',
+  plate: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+  reps: 'M5 5v14M10 5v14M15 5v14M3 12h19',
+  bar: 'M3 19h18M3 15h18M3 11h18M3 7h18',
+  flag: 'M5 21V4h12l-2 4 2 4H5',
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name, className }: { name: IconName; className?: string }) {
+  return (
+    <svg className={className ? `i ${className}` : 'i'} viewBox="0 0 24 24" aria-hidden="true">
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}

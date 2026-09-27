@@ -1,0 +1,43 @@
+{
+  "name": "lightweight",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "tsc -b && vite build && vite build --ssr server/main.ts --outDir dist/server && vite build --ssr server/backup-cli.ts --outDir dist/server --emptyOutDir false",
+    "start": "node dist/server/main.js",
+    "preview": "npm run build && npm start",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "smoke": "node scripts/smoke.mjs",
+    "shoot": "node scripts/shoot.mjs",
+    "seed:build": "node scripts/build-seed.mjs",
+    "db:migrate": "node scripts/migrate.ts",
+    "db:reset": "node scripts/reset.ts",
+    "db:backup": "node server/backup-cli.ts"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.8.0",
+    "@fontsource-variable/tektur": "^5.3.0",
+    "clsx": "^2.1.1",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "react-is": "^19.3.0",
+    "recharts": "^3.10.1",
+    "sonner": "^2.0.8",
+    "zustand": "^5.0.15"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.3.1",
+    "vitest": "^5.0.2"
+  }
+}

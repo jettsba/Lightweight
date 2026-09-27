@@ -1,0 +1,35 @@
+# The one proxy for the whole box. Owns 80/443, gets certificates on its own,
+# and routes by hostname to whichever project is on the `edge` network.
+# Every app stays off the host ports, so nothing collides as you add projects.
+#
+#   docker network create edge
+#   docker compose -f caddy-compose.yaml up -d
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - edge
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  edge:
+    external: true
