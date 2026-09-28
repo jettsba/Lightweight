@@ -1,7 +1,7 @@
 import { Dialog } from '@base-ui/react/dialog';
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
-import { fmtDuration, fmtKg, fmtLoad, fmtLoadChange } from '../../shared/format';
+import { fmtClock, fmtKg, fmtLoad, fmtLoadChange } from '../../shared/format';
 import type { AchievementKind, WorkoutDetail, WorkoutSummary } from '../../shared/types';
 import { HEADLINES, pick, QUOTES } from '../content/quotes';
 import { Header } from '../components/Header';
@@ -67,7 +67,7 @@ export function Done({ id }: { id: string }) {
 
           <div className="done-stats">
             <div>
-              <b className="disp">{summary ? fmtDuration(summary.durationSec) : '—'}</b>
+              <b className="disp">{summary ? fmtClock(summary.durationSec) : '—'}</b>
               <span>Time</span>
             </div>
             <div>

@@ -57,6 +57,12 @@ body {
   outline: 2px solid var(--red-t);
   outline-offset: 3px;
 }
+/* A text field already shows focus by turning its own frame red. The browser ring on top of
+   that reads as a web page, which this is trying not to look like. */
+input:focus,
+input:focus-visible {
+  outline: none;
+}
 
 a {
   color: inherit;
@@ -377,7 +383,7 @@ input::placeholder {
 }
 .home .spacer {
   flex: 1;
-  min-height: 20px;
+  min-height: 10px;
 }
 .hero {
   position: relative;
@@ -457,6 +463,11 @@ input::placeholder {
   line-height: 0.86;
   overflow-wrap: anywhere;
 }
+/* Without a name the greeting is one short line, so it needs the air the second line
+   would otherwise have given it. */
+.greet.no-name {
+  margin-top: 28px;
+}
 .sub {
   margin: 10px 0 0;
   color: var(--muted);
@@ -512,13 +523,27 @@ input::placeholder {
   mask-size: 96px;
 }
 .upnext {
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   font-size: 12px;
   color: var(--muted);
 }
+.upnext p {
+  margin: 0;
+  line-height: 1.5;
+}
+.upnext p + p {
+  margin-top: 2px;
+}
+.upnext span {
+  color: var(--fg);
+}
+.upnext em {
+  font-style: normal;
+  color: var(--fg);
+}
 .home-actions {
   display: grid;
-  gap: 6px;
+  gap: 16px;
   justify-items: center;
 }
 
@@ -560,16 +585,9 @@ input::placeholder {
 .wk-bar .tag {
   color: var(--red-t);
 }
-/* Unit letters read as units, not as part of the number. Size does the work: fading them
-   would drop the 10px text below the contrast floor on the red header button. */
-.dur i {
-  font: 500 0.52em/1 var(--font);
-  font-stretch: 100%;
-  letter-spacing: 0.05em;
-  margin-left: 1px;
-}
-.wk-bar .clock i {
-  color: var(--muted);
+/* The clock reads HH:MM:SS, so the digits must not shuffle as the seconds tick over. */
+.dur {
+  font-variant-numeric: tabular-nums;
 }
 /* One page at a time, filling what is left between the bar and the actions. It scrolls only
    when a screen is too short to hold the card at all. */
@@ -694,9 +712,34 @@ input::placeholder {
 .c-hd {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 44px;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 12px;
   align-items: start;
+}
+/* Double-tapping the name copies it, so the double tap must not select the text. */
+.c-name {
+  position: relative;
+  min-width: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* The slot numeral behind the card is decoration; the name still gets to stop short of it. */
+.card.has-wm .c-name {
+  padding-right: 74px;
+}
+.c-name .copied {
+  position: absolute;
+  right: 0;
+  top: 0;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out);
+  pointer-events: none;
+}
+.c-name.done .copied {
+  opacity: 1;
 }
 .c-no {
   font-size: 76px;
@@ -727,37 +770,17 @@ input::placeholder {
   line-height: 1.35;
   color: var(--muted);
 }
-.copy {
-  position: relative;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  opacity: 0.7;
-}
-.copy .copied {
-  position: absolute;
-  right: 46px;
-  top: 14px;
-  font-size: 12px;
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity 200ms var(--ease-out);
-  pointer-events: none;
-}
-.copy.done .copied {
-  opacity: 1;
-}
 @media (hover: hover) and (pointer: fine) {
   .copy:hover {
     opacity: 1;
   }
 }
 
-/* The weight has one number in it and acres of room; the prescription has to fit words. */
+/* The weight carries a number plus its unit — "62.5 kg / side" is the widest thing here —
+   so it gets the larger half; the prescription is short and centred. */
 .load {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   gap: 10px;
   align-items: stretch;
 }
@@ -789,22 +812,29 @@ input::placeholder {
 .stp:active {
   color: var(--red-t);
 }
+/* The number owns the centre line and the unit is a caption under it. Inline, a long unit
+   like "kg / side" pushes the number off centre or runs out of box. */
 .wv {
   min-width: 0;
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 1px;
   cursor: text;
 }
 .w-in {
-  min-width: 0;
-  width: 100%;
-  max-width: 4.6ch;
-  text-align: right;
+  min-width: 2ch;
+  width: auto;
+  max-width: 100%;
+  text-align: center;
   font-size: 42px;
   line-height: 1;
   color: var(--red-t);
+}
+.wv .u {
+  font-size: 11px;
+  color: var(--muted);
 }
 .compact .w-in {
   font-size: 36px;
@@ -838,11 +868,11 @@ input::placeholder {
    every row gives up a few pixels so nothing is left below the fold. */
 .compact .flag,
 .compact .flag > * {
-  min-height: 36px;
+  min-height: 32px;
 }
 .compact .wbox,
 .compact .stp {
-  min-height: 46px;
+  min-height: 50px;
 }
 .compact .cells .rin {
   height: 46px;
@@ -852,7 +882,10 @@ input::placeholder {
   min-height: 46px;
 }
 .compact .dropset {
-  min-height: 46px;
+  height: 46px;
+}
+.compact .dropset .rin {
+  height: 46px;
 }
 .sbox span {
   font-size: 12px;
@@ -1109,9 +1142,21 @@ input::placeholder {
   grid-template-columns: minmax(0, 1fr) 64px auto;
   gap: 10px;
   align-items: center;
-  min-height: 52px;
+  /* Fixed, not min-: the field inside is sized from this, and a min-height would grow to fit
+     the very field it is feeding. */
+  height: 52px;
   padding: 0 12px;
   border: 1.5px dashed var(--line);
+}
+/* The field's solid rule sits exactly on the dashed one rather than beside it: stretched to
+   the row, pulled out over the border, and opaque so the dashes do not show through. */
+.dropset .rin {
+  align-self: start;
+  /* The row's own height, pulled up over its top border: the solid frame then lands on the
+     dashed one exactly instead of running a couple of pixels inside it. */
+  height: 52px;
+  margin-top: -1.5px;
+  background: var(--ground);
 }
 .dropset .dl {
   display: inline-flex;
@@ -1191,104 +1236,28 @@ input::placeholder {
   gap: 8px;
 }
 
-.sheet {
-  position: fixed;
-  z-index: 61;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  margin: 0 auto;
-  width: 100%;
-  max-width: calc(var(--col) + 2 * var(--gutter));
-  display: grid;
-  /* A big-font input reports a huge min-content width; an auto track would size to it and
-     push the sheet's contents off the right edge. */
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  padding: 22px var(--gutter) calc(20px + var(--safe-bottom));
-  background: var(--ground);
-  box-shadow: 0 -2px 0 var(--fg);
-  transition: transform 260ms var(--ease-drawer);
-}
-.sheet[data-starting-style],
-.sheet[data-ending-style] {
-  transform: translateY(100%);
-}
-.sheet h2 {
-  margin: 0;
-  font-size: 34px;
-  line-height: 0.9;
-}
-.sheet-form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-}
-.sheet .big-in {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-  padding: 10px 16px;
-  box-shadow: inset 0 0 0 2px var(--fg);
-}
-.sheet .big-in input {
-  flex: 1;
-  min-width: 0;
-  font: 900 56px/1 var(--font);
-  font-stretch: 75%;
-  letter-spacing: 0;
-  color: var(--red-t);
-}
-
-/* plans overlay */
-.plans {
-  position: fixed;
-  inset: 0;
-  z-index: 25;
-  background: var(--ground);
-  padding: calc(56px + var(--safe-top) + 24px) var(--gutter) calc(24px + var(--safe-bottom));
-  display: flex;
-  flex-direction: column;
-  transition:
-    opacity 200ms var(--ease-out),
-    transform 200ms var(--ease-out);
-}
-@starting-style {
-  .plans {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-}
-.plans-in {
-  width: 100%;
-  max-width: var(--col);
-  margin: 0 auto;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-.plans ul {
+.plan-list {
   list-style: none;
-  margin: auto 0;
+  margin: 0 0 18px;
   padding: 0;
+  border-top: 1.5px solid var(--line);
 }
-.plans li button {
+.plan-list li button {
   display: block;
   width: 100%;
-  padding: 14px 0;
+  padding: 16px 0;
   text-align: left;
   border-bottom: 1.5px solid var(--line);
 }
-.plans li b {
+.plan-list li b {
   display: block;
-  font-size: 64px;
+  font-size: 52px;
   line-height: 0.86;
 }
-.plans li[data-active='true'] b {
+.plan-list li[data-active='true'] b {
   color: var(--red-t);
 }
-.plans li span {
+.plan-list li span {
   display: block;
   margin-top: 8px;
   color: var(--muted);
@@ -1488,8 +1457,8 @@ input::placeholder {
 
 .tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  margin: 10px 0 22px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 48px;
+  margin: 10px 0 20px;
   box-shadow: inset 0 0 0 2px var(--line);
 }
 .tabs a {
@@ -1499,6 +1468,10 @@ input::placeholder {
   text-decoration: none;
   color: var(--muted);
 }
+.tabs .ic-tab .i {
+  width: 21px;
+  height: 21px;
+}
 .tabs a[aria-current='page'] {
   color: var(--ink);
   background: var(--fg);
@@ -1507,6 +1480,10 @@ input::placeholder {
   margin: 0 0 12px;
   font-size: 44px;
   line-height: 0.88;
+}
+/* A screen without a tab bar still needs the same air under the header. */
+.screen > .section-h:first-child {
+  margin-top: 16px;
 }
 .field {
   display: grid;
@@ -1598,7 +1575,7 @@ input::placeholder {
   margin-bottom: 2px;
 }
 .pt .v .u {
-  font: 500 10px var(--font);
+  font: 500 9px var(--font);
   font-stretch: 100%;
   letter-spacing: 0.05em;
   fill: var(--muted);
@@ -1625,11 +1602,11 @@ input::placeholder {
 }
 .pt text {
   fill: var(--fg);
-  font: 500 12px var(--font);
+  font: 500 11px var(--font);
   letter-spacing: 0.05em;
 }
 .pt .v {
-  font: 900 20px var(--font);
+  font: 900 17px var(--font);
   font-stretch: 75%;
   letter-spacing: 0;
 }
@@ -1662,7 +1639,7 @@ input::placeholder {
   align-items: end;
   justify-content: space-between;
   gap: 16px;
-  margin: 12px 0 18px;
+  margin: 0 0 18px;
 }
 .logs-top h1 {
   margin: 0;
@@ -1982,4 +1959,238 @@ table.log tr.row {
 }
 .done-log .fl.heavy {
   color: var(--red-t);
+}
+
+/* ---------------------------------------------------------------- profile rows */
+
+/* A profile row reads as a fact until you unlock it; the button says which state it is in,
+   so there is never a change you forgot to save. */
+.erows {
+  border-top: 1.5px solid var(--line);
+  margin-bottom: 24px;
+}
+.erow {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 60px;
+  padding: 8px 0;
+  border-bottom: 1.5px solid var(--line-2);
+}
+.erow-l {
+  font-size: 12px;
+  color: var(--muted);
+}
+.erow-v {
+  font-size: 26px;
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+.erow-v.empty {
+  font-size: 20px;
+  color: var(--muted);
+}
+.erow-v i {
+  font: 500 12px/1 var(--font);
+  font-stretch: 100%;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-left: 4px;
+}
+.erow-in {
+  min-width: 0;
+  width: 100%;
+  height: 46px;
+  padding: 0 10px;
+  font: 900 24px/1 var(--font);
+  font-stretch: 75%;
+  letter-spacing: 0;
+  color: var(--red-t);
+  box-shadow: inset 0 0 0 2px var(--red-t);
+}
+.erow-b {
+  min-width: 68px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 12px;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.erow:focus-within .erow-b,
+.erow-b:active {
+  color: var(--ink);
+  background: var(--fg);
+  box-shadow: none;
+}
+.erow.static {
+  grid-template-columns: 84px minmax(0, 1fr);
+}
+
+/* ---------------------------------------------------------------- body charts */
+
+.mchart {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.mchart .grid {
+  stroke: var(--line-2);
+  stroke-width: 1;
+}
+.mchart .fill {
+  fill: var(--red);
+  opacity: 0.14;
+}
+.mchart .line {
+  fill: none;
+  stroke: var(--red-t);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.mchart .dot {
+  fill: var(--red-t);
+}
+.mchart .dot.last {
+  fill: var(--fg);
+}
+.mchart .ax {
+  fill: var(--muted);
+  font: 500 10px var(--font);
+  letter-spacing: 0.05em;
+}
+.mchart .ax.end {
+  text-anchor: end;
+}
+.chart-empty {
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  text-align: center;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1.5px var(--line-2);
+}
+.chart-empty p {
+  margin: 0;
+  max-width: 34ch;
+}
+.bw-chart {
+  flex: none;
+  padding: 12px 0 2px;
+}
+.bw span em {
+  display: block;
+  margin-top: 4px;
+  font-style: normal;
+  color: var(--muted);
+}
+.bw span em.up {
+  color: var(--fg);
+}
+.bw span em.down {
+  color: var(--red-t);
+}
+.figure-note {
+  margin: 0;
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------- one measurement */
+
+.metric {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.metric-top {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.metric-top::-webkit-scrollbar {
+  display: none;
+}
+.metric-top h1 {
+  margin: 6px 0 0;
+  font-size: 54px;
+  line-height: 0.88;
+}
+.link.back {
+  display: inline-block;
+  padding: 0;
+  color: var(--muted);
+}
+.metric-now {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 10px 0 16px;
+  color: var(--muted);
+}
+.metric-now b {
+  font-size: 46px;
+  line-height: 1;
+  color: var(--fg);
+}
+.metric-now b i {
+  font: 500 13px/1 var(--font);
+  font-stretch: 100%;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-left: 4px;
+}
+.metric-now em {
+  font-style: normal;
+}
+.metric-now em.up {
+  color: var(--fg);
+}
+.metric-now em.down {
+  color: var(--red-t);
+}
+.metric-form {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding-top: 14px;
+}
+
+/* The number and its unit sit on the centre line together; the field is only as wide as
+   what has been typed, so nothing drifts as digits are added. */
+.big-in {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 16px;
+  box-shadow: inset 0 0 0 2px var(--fg);
+}
+.big-in:focus-within {
+  box-shadow: inset 0 0 0 2px var(--red-t);
+}
+.big-in input {
+  flex: none;
+  width: auto;
+  min-width: 2ch;
+  text-align: center;
+  font: 900 56px/1 var(--font);
+  font-stretch: 75%;
+  letter-spacing: 0;
+  color: var(--red-t);
+}
+
+/* Focusable but out of sight: it exists only so a tap can raise the keyboard. */
+.kb-prime {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
 }

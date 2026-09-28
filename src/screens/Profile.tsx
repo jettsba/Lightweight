@@ -1,229 +1,180 @@
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { fmtDate, fmtKg } from '../../shared/format';
-import { isDeload, weekOf } from '../../shared/program';
-import type { BodyField } from '../../shared/types';
-import { NumberSheet } from '../components/Dialogs';
+import { fmtClock, fmtDate, fmtKg, parseNumber } from '../../shared/format';
+import { totalsOf } from '../../shared/stats';
+import type { History, Profile } from '../../shared/types';
 import { Header } from '../components/Header';
-import { Icon } from '../components/Icon';
+import { Tabs } from '../components/Tabs';
 import { api, ApiError, getToken, setToken } from '../lib/api';
-import { Link, navigate } from '../lib/router';
 import { useApp } from '../lib/store';
-import grain from '../assets/dither/grain-w-50.png';
 
-type Tab = 'profile' | 'data' | 'settings';
-
-export function ProfileScreen({ tab }: { tab: Tab }) {
+export function ProfileScreen({ tab }: { tab: 'profile' | 'settings' }) {
   return (
     <>
       <Header />
       <main className="screen">
-        <nav className="tabs" aria-label="Profile sections">
-          <Link to="/profile" aria-current={tab === 'profile' ? 'page' : undefined}>
-            Profile
-          </Link>
-          <Link to="/profile/data" aria-current={tab === 'data' ? 'page' : undefined}>
-            Data
-          </Link>
-          <Link to="/profile/settings" aria-current={tab === 'settings' ? 'page' : undefined}>
-            Settings
-          </Link>
-        </nav>
-        {tab === 'profile' && <ProfileTab />}
-        {tab === 'data' && <DataTab />}
-        {tab === 'settings' && <SettingsTab />}
+        <Tabs tab={tab} />
+        {tab === 'profile' ? <ProfileTab /> : <SettingsTab />}
       </main>
     </>
   );
 }
 
-function ProfileTab() {
-  const boot = useApp((s) => s.boot)!;
-  const patch = useApp((s) => s.patch);
-  const [name, setName] = useState(boot.profile.name ?? '');
+/** One row of the profile: shown as text until you unlock it, then the same row is a field.
+ *  The button carries the state, so there is never a save you forgot to press. */
+function EditRow({
+  label, value, unit, placeholder, maxLength, numeric, onSave,
+}: {
+  label: string;
+  value: string;
+  unit?: string;
+  placeholder: string;
+  maxLength: number;
+  numeric?: boolean;
+  onSave: (text: string) => Promise<void>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(value);
   const [busy, setBusy] = useState(false);
-  const week = weekOf(boot.plan.startDate, new Date(), boot.plan.weeks);
-  const deloadNow = isDeload(boot.plan, week);
-  const nextDeload = boot.plan.deloadWeeks.find((w) => w > week);
+  const ref = useRef<HTMLInputElement>(null);
 
-  async function save(e?: FormEvent) {
+  useEffect(() => {
+    if (!editing) setText(value);
+  }, [value, editing]);
+
+  async function submit(e?: FormEvent) {
     e?.preventDefault();
-    if ((boot.profile.name ?? '') === name.trim()) return;
+    if (busy) return;
+    if (text.trim() === value.trim()) {
+      setEditing(false);
+      return;
+    }
     setBusy(true);
     try {
-      const r = await api.saveProfile(name);
-      patch((b) => ({ ...b, profile: { name: r.name } }));
-      toast('Name saved');
+      await onSave(text.trim());
+      setEditing(false);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : 'Could not save the name');
+      toast.error(err instanceof ApiError ? err.message : `Could not save the ${label.toLowerCase()}`);
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <section>
-      <h1 className="section-h disp">{boot.profile.name ?? 'You'}</h1>
-      <form className="field" onSubmit={save}>
-        <label htmlFor="name">Name</label>
-        <input id="name" value={name} maxLength={40} autoComplete="given-name" enterKeyHint="done" onChange={(e) => setName(e.target.value)} onBlur={() => save()} />
-      </form>
-      <p className="hint-text">Used in the greeting on the home screen. Accounts and sign-in come later, when the app opens to other people.</p>
-      <h2 className="section-h disp" style={{ fontSize: 30, marginTop: 30 }}>
-        {boot.plan.name}
-      </h2>
-      <ul className="list-rows">
-        <li>
-          <span>Week</span>
-          <b className="disp num">
-            {week} / {boot.plan.weeks}
-            {deloadNow ? ' · deload' : ''}
-          </b>
-        </li>
-        <li>
-          <span>Block</span>
-          <span>{week <= 6 ? '1 · weeks 1–6' : '2 · weeks 7–12'}</span>
-        </li>
-        <li>
-          <span>{nextDeload ? 'Next deload' : 'Deload weeks'}</span>
-          <span className="num">{nextDeload ? `Week ${nextDeload}` : boot.plan.deloadWeeks.join(' · ')}</span>
-        </li>
-        <li>
-          <span>Started</span>
-          <span>{fmtDate(`${boot.plan.startDate}T12:00:00`)}</span>
-        </li>
-        <li>
-          <span>Workouts logged</span>
-          <b className="disp num" style={{ fontSize: 28 }}>
-            {boot.doneCount}
-          </b>
-        </li>
-        <li>
-          <span>Days</span>
-          <span>{boot.plan.days.map((d) => d.code).join(' · ')}</span>
-        </li>
-      </ul>
-      {busy && <p className="muted">Saving…</p>}
-    </section>
+    <form className="erow" onSubmit={submit}>
+      <span className="erow-l">{label}</span>
+      {editing ? (
+        <input
+          ref={ref}
+          className="erow-in"
+          autoFocus
+          value={text}
+          maxLength={maxLength}
+          placeholder={placeholder}
+          inputMode={numeric ? 'decimal' : 'text'}
+          enterKeyHint="done"
+          autoComplete="off"
+          aria-label={label}
+          onChange={(e) => setText(numeric ? e.target.value.replace(/[^\d.,]/g, '') : e.target.value)}
+        />
+      ) : (
+        <span className={value ? 'erow-v disp' : 'erow-v disp empty'}>
+          {value || placeholder}
+          {value && unit ? <i>{unit}</i> : null}
+        </span>
+      )}
+      <button
+        type={editing ? 'submit' : 'button'}
+        className="erow-b"
+        disabled={busy}
+        onClick={() => {
+          if (!editing) setEditing(true);
+        }}
+      >
+        {busy ? '…' : editing ? 'Save' : 'Edit'}
+      </button>
+    </form>
   );
 }
 
-// A front-view figure, drawn symmetric by construction: the right half as (dx, y) from the
-// centre line, mirrored for the left. V-taper on purpose. viewBox 320 × 440, centre x = 160.
-const HALF: [number, number][] = [
-  [0, 16], [13, 18], [19, 27], [20, 41], [17, 54], [11, 63], [10, 71], [12, 80], [30, 87], [49, 94], [59, 105], [63, 121],
-  [67, 142], [70, 166], [72, 190], [70, 211], [72, 222], [66, 232], [58, 229], [57, 211], [55, 189], [51, 166], [47, 147],
-  [44, 141], [42, 161], [36, 189], [34, 206], [38, 226], [40, 245], [42, 271], [40, 300], [38, 326], [40, 351], [34, 390],
-  [31, 410], [37, 420], [35, 428], [12, 428], [12, 410], [14, 381], [12, 351], [10, 321], [10, 300], [8, 271], [4, 251], [0, 247],
-];
-const BODY = (() => {
-  const right = HALF.map(([dx, y]) => `${160 + dx} ${y}`);
-  const left = [...HALF].reverse().slice(1, -1).map(([dx, y]) => `${160 - dx} ${y}`);
-  return `M${[...right, ...left].join(' L')} Z`;
-})();
-
-/** Wide enough for the longest reading a tape gives: "104.5 cm". */
-const BOX_W = 80;
-
-const POINTS: { field: BodyField; label: string; x: number; y: number; side: 'l' | 'r' }[] = [
-  { field: 'neck', label: 'Neck', x: 160, y: 76, side: 'r' },
-  { field: 'chest', label: 'Chest', x: 160, y: 118, side: 'l' },
-  { field: 'arm', label: 'Arm', x: 225, y: 150, side: 'r' },
-  { field: 'waist', label: 'Waist', x: 160, y: 190, side: 'l' },
-  { field: 'hips', label: 'Hips', x: 160, y: 228, side: 'r' },
-  { field: 'thigh', label: 'Thigh', x: 134, y: 272, side: 'l' },
-  { field: 'calf', label: 'Calf', x: 188, y: 352, side: 'r' },
-];
-
-function DataTab() {
+function ProfileTab() {
   const boot = useApp((s) => s.boot)!;
   const patch = useApp((s) => s.patch);
-  const [editing, setEditing] = useState<BodyField | null>(null);
-  const body = boot.body;
-  const bw = body.body_weight;
+  const [hist, setHist] = useState<History | null>(null);
 
-  async function saveField(field: BodyField, value: number) {
-    const r = await api.addBody({ [field]: value });
-    patch((b) => ({ ...b, body: r.summary }));
-    toast(`${field === 'body_weight' ? 'Body weight' : POINTS.find((p) => p.field === field)?.label} saved`);
-  }
+  // The totals are the reward for finishing sessions, so they live here rather than buried
+  // in the logs page. One extra request, on a screen nobody opens mid-set.
+  useEffect(() => {
+    let alive = true;
+    api
+      .history()
+      .then((h) => alive && setHist(h))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
-  const label = editing === 'body_weight' ? 'Body weight' : POINTS.find((p) => p.field === editing)?.label ?? '';
+  const save = async (p: Partial<Profile>) => {
+    const next = await api.saveProfile(p);
+    patch((b) => ({ ...b, profile: next }));
+  };
+
+  const t = hist ? totalsOf(hist) : null;
+  const p = boot.profile;
 
   return (
-    <section className="data-tab">
-      <h1 className="sr-only">Body data</h1>
-      <div className="bw">
-        <div>
-          <b className="disp">
-            {bw ? fmtKg(bw.value) : '—'}
-            <small>kg</small>
-          </b>
-          <span>{bw ? `Body weight · ${fmtDate(bw.measuredAt)}` : 'Body weight · not logged yet'}</span>
+    <section>
+      <h1 className="section-h disp">You</h1>
+      <div className="erows">
+        <EditRow
+          label="Name"
+          value={p.name ?? ''}
+          placeholder="Not set"
+          maxLength={40}
+          onSave={(text) => save({ name: text })}
+        />
+        <EditRow
+          label="Age"
+          value={p.age === null ? '' : String(p.age)}
+          placeholder="—"
+          maxLength={3}
+          numeric
+          onSave={(text) => save({ age: text === '' ? null : parseNumber(text) })}
+        />
+        <EditRow
+          label="Height"
+          value={p.height === null ? '' : fmtKg(p.height)}
+          unit="cm"
+          placeholder="—"
+          maxLength={5}
+          numeric
+          onSave={(text) => save({ height: text === '' ? null : parseNumber(text) })}
+        />
+        <div className="erow static">
+          <span className="erow-l">Started</span>
+          <span className="erow-v disp">{fmtDate(`${boot.plan.startDate}T12:00:00`)}</span>
         </div>
-        <button type="button" className="btn-line bone" onClick={() => setEditing('body_weight')}>
-          Log
-        </button>
       </div>
 
-      <div className="figure-wrap">
-        <svg className="figure" viewBox="0 0 320 440" role="group" aria-label="Body measurements. Tap a point to log it.">
-          <defs>
-            <pattern id="grain-tile" width="48" height="48" patternUnits="userSpaceOnUse">
-              <image href={grain} width="48" height="48" />
-            </pattern>
-            <mask id="grain-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="440">
-              <rect width="320" height="440" fill="url(#grain-tile)" />
-            </mask>
-          </defs>
-          <path d={BODY} className="body" mask="url(#grain-mask)" opacity="0.5" />
-          <path d={BODY} fill="none" stroke="var(--fg)" strokeWidth="1.5" />
-          {POINTS.map((p) => {
-            const v = body[p.field];
-            const tx = p.side === 'r' ? 320 - BOX_W - 4 : 4;
-            return (
-              <g
-                key={p.field}
-                className={v ? 'pt' : 'pt empty'}
-                role="button"
-                tabIndex={0}
-                aria-label={`${p.label}: ${v ? `${fmtKg(v.value)} centimetres` : 'not logged'}. Log a new value.`}
-                onClick={() => setEditing(p.field)}
-                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setEditing(p.field))}
-              >
-                <line className="guide" x1={p.x} y1={p.y} x2={p.side === 'r' ? tx : tx + BOX_W} y2={p.y} />
-                <circle cx={p.x} cy={p.y} r="4.5" />
-                <rect x={tx} y={p.y - 20} width={BOX_W} height="40" />
-                <text x={tx + 7} y={p.y - 6}>
-                  {p.label}
-                </text>
-                <text className="v" x={tx + 7} y={p.y + 14}>
-                  {v ? fmtKg(v.value) : '—'}
-                  {v && <tspan className="u"> cm</tspan>}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
-        <p className="muted" style={{ margin: 0 }}>
-          Centimetres. Tap a point to log a new value; history is kept.
-        </p>
+      <div className="kpis">
+        <div>
+          <b className="disp">{t ? t.workouts : boot.doneCount}</b>
+          <span>Workouts</span>
+        </div>
+        <div>
+          <b className="disp">{t ? t.sets : '—'}</b>
+          <span>Sets logged</span>
+        </div>
+        <div>
+          <b className="disp">{t ? fmtClock(t.trained) : '—'}</b>
+          <span>Time trained</span>
+        </div>
+        <div>
+          <b className="disp">{t ? Math.round(t.volume / 1000) : '—'}</b>
+          <span>Tonnes moved</span>
+        </div>
       </div>
-
-      <button type="button" className="btn-line bone" style={{ width: '100%' }} onClick={() => navigate('/logs')}>
-        Workout logs · charts · export
-        <Icon name="forward" />
-      </button>
-
-      <NumberSheet
-        open={editing !== null}
-        onOpenChange={(o) => !o && setEditing(null)}
-        title={label}
-        unit={editing === 'body_weight' ? 'kg' : 'cm'}
-        initial={editing ? (body[editing]?.value ?? null) : null}
-        max={editing === 'body_weight' ? 400 : 300}
-        onSubmit={(v) => saveField(editing!, v)}
-      />
     </section>
   );
 }

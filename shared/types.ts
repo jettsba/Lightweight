@@ -116,6 +116,9 @@ export interface WorkoutSummary {
 
 export interface Profile {
   name: string | null;
+  age: number | null;
+  /** Centimetres. */
+  height: number | null;
 }
 
 export type BodyField = 'body_weight' | 'neck' | 'chest' | 'arm' | 'waist' | 'hips' | 'thigh' | 'calf';

@@ -3,11 +3,13 @@ import {
   Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import { topWeight } from '../../shared/achievements';
-import { fmtDate, fmtDuration, fmtKg, fmtShortDate } from '../../shared/format';
-import { e1rm, volumeOf } from '../../shared/progression';
+import { fmtClock, fmtDate, fmtKg, fmtShortDate } from '../../shared/format';
+import { e1rm } from '../../shared/progression';
+import { workoutVolume } from '../../shared/stats';
 import type { ExerciseDef, History, HistoryWorkout } from '../../shared/types';
 import { Header } from '../components/Header';
 import { Icon } from '../components/Icon';
+import { Tabs } from '../components/Tabs';
 import { api, ApiError } from '../lib/api';
 import { Link } from '../lib/router';
 
@@ -15,20 +17,6 @@ const AXIS = { fill: '#aaa294', fontSize: 12, fontFamily: 'Tektur Variable, sans
 const GRID = 'rgba(233,225,205,0.12)';
 const RED = '#ef4a3c';
 const MUTED = '#aaa294';
-
-function bodyWeightAt(h: History, iso: string): number | null {
-  let v: number | null = null;
-  for (const b of h.bodyWeights) if (b.measuredAt <= iso) v = b.value;
-  return v ?? h.bodyWeights[0]?.value ?? null;
-}
-
-function workoutVolume(h: History, w: HistoryWorkout, defs: Map<string, ExerciseDef>): number {
-  const bw = bodyWeightAt(h, w.finishedAt ?? w.startedAt);
-  return w.logs.reduce((sum, l) => {
-    const def = defs.get(l.exerciseId);
-    return def ? sum + volumeOf(def, l, bw) : sum;
-  }, 0);
-}
 
 function setsText(def: ExerciseDef | undefined, l: HistoryWorkout['logs'][number]): string {
   const parts = [...l.sets]
@@ -178,21 +166,15 @@ export function Logs() {
     );
   }
 
-  const total = volumes.reduce((s, v) => s + v.volume, 0);
-  const minutes = h ? h.workouts.reduce((s, w) => s + (w.finishedAt ? (Date.parse(w.finishedAt) - Date.parse(w.startedAt)) / 60000 : 0), 0) : 0;
   const unit = current?.load === 'per_side' ? 'kg / side' : current?.load === 'added' ? 'kg added' : 'kg';
 
   return (
     <>
       <Header />
       <main className="screen">
+        <Tabs tab="data" />
         <div className="logs-top">
-          <div>
-            <Link to="/profile/data" className="link" style={{ paddingLeft: 0 }}>
-              ← Data
-            </Link>
-            <h1 className="disp">Logs</h1>
-          </div>
+          <h1 className="disp">Logs</h1>
           <div className="acts">
             <button type="button" className="btn-line" disabled={!h?.workouts.length} onClick={() => h && download('lightweight-log.csv', 'text/csv', toCsv(h))}>
               <Icon name="download" /> CSV
@@ -223,25 +205,6 @@ export function Logs() {
           </div>
         ) : (
           <>
-            <div className="kpis">
-              <div>
-                <b className="disp">{h.workouts.length}</b>
-                <span>Workouts</span>
-              </div>
-              <div>
-                <b className="disp">{fmtDuration(minutes * 60)}</b>
-                <span>Time trained</span>
-              </div>
-              <div>
-                <b className="disp">{Math.round(total / 1000)}</b>
-                <span>Tonnes moved</span>
-              </div>
-              <div>
-                <b className="disp">{h.workouts.reduce((s, w) => s + w.logs.reduce((a, l) => a + l.sets.filter((x) => x.reps !== null || x.distance !== null).length, 0), 0)}</b>
-                <span>Sets logged</span>
-              </div>
-            </div>
-
             <div className="logs-grid">
               <section className="panel" aria-labelledby="prog-h">
                 <h2 id="prog-h" className="disp">
@@ -362,7 +325,7 @@ export function Logs() {
                             <td>{fmtDate(w.finishedAt ?? w.startedAt)}</td>
                             <td className="day-cell disp">{w.dayCode}</td>
                             <td className="num">{w.week}</td>
-                            <td className="num">{w.finishedAt ? fmtDuration((Date.parse(w.finishedAt) - Date.parse(w.startedAt)) / 1000) : '—'}</td>
+                            <td className="num">{w.finishedAt ? fmtClock((Date.parse(w.finishedAt) - Date.parse(w.startedAt)) / 1000) : '—'}</td>
                             <td className="num">{w.logs.length}</td>
                             <td className="num">{fmtKg(workoutVolume(h, w, defs))}</td>
                           </tr>

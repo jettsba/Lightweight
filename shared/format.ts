@@ -3,19 +3,13 @@ export function fmtKg(n: number): string {
   return String(Math.round(n * 100) / 100);
 }
 
-/**
- * Durations carry their unit, because a bare "3:56" under a label reading TIME
- * is read as three hours fifty-six by the person who just trained for four minutes.
- * 3725 → "1h 02m", 236 → "3m 56s", 41 → "41s".
- */
-export function fmtDuration(totalSec: number): string {
+/** A running workout clock. Minutes carry on past sixty so a long session still reads as
+ *  one number; hours only appear once "90:00" would be harder to parse than "01:30:00". */
+export function fmtClock(totalSec: number): string {
   const s = Math.max(0, Math.floor(totalSec));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = s % 60;
-  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
-  if (m > 0) return `${m}m ${String(sec).padStart(2, '0')}s`;
-  return `${sec}s`;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  if (s < 90 * 60) return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+  return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
 }
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

@@ -1,4 +1,4 @@
-import type { Bootstrap, History, HistoryWorkout, SaveExerciseBody, SetEntry } from '../shared/types.ts';
+import type { Bootstrap, History, HistoryWorkout, Profile, SaveExerciseBody, SetEntry } from '../shared/types.ts';
 import type { Db } from '../server/db.ts';
 import {
   activePlanId, BODY_FIELDS, bodySummary, getWorkout, historyOf, loadPlan, logsOfWorkout, nowIso, pickLast, summary, toWorkout, workoutDetail,
@@ -85,7 +85,7 @@ route('GET', '/api/bootstrap', async ({ env }) => {
   if (!planId) throw new HttpError(500, 'no_plan', 'No active plan in the database. Run the migrations.');
   const [plan, profile, plans, active, lastDone, done, body] = await Promise.all([
     loadPlan(db, planId),
-    db.prepare('SELECT name FROM profile WHERE id = 1').first<{ name: string | null }>(),
+    db.prepare('SELECT name, age, height FROM profile WHERE id = 1').first<{ name: string | null; age: number | null; height: number | null }>(),
     db.prepare('SELECT id, name, is_active FROM plans ORDER BY created_at').all<{ id: string; name: string; is_active: number }>(),
     db.prepare("SELECT * FROM workouts WHERE status = 'active' LIMIT 1").first<Record<string, unknown>>(),
     db.prepare("SELECT day_code, finished_at FROM workouts WHERE status = 'done' AND plan_id = ? ORDER BY finished_at DESC LIMIT 1")
@@ -95,7 +95,7 @@ route('GET', '/api/bootstrap', async ({ env }) => {
   ]);
   if (!plan) throw new HttpError(500, 'no_plan');
   const out: Bootstrap = {
-    profile: { name: profile?.name ?? null },
+    profile: { name: profile?.name ?? null, age: profile?.age ?? null, height: profile?.height ?? null },
     plans: plans.results.map((p) => ({ id: p.id, name: p.name, active: p.is_active === 1 })),
     plan,
     active: active ? toWorkout(active) : null,
@@ -221,10 +221,26 @@ route('GET', '/api/last/:exerciseId', async ({ env, params }) => {
 });
 
 route('PUT', '/api/profile', async ({ req, env }) => {
-  const b = await body<{ name?: unknown }>(req);
-  const name = typeof b.name === 'string' ? b.name.trim().slice(0, 40) || null : null;
-  await env.DB.prepare('UPDATE profile SET name = ? WHERE id = 1').bind(name).run();
-  return json({ name });
+  const b = await body<{ name?: unknown; age?: unknown; height?: unknown }>(req);
+  // Each field is optional and patched on its own: the profile screen saves one row at a time.
+  const sets: string[] = [];
+  const args: unknown[] = [];
+  if ('name' in b) {
+    sets.push('name = ?');
+    args.push(typeof b.name === 'string' ? b.name.trim().slice(0, 40) || null : null);
+  }
+  if ('age' in b) {
+    sets.push('age = ?');
+    args.push(optNum(b.age, 120, 'age'));
+  }
+  if ('height' in b) {
+    sets.push('height = ?');
+    args.push(optNum(b.height, 260, 'height'));
+  }
+  if (sets.length === 0) throw new HttpError(422, 'invalid', 'Nothing to save');
+  await env.DB.prepare(`UPDATE profile SET ${sets.join(', ')} WHERE id = 1`).bind(...args).run();
+  const row = await env.DB.prepare('SELECT name, age, height FROM profile WHERE id = 1').first<Profile>();
+  return json(row ?? { name: null, age: null, height: null });
 });
 
 route('GET', '/api/body', async ({ env }) => {

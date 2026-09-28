@@ -1,6 +1,9 @@
 import type {
-  BodyField, BodySummary, Bootstrap, ExerciseLog, History, SaveExerciseBody, WorkoutDetail, WorkoutSummary,
+  BodyField, BodySummary, Bootstrap, ExerciseLog, History, Profile, SaveExerciseBody, WorkoutDetail, WorkoutSummary,
 } from '../../shared/types';
+
+/** One row of body_metrics: every field that was filled in at that moment. */
+export type BodyEntry = { id: string; measured_at: string } & Partial<Record<BodyField, number | null>>;
 
 const TOKEN_KEY = 'lw.token';
 
@@ -55,6 +58,8 @@ export const api = {
   summary: (id: string) => req<WorkoutSummary>('GET', `/api/workouts/${encodeURIComponent(id)}/summary`),
   discard: (id: string) => req<{ ok: true }>('DELETE', `/api/workouts/${encodeURIComponent(id)}`),
   history: () => req<History>('GET', '/api/history'),
-  saveProfile: (name: string) => req<{ name: string | null }>('PUT', '/api/profile', { name }),
+  /** One field at a time: the profile screen unlocks and saves a single row. */
+  saveProfile: (patch: Partial<Profile>) => req<Profile>('PUT', '/api/profile', patch),
   addBody: (values: Partial<Record<BodyField, number>>) => req<{ summary: BodySummary }>('POST', '/api/body', values),
+  body: () => req<{ entries: BodyEntry[]; summary: BodySummary }>('GET', '/api/body'),
 };

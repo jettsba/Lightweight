@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exercisesFor, nextDay, pagesOf, weekOf } from '../shared/program';
+import { exercisesFor, nextDay, pagesOf, programWeek, weekOf } from '../shared/program';
 import { plan } from './fixtures';
 
 const local = (iso: string) => {
@@ -9,15 +9,26 @@ const local = (iso: string) => {
 
 describe('weekOf', () => {
   it('is week 1 before and on the start day', () => {
-    expect(weekOf('2026-09-29', local('2026-09-27'), 12)).toBe(1);
-    expect(weekOf('2026-09-29', local('2026-09-29'), 12)).toBe(1);
-    expect(weekOf('2026-09-29', local('2026-10-05'), 12)).toBe(1);
+    expect(weekOf('2026-09-29', local('2026-09-27'))).toBe(1);
+    expect(weekOf('2026-09-29', local('2026-09-29'))).toBe(1);
+    expect(weekOf('2026-09-29', local('2026-10-05'))).toBe(1);
   });
-  it('rolls every seven days and stops at the last week', () => {
-    expect(weekOf('2026-09-29', local('2026-10-06'), 12)).toBe(2);
-    expect(weekOf('2026-09-29', local('2026-11-03'), 12)).toBe(6);
-    expect(weekOf('2026-09-29', local('2026-12-20'), 12)).toBe(12);
-    expect(weekOf('2026-09-29', local('2027-02-01'), 12)).toBe(12);
+  it('rolls every seven days and never stops', () => {
+    expect(weekOf('2026-09-29', local('2026-10-06'))).toBe(2);
+    expect(weekOf('2026-09-29', local('2026-11-03'))).toBe(6);
+    expect(weekOf('2026-09-29', local('2026-12-20'))).toBe(12);
+    expect(weekOf('2026-09-29', local('2026-12-22'))).toBe(13);
+    expect(weekOf('2026-09-29', local('2027-02-01'))).toBe(18);
+  });
+});
+
+describe('programWeek', () => {
+  it('starts the plan over once it runs out', () => {
+    expect(programWeek(1, 12)).toBe(1);
+    expect(programWeek(12, 12)).toBe(12);
+    expect(programWeek(13, 12)).toBe(1);
+    expect(programWeek(18, 12)).toBe(6);
+    expect(programWeek(24, 12)).toBe(12);
   });
 });
 

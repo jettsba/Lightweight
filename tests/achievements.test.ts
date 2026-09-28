@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeAchievements } from '../shared/achievements';
-import { fmtDuration, parseInteger, parseNumber } from '../shared/format';
+import { parseInteger, parseNumber } from '../shared/format';
 import { ex, log, past } from './fixtures';
 
 const bench = ex('a1');
@@ -37,11 +37,7 @@ it('pull-ups speak in added weight', () => {
 });
 
 describe('format', () => {
-  it('formats durations and parses numbers with either decimal mark', () => {
-    expect(fmtDuration(3725)).toBe('1h 02m');
-    expect(fmtDuration(236)).toBe('3m 56s');
-    expect(fmtDuration(41)).toBe('41s');
-    expect(fmtDuration(0)).toBe('0s');
+  it('parses numbers with either decimal mark', () => {
     expect(parseNumber('62,5')).toBe(62.5);
     expect(parseNumber(' 80 ')).toBe(80);
     expect(parseNumber('8o')).toBeNull();

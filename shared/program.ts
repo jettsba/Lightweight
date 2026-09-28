@@ -7,11 +7,20 @@ function utcDay(y: number, m: number, d: number): number {
 }
 
 /** Calendar week of the plan for a local date. Before the start date it is week 1. */
-export function weekOf(startDate: string, today: Date, weeks: number): number {
+/** Weeks since the first day, counting up for as long as you keep training. There is no
+ *  end date: a plan is a rotation, not a countdown. */
+export function weekOf(startDate: string, today: Date): number {
   const [y, m, d] = startDate.split('-').map(Number) as [number, number, number];
   const days = Math.floor((utcDay(today.getFullYear(), today.getMonth() + 1, today.getDate()) - utcDay(y, m, d)) / DAY_MS);
   if (days < 0) return 1;
-  return Math.min(weeks, Math.floor(days / 7) + 1);
+  return Math.floor(days / 7) + 1;
+}
+
+/** Which week of the plan that calendar week lands on. The plan starts over when it runs
+ *  out, so week 13 of a twelve-week rotation is its week 1 again — deloads and block swaps
+ *  keep working instead of leaving a day with no exercises. */
+export function programWeek(week: number, weeks: number): number {
+  return weeks > 0 ? ((week - 1) % weeks) + 1 : week;
 }
 
 export function daysUntilStart(startDate: string, today: Date): number {

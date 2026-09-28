@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { fmtKg, parseInteger, parseNumber } from '../../shared/format';
 import { hasDropSet, rangeFor, setsFor } from '../../shared/program';
@@ -149,6 +149,8 @@ function WeightBox({
           enterKeyHint="done"
           autoComplete="off"
           placeholder="—"
+          // Only as wide as what is in it, so the number stays on the box's centre line.
+          size={Math.max(2, value.length)}
           value={value}
           aria-label={`${def.nameEn} weight, ${unitOf(def)}`}
           aria-invalid={invalid || undefined}
@@ -312,6 +314,7 @@ export interface CardProps {
 
 export function ExerciseCard({ def, draft, last, deload, variant, error, onChange, onLight }: CardProps) {
   const [copied, setCopied] = useState(false);
+  const lastTap = useRef(0);
   const suggestion = suggest(def, last, { deload });
   const n = setsFor(def, deload);
   const weight = parseNumber(draft.weight);
@@ -338,6 +341,18 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
     }
   }
 
+  /** Double-tap the name to copy it. Counted by hand: dblclick is unreliable under a
+   *  touch keyboard, and a real button here stole room from the name. */
+  function tapName() {
+    const now = Date.now();
+    if (now - lastTap.current < 400) {
+      lastTap.current = 0;
+      void copy();
+    } else {
+      lastTap.current = now;
+    }
+  }
+
   const feeling = (
     <FeelingButtons
       value={draft.feeling}
@@ -350,7 +365,7 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
 
   return (
     <article
-      className={clsx('card', variant, `role-${def.role}`, def.role === 'finisher' && 'finisher')}
+      className={clsx('card', variant, `role-${def.role}`, showWm && 'has-wm', def.role === 'finisher' && 'finisher')}
       aria-label={`${def.slot}. ${def.nameEn}`}
     >
       {showWm && (
@@ -360,18 +375,15 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
       )}
       <header className="c-hd">
         <span className="c-no disp">{def.slot}</span>
-        <div>
+        <div className={clsx('c-name', copied && 'done')} onPointerUp={tapName} title="Double-tap to copy">
           <h2 className="c-en disp">{def.nameEn}</h2>
           <p className="c-ru" lang="ru">
             {def.nameRu}
           </p>
-        </div>
-        <button type="button" className={clsx('copy', copied && 'done')} aria-label={`Copy "${def.nameEn}"`} onClick={copy}>
-          <Icon name="copy" />
           <span className="copied" aria-live="polite">
             {copied ? 'Copied' : ''}
           </span>
-        </button>
+        </div>
       </header>
 
       <div className="load">

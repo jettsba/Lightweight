@@ -2,14 +2,26 @@ import clsx from 'clsx';
 import { type FormEvent, lazy, Suspense, useEffect, useState } from 'react';
 import { Toaster } from 'sonner';
 import { Header } from './components/Header';
-import { PlansOverlay } from './components/PlansOverlay';
 import { setToken } from './lib/api';
-import { match, usePath } from './lib/router';
+import { match, navigate, usePath } from './lib/router';
 import { useApp } from './lib/store';
+import { BodyScreen, MetricScreen } from './screens/Body';
 import { Done } from './screens/Done';
 import { Home } from './screens/Home';
+import { PlansScreen } from './screens/Plans';
 import { ProfileScreen } from './screens/Profile';
 import { WorkoutScreen } from './screens/Workout';
+import type { BodyField } from '../shared/types';
+
+const BODY_FIELDS = ['body_weight', 'neck', 'chest', 'arm', 'waist', 'hips', 'thigh', 'calf'] as const;
+
+/** Clear of the status bar and the notch; level with the content column on the sides. */
+const TOAST_INSET = {
+  top: 'calc(var(--safe-top) + 66px)',
+  left: 'var(--gutter)',
+  right: 'var(--gutter)',
+  bottom: 'calc(var(--safe-bottom) + 16px)',
+};
 
 // Charts only live on the logs screen: keep recharts out of the bundle the gym opens.
 // After a deploy, an open app may ask for a chunk hash that no longer exists: reload once to pick up the new build.
@@ -108,10 +120,14 @@ function Screen({ path }: { path: string }) {
   if (path === '/') return <Home />;
   if ((p = match('/workout/:id', path))) return <WorkoutScreen key={p.id} id={p.id!} />;
   if ((p = match('/done/:id', path))) return <Done key={p.id} id={p.id!} />;
+  if (path === '/plans' || path === '/plans/') return <PlansScreen />;
   if (path === '/profile' || path === '/profile/') return <ProfileScreen tab="profile" />;
-  if (path === '/profile/data') return <ProfileScreen tab="data" />;
+  if (path === '/profile/body' || path === '/profile/body/') return <BodyScreen />;
+  if ((p = match('/profile/body/:field', path)) && (BODY_FIELDS as readonly string[]).includes(p.field!)) {
+    return <MetricScreen key={p.field} field={p.field as BodyField} />;
+  }
   if (path === '/profile/settings') return <ProfileScreen tab="settings" />;
-  if (path === '/logs') {
+  if (path === '/profile/data' || path === '/logs') {
     return (
       <Suspense
         fallback={
@@ -145,18 +161,26 @@ export function App() {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    if (path === '/logs') navigate('/profile/data', { replace: true });
+  }, [path]);
+
   // Two screens are laid out to the screen rather than scrolled: the workout, and body data,
   // which is a figure that should shrink to fit rather than run off the bottom.
-  const fixed = path.startsWith('/workout/') || path === '/profile/data';
+  const fixed = path.startsWith('/workout/') || path.startsWith('/profile/body');
   return (
-    <div className={clsx('app', path === '/logs' && 'wide', fixed && 'fixed-height')}>
+    <div className={clsx('app', (path === '/profile/data' || path === '/logs') && 'wide', fixed && 'fixed-height')}>
       <Screen path={path} />
-      <PlansOverlay />
-      {/* Clear of the status bar and the notch: the exact inset comes from the device. */}
+      {/* Parked off-screen so a tap can open the keyboard before the screen that needs it exists. */}
+      <input id="kb-prime" className="kb-prime" inputMode="decimal" tabIndex={-1} aria-hidden="true" readOnly />
+      {/* Clear of the status bar and the notch: the exact inset comes from the device.
+          The width matches the content column so a toast reads as part of the app. */}
       <Toaster
         position="top-center"
-        offset="calc(var(--safe-top) + 66px)"
-        mobileOffset="calc(var(--safe-top) + 66px)"
+        // Per side, or the top inset is applied left and right too and squeezes the toast.
+        offset={TOAST_INSET}
+        mobileOffset={TOAST_INSET}
+        style={{ ['--width' as string]: 'min(calc(100vw - 2 * var(--gutter)), var(--col))' }}
         toastOptions={{ className: 'toast', duration: 3500 }}
       />
     </div>

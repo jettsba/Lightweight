@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { fmtDate, fmtDuration, fmtWeekday } from '../../shared/format';
-import { daysUntilStart, isDeload, nextDay, weekOf } from '../../shared/program';
+import { fmtClock, fmtDate, fmtWeekday } from '../../shared/format';
+import { daysUntilStart, isDeload, nextDay, programWeek, weekOf } from '../../shared/program';
 import { Header } from '../components/Header';
 import { api, ApiError } from '../lib/api';
 import { Link, navigate } from '../lib/router';
@@ -30,8 +30,10 @@ export function Home() {
   const load = useApp((s) => s.load);
   const plan = boot.plan;
   const today = new Date();
-  const week = weekOf(plan.startDate, today, plan.weeks);
-  const deload = isDeload(plan, week);
+  // The week counts up from the first session and never stops; the plan itself rotates.
+  const week = weekOf(plan.startDate, today);
+  const planWeek = programWeek(week, plan.weeks);
+  const deload = isDeload(plan, planWeek);
   const suggested = nextDay(plan.days, boot.lastDone?.dayCode ?? null, today);
   const [day, setDay] = useState(suggested);
   const [busy, setBusy] = useState(false);
@@ -47,7 +49,7 @@ export function Home() {
     }
     setBusy(true);
     try {
-      const d = await api.startWorkout(day, week);
+      const d = await api.startWorkout(day, planWeek);
       await load();
       navigate(`/workout/${d.workout.id}`);
     } catch (e) {
@@ -61,11 +63,30 @@ export function Home() {
   }
 
   const until = daysUntilStart(plan.startDate, today);
-  let upnext: string;
-  if (active) upnext = `In progress: day ${active.dayCode} · started ${new Date(active.startedAt).toTimeString().slice(0, 5)}`;
-  else if (boot.lastDone) upnext = `Up next: ${suggested} · last logged: ${boot.lastDone.dayCode}, ${fmtWeekday(boot.lastDone.finishedAt)}`;
-  else if (until > 0) upnext = `Program starts ${fmtDate(`${plan.startDate}T12:00:00`)} · up next: ${suggested}`;
-  else upnext = `Up next: ${suggested} · first session`;
+  const titleOf = (code: string) => plan.days.find((d) => d.code === code)?.title ?? '';
+  const upnext = active ? (
+    <p className="upnext">
+      In progress: day {active.dayCode} · started {new Date(active.startedAt).toTimeString().slice(0, 5)}
+    </p>
+  ) : (
+    // Two lines, one fact each: what is next, and what the last one was.
+    <div className="upnext">
+      <p>
+        <span>Up next:</span> {suggested} — {titleOf(suggested)}
+      </p>
+      {boot.lastDone ? (
+        <p>
+          <span>Last logged:</span> {boot.lastDone.dayCode} — {titleOf(boot.lastDone.dayCode)}{' '}
+          <em>[{fmtWeekday(boot.lastDone.finishedAt)}]</em>
+        </p>
+      ) : (
+        <p>
+          <span>{until > 0 ? 'Starts:' : 'Last logged:'}</span>{' '}
+          {until > 0 ? fmtDate(`${plan.startDate}T12:00:00`) : 'nothing yet — this is the first'}
+        </p>
+      )}
+    </div>
+  );
 
   const name = boot.profile.name;
   const m = { ['--m' as string]: `url(${lever})` };
@@ -74,9 +95,8 @@ export function Home() {
     <>
       <Header
         center={
-          <span className="hd-state disp" aria-label={`Week ${week} of ${plan.weeks}`}>
+          <span className="hd-state disp" aria-label={`Week ${week}`}>
             Week {week}
-            <small>/ {plan.weeks}</small>
           </span>
         }
       />
@@ -97,7 +117,7 @@ export function Home() {
             <span className="reg r2">{REG}</span>
           </div>
 
-          <h1 className="greet disp">{name ? `Yeah buddy, ${name}.` : 'Yeah buddy.'}</h1>
+          <h1 className={name ? 'greet disp' : 'greet disp no-name'}>{name ? `Yeah buddy, ${name}.` : 'Yeah buddy.'}</h1>
           <p className="sub">
             {plan.name}
             {deload ? ' · deload week' : ''}
@@ -119,13 +139,13 @@ export function Home() {
               </button>
             ))}
           </div>
-          <p className="upnext">{upnext}</p>
+          {upnext}
 
           <div className="spacer" />
           <div className="home-actions">
             <button type="button" className="btn-go disp" onClick={start} disabled={busy}>
               {busy ? 'Starting…' : active ? 'Resume workout' : 'Start workout'}
-              {active && <small>{fmtDuration((now - Date.parse(active.startedAt)) / 1000)}</small>}
+              {active && <small>{fmtClock((now - Date.parse(active.startedAt)) / 1000)}</small>}
             </button>
             <Link to="/profile/data" className="link">
               Update body data

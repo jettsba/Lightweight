@@ -14,6 +14,8 @@ const PATHS = {
   back: 'M20 12H5M11 6l-6 6 6 6',
   forward: 'M4 12h15M13 6l6 6-6 6',
   download: 'M12 4v11M7 10l5 5 5-5M4 20h16',
+  settings: 'M3 7h18M3 12h18M3 17h18M6.5 5h3v4h-3zM14.5 10h3v4h-3zM9.5 15h3v4h-3z',
+  pencil: 'M4 20h4l11-11-4-4L4 16zM14 6l4 4',
   // achievement badges
   peak: 'M3 20l6.5-11 4 6.5L17 10l4 10zM9.5 9l1.5-5',
   plate: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
