@@ -1,11 +1,12 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { fmtClock, fmtDate, fmtKg, parseNumber } from '../../shared/format';
+import { fmtClock, fmtFullDate, fmtKg, parseNumber } from '../../shared/format';
 import { totalsOf } from '../../shared/stats';
 import type { History, Profile } from '../../shared/types';
 import { Header } from '../components/Header';
 import { Tabs } from '../components/Tabs';
 import { api, ApiError, getToken, setToken } from '../lib/api';
+import { navigate } from '../lib/router';
 import { useApp } from '../lib/store';
 
 export function ProfileScreen({ tab }: { tab: 'profile' | 'settings' }) {
@@ -83,14 +84,10 @@ function EditRow({
           {value && unit ? <i>{unit}</i> : null}
         </span>
       )}
-      <button
-        type={editing ? 'submit' : 'button'}
-        className="erow-b"
-        disabled={busy}
-        onClick={() => {
-          if (!editing) setEditing(true);
-        }}
-      >
+      {/* Never a submit button. Switching the type mid-click meant React had already made it
+          one by the time the browser ran the click's default action, so the row opened and
+          submitted itself in the same tap and looked like a button that does nothing. */}
+      <button type="button" className="erow-b" disabled={busy} onClick={() => (editing ? void submit() : setEditing(true))}>
         {busy ? '…' : editing ? 'Save' : 'Edit'}
       </button>
     </form>
@@ -125,7 +122,12 @@ function ProfileTab() {
 
   return (
     <section>
-      <h1 className="section-h disp">You</h1>
+      <div className="head-row">
+        <h1 className="section-h disp">You</h1>
+        <button type="button" className="btn-line" onClick={() => navigate('/profile/account')}>
+          Manage account
+        </button>
+      </div>
       <div className="erows">
         <EditRow
           label="Name"
@@ -153,7 +155,7 @@ function ProfileTab() {
         />
         <div className="erow static">
           <span className="erow-l">Started</span>
-          <span className="erow-v disp">{fmtDate(`${boot.plan.startDate}T12:00:00`)}</span>
+          <span className="erow-v disp">{fmtFullDate(`${boot.plan.startDate}T12:00:00`)}</span>
         </div>
       </div>
 
@@ -216,5 +218,40 @@ function SettingsTab() {
         </li>
       </ul>
     </section>
+  );
+}
+
+/** Accounts do not exist yet. The screen does, so the way in is settled and the plan in
+ *  docs/AUTH.md has somewhere to land. */
+export function AccountScreen() {
+  return (
+    <>
+      <Header />
+      <main className="screen">
+        <button type="button" className="link back" onClick={() => navigate('/profile')}>
+          ← Profile
+        </button>
+        <h1 className="section-h disp">Account</h1>
+        <p className="hint-text">
+          Sign-in is not built yet. When it is, this is where the email or the service you signed in with lives,
+          along with changing the password and unlinking an account.
+        </p>
+        <ul className="list-rows">
+          <li>
+            <span>Sign-in</span>
+            <span className="muted">Not set up</span>
+          </li>
+          <li>
+            <span>Email</span>
+            <span className="muted">—</span>
+          </li>
+          <li>
+            <span>Data on this server</span>
+            <span>One person, no accounts</span>
+          </li>
+        </ul>
+        <p className="hint-text">Until then the access key in Settings is what keeps the server closed.</p>
+      </main>
+    </>
   );
 }

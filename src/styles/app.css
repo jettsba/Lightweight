@@ -657,11 +657,12 @@ input::placeholder {
 .ss-mark {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-height: 18px;
   font-size: 12px;
   color: var(--red-t);
 }
+.ss-mark::before,
 .ss-mark::after {
   content: '';
   flex: 1;
@@ -683,8 +684,8 @@ input::placeholder {
   isolation: isolate; /* keeps the z-index:-1 watermark above the body background */
 }
 .card.compact {
-  gap: 8px;
-  padding-top: 8px;
+  gap: 7px;
+  padding-top: 7px;
   border-top: 1.5px solid var(--line);
 }
 .card.finisher {
@@ -727,19 +728,35 @@ input::placeholder {
 .card.has-wm .c-name {
   padding-right: 74px;
 }
-.c-name .copied {
-  position: absolute;
-  right: 0;
-  top: 0;
-  font-size: 12px;
-  white-space: nowrap;
-  color: var(--muted);
-  opacity: 0;
-  transition: opacity 200ms var(--ease-out);
+/* The confirmation has no size at all — zero box, absolutely positioned mark — so it can
+   neither widen the name nor grow its line. It rides out of the last word and fades back. */
+.c-en .copied {
+  position: relative;
+  display: inline-block;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  vertical-align: baseline;
   pointer-events: none;
 }
-.c-name.done .copied {
+.c-en .copied .i {
+  position: absolute;
+  left: 12px;
+  top: -0.8em;
+  width: 0.62em;
+  height: 0.62em;
+  color: var(--red-t);
+  opacity: 0;
+  transform: translateX(-8px);
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 260ms var(--ease-out);
+}
+/* An attribute, not a class: `.done` is already the finish screen's block, and a card that
+   matched it turned its own name into a flex column. */
+.c-name[data-copied] .copied .i {
   opacity: 1;
+  transform: translateX(0);
 }
 .c-no {
   font-size: 76px;
@@ -788,7 +805,7 @@ input::placeholder {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
-  min-height: 64px;
+  min-height: 70px;
   box-shadow: inset 0 0 0 2px var(--fg);
 }
 .compact .wbox {
@@ -820,7 +837,9 @@ input::placeholder {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
+  gap: 0;
+  /* Air under the unit: without it the caption sits on the frame. */
+  padding: 4px 0 10px;
   cursor: text;
 }
 .w-in {
@@ -833,6 +852,7 @@ input::placeholder {
   color: var(--red-t);
 }
 .wv .u {
+  margin-top: -3px;
   font-size: 11px;
   color: var(--muted);
 }
@@ -852,7 +872,9 @@ input::placeholder {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 0 12px;
+  align-items: center;
+  text-align: center;
+  padding: 0 8px;
   min-width: 0;
   box-shadow: inset 0 0 0 2px var(--line);
 }
@@ -872,7 +894,10 @@ input::placeholder {
 }
 .compact .wbox,
 .compact .stp {
-  min-height: 50px;
+  min-height: 54px;
+}
+.compact .wv {
+  padding: 2px 0 6px;
 }
 .compact .cells .rin {
   height: 46px;
@@ -1139,7 +1164,7 @@ input::placeholder {
 
 .dropset {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 64px auto;
+  grid-template-columns: minmax(0, 1fr) auto 64px;
   gap: 10px;
   align-items: center;
   /* Fixed, not min-: the field inside is sized from this, and a min-height would grow to fit
@@ -1156,7 +1181,9 @@ input::placeholder {
      dashed one exactly instead of running a couple of pixels inside it. */
   height: 52px;
   margin-top: -1.5px;
+  font-size: 28px;
   background: var(--ground);
+  box-shadow: inset 0 0 0 2px var(--line);
 }
 .dropset .dl {
   display: inline-flex;
@@ -1175,11 +1202,7 @@ input::placeholder {
   font-size: 24px;
   color: var(--fg);
 }
-.dropset .rin {
-  height: 44px;
-  font-size: 28px;
-  box-shadow: inset 0 0 0 2px var(--line);
-}
+
 .dropset .dt {
   font-size: 12px;
   line-height: 1.2;
@@ -1513,7 +1536,7 @@ input::placeholder {
 .bw {
   display: grid;
   grid-template-columns: 1fr auto;
-  align-items: end;
+  align-items: center;
   gap: 12px;
   padding-bottom: 16px;
   border-bottom: 1.5px solid var(--line);
@@ -2074,89 +2097,120 @@ table.log tr.row {
   margin: 0;
   max-width: 34ch;
 }
-.bw-chart {
-  flex: none;
-  padding: 12px 0 2px;
-}
-.bw span em {
-  display: block;
-  margin-top: 4px;
-  font-style: normal;
-  color: var(--muted);
-}
-.bw span em.up {
-  color: var(--fg);
-}
-.bw span em.down {
-  color: var(--red-t);
-}
 .figure-note {
   margin: 0;
   text-align: center;
 }
 
-/* ---------------------------------------------------------------- one measurement */
+/* ---------------------------------------------------------------- value sheet */
 
-.metric {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
+/* One number, from the bottom of the screen, with the keyboard already up. Every log button
+   in the app opens this one component. */
+.v-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  width: 100%;
+  background: rgba(11, 10, 9, 0.78);
+  animation: v-fade 140ms var(--ease-out) both;
 }
-.metric-top {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: none;
+/* The house filter: the page behind is dimmed and then eaten into by the same 1-bit grain
+   the rest of the app is built from. */
+.v-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ground);
+  opacity: 0.55;
+  -webkit-mask-image: var(--grain-50);
+  mask-image: var(--grain-50);
+  -webkit-mask-size: 52px;
+  mask-size: 52px;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
 }
-.metric-top::-webkit-scrollbar {
-  display: none;
+.v-sheet {
+  position: fixed;
+  z-index: 61;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0 auto;
+  width: 100%;
+  max-width: calc(var(--col) + 2 * var(--gutter));
+  padding: 18px var(--gutter) calc(14px + var(--safe-bottom));
+  background: var(--ground);
+  box-shadow: 0 -2px 0 var(--fg);
+  /* Short and flat: the system keyboard is rising at the same moment and the two should
+     read as one block arriving, not as two animations racing. */
+  animation: v-rise 150ms var(--ease-drawer) both;
 }
-.metric-top h1 {
-  margin: 6px 0 0;
-  font-size: 54px;
-  line-height: 0.88;
+.v-sheet form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
 }
-.link.back {
-  display: inline-block;
-  padding: 0;
+.v-title {
+  margin: 0;
+  text-align: center;
+  font-size: 30px;
+  line-height: 1;
+}
+.v-hint {
+  margin: -4px 0 2px;
+  text-align: center;
+  font-size: 12px;
   color: var(--muted);
 }
-.metric-now {
+@keyframes v-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes v-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* ---------------------------------------------------------------- body history */
+
+.hist-block {
+  margin-bottom: 26px;
+}
+.hist-block h2 {
+  margin: 0 0 10px;
+  font-size: 30px;
+  line-height: 1;
+}
+.hist-now {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: 4px 12px;
-  margin: 10px 0 16px;
+  margin: 10px 0 12px;
   color: var(--muted);
 }
-.metric-now b {
-  font-size: 46px;
+.hist-now b {
+  font-size: 40px;
   line-height: 1;
   color: var(--fg);
 }
-.metric-now b i {
-  font: 500 13px/1 var(--font);
+.hist-now b i {
+  font: 500 12px/1 var(--font);
   font-stretch: 100%;
   letter-spacing: 0.05em;
   color: var(--muted);
   margin-left: 4px;
 }
-.metric-now em {
+.hist-now em {
   font-style: normal;
 }
-.metric-now em.up {
+.hist-now em.up {
   color: var(--fg);
 }
-.metric-now em.down {
+.hist-now em.down {
   color: var(--red-t);
-}
-.metric-form {
-  flex: none;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  padding-top: 14px;
 }
 
 /* The number and its unit sit on the centre line together; the field is only as wide as
@@ -2193,4 +2247,28 @@ table.log tr.row {
   height: 1px;
   opacity: 0;
   pointer-events: none;
+}
+
+/* A section heading with one action beside it. */
+.head-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.head-row .section-h {
+  margin: 0;
+}
+.head-row .btn-line {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 12px;
+}
+
+.link.back {
+  align-self: start;
+  padding: 6px 0;
+  color: var(--muted);
 }

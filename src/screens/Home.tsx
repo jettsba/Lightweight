@@ -147,7 +147,7 @@ export function Home() {
               {busy ? 'Starting…' : active ? 'Resume workout' : 'Start workout'}
               {active && <small>{fmtClock((now - Date.parse(active.startedAt)) / 1000)}</small>}
             </button>
-            <Link to="/profile/data" className="link">
+            <Link to="/profile/body" className="link">
               Update body data
             </Link>
           </div>

@@ -206,7 +206,7 @@ function ProgressLine({
           <Icon name="goup" />
           Go up → {fmtKg(suggestion.weight)}
           <span className="why">
-            {suggestion.why === 'both' ? 'topped + light · 2 steps' : suggestion.why === 'light' ? 'felt light' : 'all sets topped'}
+            {suggestion.why === 'both' ? 'topped + light' : suggestion.why === 'light' ? 'felt light' : 'all sets topped'}
           </span>
         </button>
       );
@@ -375,12 +375,17 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
       )}
       <header className="c-hd">
         <span className="c-no disp">{def.slot}</span>
-        <div className={clsx('c-name', copied && 'done')} onPointerUp={tapName} title="Double-tap to copy">
-          <h2 className="c-en disp">{def.nameEn}</h2>
+        <div className="c-name" data-copied={copied || undefined} onPointerUp={tapName} title="Double-tap to copy">
+          <h2 className="c-en disp">
+            {def.nameEn}
+            <i className="copied" aria-hidden="true">
+              <Icon name="check" />
+            </i>
+          </h2>
           <p className="c-ru" lang="ru">
             {def.nameRu}
           </p>
-          <span className="copied" aria-live="polite">
+          <span className="sr-only" aria-live="polite">
             {copied ? 'Copied' : ''}
           </span>
         </div>
@@ -474,21 +479,23 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
             Drop
             <span className="dw disp">{weight === null ? '—' : <Kg value={dropWeight(def, weight) ?? 0} />}</span>
           </span>
+          <span className="dt">
+            reps to
+            <br />
+            failure
+          </span>
           <input
             className="rin"
             inputMode="numeric"
             enterKeyHint="done"
             autoComplete="off"
             maxLength={3}
+            // What you managed last time, so the field says what it is asking for.
+            placeholder={last?.dropReps === null || last?.dropReps === undefined ? '' : String(last.dropReps)}
             value={draft.dropReps}
             aria-label={`${def.nameEn} drop set, reps to failure`}
             onChange={(e) => onChange({ dropReps: e.target.value.replace(/\D/g, '') })}
           />
-          <span className="dt">
-            reps to
-            <br />
-            failure
-          </span>
         </div>
       )}
 

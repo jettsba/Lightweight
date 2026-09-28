@@ -5,15 +5,12 @@ import { Header } from './components/Header';
 import { setToken } from './lib/api';
 import { match, navigate, usePath } from './lib/router';
 import { useApp } from './lib/store';
-import { BodyScreen, MetricScreen } from './screens/Body';
+import { BodyHistoryScreen, BodyScreen } from './screens/Body';
 import { Done } from './screens/Done';
 import { Home } from './screens/Home';
 import { PlansScreen } from './screens/Plans';
-import { ProfileScreen } from './screens/Profile';
+import { AccountScreen, ProfileScreen } from './screens/Profile';
 import { WorkoutScreen } from './screens/Workout';
-import type { BodyField } from '../shared/types';
-
-const BODY_FIELDS = ['body_weight', 'neck', 'chest', 'arm', 'waist', 'hips', 'thigh', 'calf'] as const;
 
 /** Clear of the status bar and the notch; level with the content column on the sides. */
 const TOAST_INSET = {
@@ -123,10 +120,9 @@ function Screen({ path }: { path: string }) {
   if (path === '/plans' || path === '/plans/') return <PlansScreen />;
   if (path === '/profile' || path === '/profile/') return <ProfileScreen tab="profile" />;
   if (path === '/profile/body' || path === '/profile/body/') return <BodyScreen />;
-  if ((p = match('/profile/body/:field', path)) && (BODY_FIELDS as readonly string[]).includes(p.field!)) {
-    return <MetricScreen key={p.field} field={p.field as BodyField} />;
-  }
+  if (path === '/profile/body/history') return <BodyHistoryScreen />;
   if (path === '/profile/settings') return <ProfileScreen tab="settings" />;
+  if (path === '/profile/account') return <AccountScreen />;
   if (path === '/profile/data' || path === '/logs') {
     return (
       <Suspense
@@ -167,7 +163,7 @@ export function App() {
 
   // Two screens are laid out to the screen rather than scrolled: the workout, and body data,
   // which is a figure that should shrink to fit rather than run off the bottom.
-  const fixed = path.startsWith('/workout/') || path.startsWith('/profile/body');
+  const fixed = path.startsWith('/workout/') || path === '/profile/body';
   return (
     <div className={clsx('app', (path === '/profile/data' || path === '/logs') && 'wide', fixed && 'fixed-height')}>
       <Screen path={path} />

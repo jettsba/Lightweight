@@ -8,7 +8,7 @@ export type SetStatus = 'top' | 'in' | 'low';
 export type Suggestion =
   | { kind: 'first'; weight: number | null }
   | { kind: 'deload'; weight: number | null }
-  | { kind: 'go_up'; weight: number; from: number; steps: 1 | 2; why: 'all_top' | 'light' | 'both' }
+  | { kind: 'go_up'; weight: number; from: number; why: 'all_top' | 'light' | 'both' }
   | { kind: 'too_heavy'; weight: number; from: number }
   | { kind: 'hold'; weight: number | null; why: 'heavy' | 'chase' }
   | { kind: 'harder'; weight: null };
@@ -104,12 +104,12 @@ export function suggest(def: ExerciseDef, last: ExerciseLog | null, opts: { delo
   // RPT reads the top set only; double progression and distance read every set.
   const reached = def.scheme === 'rpt' ? st[0] === 'top' : top;
   if (reached || light) {
-    const steps: 1 | 2 = reached && light ? 2 : 1;
+    // Always one step. Topping the range and feeling light is a stronger reason to go up,
+    // not a reason to go up twice as far — a double jump is how a working weight gets lost.
     return {
       kind: 'go_up',
-      weight: roundTo(lastWeight + def.step * steps, def.step),
+      weight: roundTo(lastWeight + def.step, def.step),
       from: lastWeight,
-      steps,
       why: reached && light ? 'both' : reached ? 'all_top' : 'light',
     };
   }

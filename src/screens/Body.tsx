@@ -1,11 +1,13 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { fmtDate, fmtKg, parseNumber } from '../../shared/format';
+import { fmtDate, fmtKg } from '../../shared/format';
 import type { BodyField } from '../../shared/types';
 import { Header } from '../components/Header';
+import { Icon } from '../components/Icon';
 import { MetricChart, type Point, trendOver } from '../components/MetricChart';
 import { Tabs } from '../components/Tabs';
-import { api, ApiError, type BodyEntry } from '../lib/api';
+import { primeKeyboard, ValueSheet } from '../components/ValueSheet';
+import { api, type BodyEntry } from '../lib/api';
 import { navigate } from '../lib/router';
 import { useApp } from '../lib/store';
 import grain from '../assets/dither/grain-w-50.png';
@@ -59,7 +61,8 @@ export const FIELD_LABELS: Record<BodyField, string> = {
   calf: 'Calf',
 };
 
-export const unitOfField = (f: BodyField) => (f === 'body_weight' ? 'kg' : 'cm');
+const unitOfField = (f: BodyField) => (f === 'body_weight' ? 'kg' : 'cm');
+const hintFor = (f: BodyField) => `Enter new ${FIELD_LABELS[f].toLowerCase()} value`;
 
 /** Every reading of one measurement, oldest first. */
 function seriesOf(entries: BodyEntry[], field: BodyField): Point[] {
@@ -69,18 +72,8 @@ function seriesOf(entries: BodyEntry[], field: BodyField): Point[] {
     .sort((a, b) => a.at.localeCompare(b.at));
 }
 
-/** iOS opens the keyboard only from inside the tap that asked for it. Focusing the parked
- *  field keeps it up while the editor mounts and claims focus for its own input. */
-export function primeKeyboard() {
-  (document.getElementById('kb-prime') as HTMLInputElement | null)?.focus();
-}
-
-export function BodyScreen() {
-  const boot = useApp((s) => s.boot)!;
+function useEntries(): [BodyEntry[] | null, (e: BodyEntry[]) => void] {
   const [entries, setEntries] = useState<BodyEntry[] | null>(null);
-  const body = boot.body;
-  const bw = body.body_weight;
-
   useEffect(() => {
     let alive = true;
     api
@@ -91,14 +84,27 @@ export function BodyScreen() {
       alive = false;
     };
   }, []);
+  return [entries, setEntries];
+}
 
-  const weights = entries ? seriesOf(entries, 'body_weight') : [];
-  const trend = trendOver(weights, 7);
+export function BodyScreen() {
+  const boot = useApp((s) => s.boot)!;
+  const patch = useApp((s) => s.patch);
+  const [editing, setEditing] = useState<BodyField | null>(null);
+  const body = boot.body;
+  const bw = body.body_weight;
 
+  // Opening a sheet raises the keyboard inside this very tap; the sheet then claims it.
   const open = (field: BodyField) => {
     primeKeyboard();
-    navigate(`/profile/body/${field}`);
+    setEditing(field);
   };
+
+  async function save(value: number) {
+    const r = await api.addBody({ [editing!]: value });
+    patch((b) => ({ ...b, body: r.summary }));
+    toast(`${FIELD_LABELS[editing!]} saved`);
+  }
 
   return (
     <>
@@ -114,26 +120,12 @@ export function BodyScreen() {
                 {bw ? fmtKg(bw.value) : 'X'}
                 <small>kg</small>
               </b>
-              <span>
-                {bw ? `Body weight · ${fmtDate(bw.measuredAt)}` : 'Body weight · not logged yet'}
-                {trend && (
-                  <em className={trend.delta > 0 ? 'up' : trend.delta < 0 ? 'down' : ''}>
-                    {trend.delta > 0 ? '+' : ''}
-                    {fmtKg(trend.delta)} kg since {fmtDate(trend.since)}
-                  </em>
-                )}
-              </span>
+              <span>{bw ? `Body weight · ${fmtDate(bw.measuredAt)}` : 'Body weight · not logged yet'}</span>
             </div>
             <button type="button" className="btn-line bone" onClick={() => open('body_weight')}>
               Log
             </button>
           </div>
-
-          {weights.length > 1 && (
-            <div className="bw-chart">
-              <MetricChart points={weights} unit="kg" height={112} />
-            </div>
-          )}
 
           <div className="figure-wrap">
             <svg className="figure" viewBox="0 0 380 460" role="group" aria-label="Body measurements. Tap a point to log it.">
@@ -177,121 +169,88 @@ export function BodyScreen() {
             </svg>
             <p className="muted figure-note">Tap a point to log a new value; history is kept.</p>
           </div>
+
+          <button type="button" className="btn-line bone" style={{ width: '100%' }} onClick={() => navigate('/profile/body/history')}>
+            History · charts
+            <Icon name="forward" />
+          </button>
+        </section>
+      </main>
+
+      <ValueSheet
+        open={editing !== null}
+        title={editing ? FIELD_LABELS[editing] : ''}
+        hint={editing ? hintFor(editing) : ''}
+        unit={editing ? unitOfField(editing) : 'kg'}
+        initial={editing ? (body[editing]?.value ?? null) : null}
+        max={editing === 'body_weight' ? 400 : 300}
+        onSubmit={save}
+        onClose={() => setEditing(null)}
+      />
+    </>
+  );
+}
+
+const MEASUREMENTS: BodyField[] = ['chest', 'arm', 'waist', 'hips', 'thigh', 'calf', 'neck'];
+
+/** Everything charted, on the page you go to when you want to look rather than log. */
+export function BodyHistoryScreen() {
+  const [entries] = useEntries();
+  const [field, setField] = useState<BodyField>('chest');
+
+  const weights = useMemo(() => (entries ? seriesOf(entries, 'body_weight') : []), [entries]);
+  const series = useMemo(() => (entries ? seriesOf(entries, field) : []), [entries, field]);
+  const wTrend = trendOver(weights, 7);
+  const mTrend = trendOver(series, 7);
+
+  return (
+    <>
+      <Header />
+      <main className="screen">
+        <button type="button" className="link back" onClick={() => navigate('/profile/body')}>
+          ← Body
+        </button>
+        <h1 className="section-h disp">History</h1>
+
+        <section className="hist-block">
+          <h2 className="disp">Body weight</h2>
+          <TrendLine points={weights} trend={wTrend} unit="kg" />
+          <MetricChart points={weights} unit="kg" height={180} />
+        </section>
+
+        <section className="hist-block">
+          <h2 className="disp">Measurements</h2>
+          <div className="ex-select" role="group" aria-label="Measurement">
+            {MEASUREMENTS.map((f) => (
+              <button key={f} type="button" aria-pressed={f === field} onClick={() => setField(f)}>
+                {FIELD_LABELS[f]}
+              </button>
+            ))}
+          </div>
+          <TrendLine points={series} trend={mTrend} unit="cm" />
+          <MetricChart points={series} unit="cm" height={180} />
         </section>
       </main>
     </>
   );
 }
 
-/** One measurement, full screen: what it has done, and a field to add to it. */
-export function MetricScreen({ field }: { field: BodyField }) {
-  const patch = useApp((s) => s.patch);
-  const [entries, setEntries] = useState<BodyEntry[] | null>(null);
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const ref = useRef<HTMLInputElement>(null);
-  const unit = unitOfField(field);
-  const max = field === 'body_weight' ? 400 : 300;
-
-  useEffect(() => {
-    let alive = true;
-    api
-      .body()
-      .then((r) => alive && setEntries(r.entries))
-      .catch(() => alive && setError('Could not load the history'));
-    // The keyboard is already up from the tap that opened this screen; take it over.
-    ref.current?.focus();
-    return () => {
-      alive = false;
-    };
-  }, [field]);
-
-  const series = entries ? seriesOf(entries, field) : [];
-  const last = series[series.length - 1];
-  const week = trendOver(series, 7);
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    const v = parseNumber(text);
-    if (v === null || v <= 0 || v > max) {
-      setError(`Enter a number between 1 and ${max}, like 71.5`);
-      return;
-    }
-    setBusy(true);
-    try {
-      const r = await api.addBody({ [field]: v });
-      patch((b) => ({ ...b, body: r.summary }));
-      toast(`${FIELD_LABELS[field]} saved`);
-      navigate('/profile/body');
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not save');
-      setBusy(false);
-    }
-  }
-
+function TrendLine({ points, trend, unit }: { points: Point[]; trend: { delta: number; since: string } | null; unit: string }) {
+  const last = points[points.length - 1];
+  if (!last) return <p className="muted hist-now">Nothing logged yet.</p>;
   return (
-    <>
-      <Header />
-      <main className="screen">
-        <div className="metric">
-          <div className="metric-top">
-            <button type="button" className="link back" onClick={() => navigate('/profile/body')}>
-              ← Body
-            </button>
-            <h1 className="disp">{FIELD_LABELS[field]}</h1>
-            <p className="metric-now">
-              {last ? (
-                <>
-                  <b className="disp">
-                    {fmtKg(last.value)}
-                    <i>{unit}</i>
-                  </b>
-                  <span>{fmtDate(last.at)}</span>
-                  {week && (
-                    <em className={week.delta > 0 ? 'up' : week.delta < 0 ? 'down' : ''}>
-                      {week.delta > 0 ? '+' : ''}
-                      {fmtKg(week.delta)} {unit} since {fmtDate(week.since)}
-                    </em>
-                  )}
-                </>
-              ) : (
-                <span>Nothing logged yet</span>
-              )}
-            </p>
-            <MetricChart points={series} unit={unit} height={170} />
-          </div>
-
-          <form className="metric-form" onSubmit={submit}>
-            <label className="big-in">
-              <input
-                ref={ref}
-                inputMode="decimal"
-                enterKeyHint="done"
-                autoComplete="off"
-                placeholder="—"
-                size={Math.max(2, text.length)}
-                value={text}
-                aria-label={`New ${FIELD_LABELS[field].toLowerCase()} in ${unit}`}
-                aria-invalid={error ? true : undefined}
-                onChange={(e) => {
-                  setText(e.target.value.replace(/[^\d.,]/g, ''));
-                  setError(null);
-                }}
-              />
-              <span>{unit}</span>
-            </label>
-            {error && (
-              <p className="field-error" role="alert">
-                {error}
-              </p>
-            )}
-            <button type="submit" className="btn-fill" disabled={busy}>
-              {busy ? 'Saving…' : 'Save'}
-            </button>
-          </form>
-        </div>
-      </main>
-    </>
+    <p className="hist-now">
+      <b className="disp">
+        {fmtKg(last.value)}
+        <i>{unit}</i>
+      </b>
+      <span>{fmtDate(last.at)}</span>
+      {trend && (
+        <em className={trend.delta > 0 ? 'up' : trend.delta < 0 ? 'down' : ''}>
+          {trend.delta > 0 ? '+' : ''}
+          {fmtKg(trend.delta)} {unit} since {fmtDate(trend.since)}
+        </em>
+      )}
+    </p>
   );
 }

@@ -256,7 +256,7 @@ export function WorkoutScreen({ id }: { id: string }) {
                 >
                   {compact && (
                     <div className="ss-mark">
-                      <span>Superset {defs.map((d) => d.slot).join(' + ')}</span>
+                      <span>Superset</span>
                     </div>
                   )}
                   {defs.map((def) => (

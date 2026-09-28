@@ -28,11 +28,11 @@ describe('suggest', () => {
   });
   it('double progression goes up one step when every set hits the top', () => {
     const s = suggest(ex('a2'), log(20, [10, 10, 10]), { deload: false });
-    expect(s).toMatchObject({ kind: 'go_up', weight: 25, from: 20, steps: 1, why: 'all_top' });
+    expect(s).toMatchObject({ kind: 'go_up', weight: 25, from: 20, why: 'all_top' });
     expect(defaultWeight(s, log(20, [10, 10, 10]))).toBe(20);
   });
-  it('Light on top of a full top-out goes up two steps', () => {
-    expect(suggest(ex('a4'), log(22, [12, 12, 12], { feeling: 'light' }), { deload: false })).toMatchObject({ kind: 'go_up', weight: 26, steps: 2 });
+  it('Light on top of a full top-out still goes up one step, and says why', () => {
+    expect(suggest(ex('a4'), log(22, [12, 12, 12], { feeling: 'light' }), { deload: false })).toMatchObject({ kind: 'go_up', weight: 24, why: 'both' });
   });
   it('Light alone still goes up one step (the old 🟢)', () => {
     expect(suggest(ex('a4'), log(22, [10, 9, 9], { feeling: 'light' }), { deload: false })).toMatchObject({ kind: 'go_up', weight: 24, why: 'light' });
