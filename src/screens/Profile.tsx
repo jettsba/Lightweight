@@ -122,6 +122,9 @@ const BODY = (() => {
   return `M${[...right, ...left].join(' L')} Z`;
 })();
 
+/** Wide enough for the longest reading a tape gives: "104.5 cm". */
+const BOX_W = 80;
+
 const POINTS: { field: BodyField; label: string; x: number; y: number; side: 'l' | 'r' }[] = [
   { field: 'neck', label: 'Neck', x: 160, y: 76, side: 'r' },
   { field: 'chest', label: 'Chest', x: 160, y: 118, side: 'l' },
@@ -148,7 +151,7 @@ function DataTab() {
   const label = editing === 'body_weight' ? 'Body weight' : POINTS.find((p) => p.field === editing)?.label ?? '';
 
   return (
-    <section>
+    <section className="data-tab">
       <h1 className="sr-only">Body data</h1>
       <div className="bw">
         <div>
@@ -159,7 +162,7 @@ function DataTab() {
           <span>{bw ? `Body weight · ${fmtDate(bw.measuredAt)}` : 'Body weight · not logged yet'}</span>
         </div>
         <button type="button" className="btn-line bone" onClick={() => setEditing('body_weight')}>
-          Log weight
+          Log
         </button>
       </div>
 
@@ -177,7 +180,7 @@ function DataTab() {
           <path d={BODY} fill="none" stroke="var(--fg)" strokeWidth="1.5" />
           {POINTS.map((p) => {
             const v = body[p.field];
-            const tx = p.side === 'r' ? 244 : 8;
+            const tx = p.side === 'r' ? 320 - BOX_W - 4 : 4;
             return (
               <g
                 key={p.field}
@@ -188,14 +191,15 @@ function DataTab() {
                 onClick={() => setEditing(p.field)}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setEditing(p.field))}
               >
-                <line className="guide" x1={p.x} y1={p.y} x2={p.side === 'r' ? tx : tx + 68} y2={p.y} />
+                <line className="guide" x1={p.x} y1={p.y} x2={p.side === 'r' ? tx : tx + BOX_W} y2={p.y} />
                 <circle cx={p.x} cy={p.y} r="4.5" />
-                <rect x={tx} y={p.y - 20} width="68" height="40" />
+                <rect x={tx} y={p.y - 20} width={BOX_W} height="40" />
                 <text x={tx + 7} y={p.y - 6}>
                   {p.label}
                 </text>
                 <text className="v" x={tx + 7} y={p.y + 14}>
                   {v ? fmtKg(v.value) : '—'}
+                  {v && <tspan className="u"> cm</tspan>}
                 </text>
               </g>
             );

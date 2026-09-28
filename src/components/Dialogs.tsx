@@ -69,7 +69,7 @@ export function NumberSheet({
         <Dialog.Backdrop className="dlg-backdrop" />
         <Dialog.Popup className="sheet" initialFocus={inputRef}>
           <Dialog.Title className="disp">{title}</Dialog.Title>
-          <form onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
+          <form className="sheet-form" onSubmit={submit}>
             <label className="big-in">
               <input
                 ref={inputRef}

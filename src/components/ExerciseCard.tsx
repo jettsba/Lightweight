@@ -86,22 +86,39 @@ export function buildBody(def: ExerciseDef, d: CardDraft, deload: boolean): Buil
 
 // ---------------------------------------------------------------- pieces
 
+// Weight is a number of kilograms and nothing more. "Added", "bodyweight" and the rest are
+// facts about one program, not about the app: a plan editor will only ever set a start weight.
 function unitOf(def: ExerciseDef): string {
-  if (def.load === 'per_side') return 'kg / side';
-  if (def.load === 'added') return 'kg added';
-  return 'kg';
+  return def.load === 'per_side' ? 'kg / side' : 'kg';
 }
 
+const ROLE: Record<ExerciseDef['role'], string> = {
+  anchor: 'Anchor',
+  base: 'Base',
+  second: 'Second base',
+  isolation: 'Isolation',
+  finisher: 'Finisher',
+};
+
+/** The prescription: how many sets of what. The sub-line names the kind of exercise —
+ *  never the program's own arithmetic, which a sparse plan editor could not fill in. */
 function schemeText(def: ExerciseDef, deload: boolean): { main: string; sub: string } {
   const n = setsFor(def, deload);
-  if (def.scheme === 'rpt') {
-    const offs = Array.from({ length: n - 1 }, (_, i) => `−${(i + 1) * 10}%`).join(' · ');
-    return { main: `${n} × RPT`, sub: def.rptRule === 'minus5' ? '−5 kg a set' : offs || 'Top set' };
-  }
-  if (def.scheme === 'distance') return { main: `${n} × ${def.targetDistance ?? 40} m`, sub: 'Carry' };
+  const sub = deload ? 'Deload' : ROLE[def.role];
+  if (def.scheme === 'rpt') return { main: `${n} × RPT`, sub };
+  if (def.scheme === 'distance') return { main: `${n} × ${def.targetDistance ?? 40} m`, sub };
   const [lo, hi] = rangeFor(def, 0);
-  const role = { anchor: 'Anchor', base: 'Base', second: 'Second base', isolation: 'Isolation', finisher: 'Finisher' }[def.role];
-  return { main: `${n} × ${lo}–${hi}`, sub: deload ? 'Deload' : role };
+  return { main: `${n} × ${lo}–${hi}`, sub };
+}
+
+/** A weight with the unit kept quiet, so the number reads at a glance. */
+function Kg({ value }: { value: number }) {
+  return (
+    <>
+      {fmtKg(value)}
+      <i>kg</i>
+    </>
+  );
 }
 
 function WeightBox({
@@ -120,15 +137,12 @@ function WeightBox({
     const base = cur ?? (dir > 0 ? 0 : step);
     onChange(fmtKg(Math.max(0, roundTo(base + dir * step, step))));
   };
-  const n = parseNumber(value);
-  const bw = def.load === 'added' && n === 0;
   return (
     <div className={clsx('wbox', invalid && 'invalid')}>
       <button type="button" className="stp" aria-label={`Minus ${fmtKg(step)} kg`} onClick={() => bump(-1)}>
         <Icon name="minus" />
       </button>
       <label className="wv">
-        {def.load === 'added' && <span className="pre disp">+</span>}
         <input
           className="w-in disp"
           inputMode="decimal"
@@ -144,7 +158,7 @@ function WeightBox({
             if (v !== null) onChange(fmtKg(v));
           }}
         />
-        <span className="u">{bw ? 'BW' : unitOf(def)}</span>
+        <span className="u">{unitOf(def)}</span>
       </label>
       <button type="button" className="stp" aria-label={`Plus ${fmtKg(step)} kg`} onClick={() => bump(1)}>
         <Icon name="plus" />
@@ -389,7 +403,7 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
               return (
                 <li key={i} className={clsx('set', status)}>
                   <span className="sn">{i + 1}</span>
-                  <span className="sw disp">{w === null || w === undefined ? '—' : def.load === 'added' ? (w === 0 ? 'BW' : `+${fmtKg(w)}`) : fmtKg(w)}</span>
+                  <span className="sw disp">{w === null || w === undefined ? '—' : <Kg value={w} />}</span>
                   <span className="sr num">
                     {lo}–{hi}
                   </span>
@@ -446,7 +460,7 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
           <span className="dl">
             <Icon name="drop" />
             Drop
-            <span className="dw disp">{weight === null ? '—' : `${fmtKg(dropWeight(def, weight) ?? 0)} kg`}</span>
+            <span className="dw disp">{weight === null ? '—' : <Kg value={dropWeight(def, weight) ?? 0} />}</span>
           </span>
           <input
             className="rin"

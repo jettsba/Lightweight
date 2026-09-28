@@ -195,9 +195,16 @@ input::placeholder {
 .app.wide {
   --col: 1120px;
 }
+/* The workout owns the whole screen. A fixed box at inset 0 is the one measurement iOS gets
+   right in a home-screen app: 100dvh there comes back short of the status bar, which left the
+   action bar floating well above the bottom edge. */
 .app.fixed-height {
-  height: 100dvh;
+  position: fixed;
+  inset: 0;
   overflow: hidden;
+}
+.app.fixed-height .screen {
+  padding-bottom: calc(6px + var(--safe-bottom));
 }
 
 .hd {
@@ -548,30 +555,37 @@ input::placeholder {
 }
 .wk-bar .clock {
   color: var(--fg);
-  font-size: 20px;
+  font-size: 22px;
 }
 .wk-bar .tag {
   color: var(--red-t);
 }
-.pages {
+/* Unit letters read as units, not as part of the number. Size does the work: fading them
+   would drop the 10px text below the contrast floor on the red header button. */
+.dur i {
+  font: 500 0.52em/1 var(--font);
+  font-stretch: 100%;
+  letter-spacing: 0.05em;
+  margin-left: 1px;
+}
+.wk-bar .clock i {
+  color: var(--muted);
+}
+/* One page at a time, filling what is left between the bar and the actions. It scrolls only
+   when a screen is too short to hold the card at all. */
+.page {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scroll-snap-type: y mandatory;
   scrollbar-width: none;
-}
-.pages::-webkit-scrollbar {
-  display: none;
-}
-.page {
-  min-height: 100%;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 6px 0 22px;
+  gap: 8px;
+  padding: 4px 0 6px;
+}
+.page::-webkit-scrollbar {
+  display: none;
 }
 .page-state {
   display: flex;
@@ -594,9 +608,9 @@ input::placeholder {
 .wk-actions {
   flex: none;
   display: grid;
-  grid-template-columns: 56px 1fr;
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
   gap: 8px;
-  padding-top: 10px;
+  padding-top: 8px;
 }
 .btn-next {
   display: flex;
@@ -608,14 +622,18 @@ input::placeholder {
   background: var(--red);
   color: var(--ink);
 }
-.btn-back {
+/* Plain navigation, either way. Red is for the action; these only move you. */
+.btn-step {
   height: 64px;
   display: grid;
   place-items: center;
   box-shadow: inset 0 0 0 2px var(--line);
 }
-.btn-back .i {
+.btn-step .i {
   transform: rotate(180deg);
+}
+.btn-step.fwd .i {
+  transform: none;
 }
 
 .ss-mark {
@@ -647,8 +665,8 @@ input::placeholder {
   isolation: isolate; /* keeps the z-index:-1 watermark above the body background */
 }
 .card.compact {
-  gap: 10px;
-  padding-top: 12px;
+  gap: 8px;
+  padding-top: 8px;
   border-top: 1.5px solid var(--line);
 }
 .card.finisher {
@@ -700,7 +718,7 @@ input::placeholder {
   max-width: 250px;
 }
 .compact .c-en {
-  font-size: 30px;
+  font-size: 26px;
   line-height: 0.9;
 }
 .c-ru {
@@ -736,9 +754,10 @@ input::placeholder {
   }
 }
 
+/* The weight has one number in it and acres of room; the prescription has to fit words. */
 .load {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: 10px;
   align-items: stretch;
 }
@@ -790,10 +809,6 @@ input::placeholder {
 .compact .w-in {
   font-size: 36px;
 }
-.wv .pre {
-  font-size: 30px;
-  color: var(--red-t);
-}
 .u {
   font-size: 12px;
   white-space: nowrap;
@@ -818,6 +833,26 @@ input::placeholder {
 }
 .compact .sch {
   font-size: 22px;
+}
+/* A superset puts two cards on one screen, and the screen is what it has to fit in:
+   every row gives up a few pixels so nothing is left below the fold. */
+.compact .flag,
+.compact .flag > * {
+  min-height: 36px;
+}
+.compact .wbox,
+.compact .stp {
+  min-height: 46px;
+}
+.compact .cells .rin {
+  height: 46px;
+  font-size: 27px;
+}
+.compact .cells .f {
+  min-height: 46px;
+}
+.compact .dropset {
+  min-height: 46px;
 }
 .sbox span {
   font-size: 12px;
@@ -902,6 +937,15 @@ input::placeholder {
 .set .sw {
   font-size: 32px;
   line-height: 1;
+  white-space: nowrap;
+}
+.set .sw i,
+.dw i {
+  font: 500 12px/1 var(--font);
+  font-stretch: 100%;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-left: 3px;
 }
 .set .sr {
   font-size: 15px;
@@ -1118,6 +1162,7 @@ input::placeholder {
   width: min(420px, calc(100vw - 32px));
   translate: -50% -50%;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   padding: 22px 20px 20px;
   background: var(--ground);
@@ -1156,6 +1201,9 @@ input::placeholder {
   width: 100%;
   max-width: calc(var(--col) + 2 * var(--gutter));
   display: grid;
+  /* A big-font input reports a huge min-content width; an auto track would size to it and
+     push the sheet's contents off the right edge. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   padding: 22px var(--gutter) calc(20px + var(--safe-bottom));
   background: var(--ground);
@@ -1171,10 +1219,16 @@ input::placeholder {
   font-size: 34px;
   line-height: 0.9;
 }
+.sheet-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
 .sheet .big-in {
   display: flex;
   align-items: baseline;
   gap: 8px;
+  min-width: 0;
   padding: 10px 16px;
   box-shadow: inset 0 0 0 2px var(--fg);
 }
@@ -1512,6 +1566,43 @@ input::placeholder {
   height: auto;
   max-height: 460px;
 }
+
+/* Body data is one screenful: the figure gives up height so the rest never scrolls off.
+   It still scrolls on a screen too short to hold even a shrunken figure. */
+.data-tab {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.data-tab::-webkit-scrollbar {
+  display: none;
+}
+.data-tab .figure-wrap {
+  flex: 1;
+  min-height: 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 14px 0;
+}
+.data-tab .figure {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+.data-tab > .btn-line {
+  flex: none;
+  margin-bottom: 2px;
+}
+.pt .v .u {
+  font: 500 10px var(--font);
+  font-stretch: 100%;
+  letter-spacing: 0.05em;
+  fill: var(--muted);
+}
 .figure .body {
   fill: var(--fg);
 }
@@ -1811,8 +1902,15 @@ table.log tr.row {
   .btn-next {
     height: 56px;
   }
-  .btn-back {
+  .btn-step {
     height: 56px;
+  }
+  .set {
+    min-height: 54px;
+  }
+  .flag,
+  .flag > * {
+    min-height: 38px;
   }
 }
 
@@ -1837,21 +1935,23 @@ table.log tr.row {
   .sk {
     animation: none;
   }
-  .pages {
-    scroll-behavior: auto;
-  }
 }
 
 /* Header: a workout in progress is never hidden behind a START button. */
 .hd-btn.resume {
-  display: inline-flex;
+  /* Grid, not flex: baseline-aligned flex items hang from the top of the line, which left
+     the label riding high in the button. A grid row can be centred as a whole. */
+  display: inline-grid;
+  grid-auto-flow: column;
   align-items: baseline;
+  place-content: center;
   gap: 10px;
   color: var(--red-t);
   box-shadow: inset 0 0 0 2px var(--red-t);
 }
-.hd-btn.resume small {
-  font: 500 12px/1 var(--font);
+.hd-btn.resume .small {
+  font: 500 13px/1 var(--font);
+  font-stretch: 100%;
   letter-spacing: 0.05em;
 }
 

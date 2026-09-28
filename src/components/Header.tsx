@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { fmtDuration } from '../../shared/format';
+import { Clock, useElapsed } from './Clock';
 import { navigate, usePath } from '../lib/router';
 import { useApp } from '../lib/store';
 import { useUi } from '../lib/ui';
@@ -12,6 +12,8 @@ export function Header({ center }: { center?: ReactNode }) {
   const setPlansOpen = useUi((s) => s.setPlansOpen);
   const inProfile = path.startsWith('/profile') || path.startsWith('/logs');
   const active = useApp((s) => s.boot?.active ?? null);
+  // The running workout's clock ticks wherever you are in the app, not only on its own screen.
+  const running = useElapsed(active?.startedAt);
   return (
     <header className="hd">
       <div className="hd-in">
@@ -28,8 +30,8 @@ export function Header({ center }: { center?: ReactNode }) {
           (active ? (
             // A workout is running: the centre slot resumes it, never offers a fresh start.
             <button type="button" className="hd-btn resume disp" onClick={() => navigate(`/workout/${active.id}`)}>
-              RESUME
-              <small>{fmtDuration((Date.now() - Date.parse(active.startedAt)) / 1000)}</small>
+              <span>RESUME</span>
+              <Clock seconds={running} className="small" />
             </button>
           ) : (
             <button type="button" className="hd-btn disp" onClick={() => navigate('/')}>

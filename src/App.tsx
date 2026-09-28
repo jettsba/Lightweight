@@ -145,12 +145,20 @@ export function App() {
     void load();
   }, [load]);
 
-  const workout = path.startsWith('/workout/');
+  // Two screens are laid out to the screen rather than scrolled: the workout, and body data,
+  // which is a figure that should shrink to fit rather than run off the bottom.
+  const fixed = path.startsWith('/workout/') || path === '/profile/data';
   return (
-    <div className={clsx('app', path === '/logs' && 'wide', workout && 'fixed-height')}>
+    <div className={clsx('app', path === '/logs' && 'wide', fixed && 'fixed-height')}>
       <Screen path={path} />
       <PlansOverlay />
-      <Toaster position="top-center" offset={{ top: 64 }} toastOptions={{ className: 'toast', duration: 3500 }} />
+      {/* Clear of the status bar and the notch: the exact inset comes from the device. */}
+      <Toaster
+        position="top-center"
+        offset="calc(var(--safe-top) + 66px)"
+        mobileOffset="calc(var(--safe-top) + 66px)"
+        toastOptions={{ className: 'toast', duration: 3500 }}
+      />
     </div>
   );
 }

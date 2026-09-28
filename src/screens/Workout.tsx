@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { fmtDuration } from '../../shared/format';
 import { pagesOf } from '../../shared/program';
 import type { WorkoutDetail } from '../../shared/types';
+import { Clock, useElapsed } from '../components/Clock';
 import { ConfirmDialog } from '../components/Dialogs';
 import { buildBody, draftFromLog, ExerciseCard, freshDraft } from '../components/ExerciseCard';
 import { Header } from '../components/Header';
@@ -11,15 +11,6 @@ import { api, ApiError } from '../lib/api';
 import { type CardDraft, clearDrafts, firstLightOf, loadDrafts, saveDrafts } from '../lib/draft';
 import { navigate } from '../lib/router';
 import { useApp } from '../lib/store';
-
-function useElapsed(startedAt: string | null): string {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
-  return startedAt ? fmtDuration((now - Date.parse(startedAt)) / 1000) : '0:00';
-}
 
 export function WorkoutScreen({ id }: { id: string }) {
   const [detail, setDetail] = useState<WorkoutDetail | null>(null);
@@ -33,8 +24,7 @@ export function WorkoutScreen({ id }: { id: string }) {
   const [armDiscard, setArmDiscard] = useState(false);
   /** True when a card was refused for what is in it, false when the server was the problem. */
   const [blocked, setBlocked] = useState(false);
-  const pagesRef = useRef<HTMLDivElement>(null);
-  const navLock = useRef(0);
+  const pageRef = useRef<HTMLDivElement>(null);
   const load = useApp((s) => s.load);
   const setSummary = useApp((s) => s.setSummary);
   const elapsed = useElapsed(detail?.workout.startedAt ?? null);
@@ -72,34 +62,6 @@ export function WorkoutScreen({ id }: { id: string }) {
 
   const pages = useMemo(() => (detail ? pagesOf(detail.exercises) : []), [detail]);
 
-  // ---- which page is on screen: read from the scroll position, never from a stale event
-  const domPage = useCallback((): number => {
-    const root = pagesRef.current;
-    if (!root) return 0;
-    const top = root.getBoundingClientRect().top;
-    const probe = root.clientHeight * 0.45;
-    let cur = 0;
-    root.querySelectorAll<HTMLElement>('[data-page]').forEach((el) => {
-      if (el.getBoundingClientRect().top - top <= probe) cur = Number(el.dataset.page);
-    });
-    return cur;
-  }, []);
-
-  useEffect(() => {
-    const root = pagesRef.current;
-    if (!root || pages.length === 0) return;
-    let raf = 0;
-    const onScroll = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => setPage(domPage()));
-    };
-    root.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      root.removeEventListener('scroll', onScroll);
-      cancelAnimationFrame(raf);
-    };
-  }, [pages, domPage]);
-
   // On open, land where the work is: an explicit #p=N, else the first card not saved yet.
   const landed = useRef(false);
   useEffect(() => {
@@ -107,21 +69,13 @@ export function WorkoutScreen({ id }: { id: string }) {
     landed.current = true;
     const fromHash = Number(new URLSearchParams(location.hash.slice(1)).get('p'));
     const firstOpen = pages.findIndex((defs) => defs.some((d) => !drafts[d.id]?.savedAt || drafts[d.id]?.dirty));
-    const target = Number.isInteger(fromHash) && fromHash > 0 ? Math.min(fromHash, pages.length) - 1 : Math.max(0, firstOpen);
-    if (target > 0) {
-      requestAnimationFrame(() => {
-        pagesRef.current?.querySelector<HTMLElement>(`[data-page="${target}"]`)?.scrollIntoView({ block: 'start' });
-        setPage(target);
-      });
-    }
+    setPage(Number.isInteger(fromHash) && fromHash > 0 ? Math.min(fromHash, pages.length) - 1 : Math.max(0, firstOpen));
   }, [detail, pages, drafts]);
 
-  const scrollToPage = useCallback((i: number) => {
-    const el = pagesRef.current?.querySelector<HTMLElement>(`[data-page="${i}"]`);
-    if (!el) return;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-  }, []);
+  // One card at a time: a new page always starts at its top, even if the last one was scrolled.
+  useEffect(() => {
+    pageRef.current?.scrollTo({ top: 0 });
+  }, [page]);
 
   const patch = (exId: string, p: Partial<CardDraft>) => {
     setDrafts((d) => ({ ...d, [exId]: { ...d[exId]!, ...p, dirty: true } }));
@@ -178,20 +132,14 @@ export function WorkoutScreen({ id }: { id: string }) {
   }
 
   async function saveAndNext() {
-    if (Date.now() < navLock.current) return; // a scroll is still landing: ignore the double tap
-    const at = domPage();
-    setPage(at);
-    const ok = await savePage(at);
+    const ok = await savePage(page);
     if (!ok) return;
-    if (at >= pages.length - 1) setFinishOpen(true);
-    else goTo(at + 1);
+    if (page >= pages.length - 1) setFinishOpen(true);
+    else goTo(page + 1);
   }
 
-  /** Moves to a page and blocks taps until the scroll lands, so nothing acts on a page not yet seen. */
   function goTo(i: number) {
-    navLock.current = Date.now() + 450;
-    setPage(i);
-    scrollToPage(i);
+    setPage(Math.min(Math.max(0, i), Math.max(0, pages.length - 1)));
   }
 
   async function finish() {
@@ -205,7 +153,7 @@ export function WorkoutScreen({ id }: { id: string }) {
         return d?.dirty && !buildBody(def, d, detail.deload).empty;
       });
       if (pending && !(await savePage(i))) {
-        scrollToPage(i);
+        setPage(i);
         toast.error('Fix this card before finishing');
         return;
       }
@@ -280,9 +228,7 @@ export function WorkoutScreen({ id }: { id: string }) {
             {detail ? `Day ${detail.workout.dayCode}, week ${detail.workout.week}` : 'Workout'}
           </h1>
           <div className="wk-bar">
-            <span className="clock disp" aria-label={`Workout time ${elapsed}`}>
-              {elapsed}
-            </span>
+            <Clock seconds={elapsed} className="clock disp" />
             {detail?.deload && <span className="tag">Deload week</span>}
             <span className="num">
               {pages.length ? `${Math.min(page + 1, pages.length)} / ${pages.length}` : ''}
@@ -296,59 +242,67 @@ export function WorkoutScreen({ id }: { id: string }) {
               <div className="sk" style={{ height: 180 }} />
             </div>
           ) : (
-            <div className="pages" ref={pagesRef}>
-              {pages.map((defs, i) => {
-                const compact = defs.length > 1;
-                const allSaved = defs.every((d) => drafts[d.id]?.savedAt && !drafts[d.id]?.dirty);
-                const anyError = defs.some((d) => errors[d.id]);
-                return (
-                  <section key={defs.map((d) => d.id).join('+')} className="page" data-page={i} aria-label={`Screen ${i + 1} of ${pages.length}`}>
-                    {compact && (
-                      <div className="ss-mark">
-                        <span>Superset {defs.map((d) => d.slot).join(' + ')}</span>
-                      </div>
+            (() => {
+              const defs = pages[page] ?? [];
+              const compact = defs.length > 1;
+              const allSaved = defs.every((d) => drafts[d.id]?.savedAt && !drafts[d.id]?.dirty);
+              const anyError = defs.some((d) => errors[d.id]);
+              return (
+                <section
+                  key={defs.map((d) => d.id).join('+')}
+                  className="page"
+                  ref={pageRef}
+                  aria-label={`Screen ${page + 1} of ${pages.length}`}
+                >
+                  {compact && (
+                    <div className="ss-mark">
+                      <span>Superset {defs.map((d) => d.slot).join(' + ')}</span>
+                    </div>
+                  )}
+                  {defs.map((def) => (
+                    <ExerciseCard
+                      key={def.id}
+                      def={def}
+                      draft={drafts[def.id]!}
+                      last={detail.last[def.id] ?? null}
+                      deload={detail.deload}
+                      variant={compact ? 'compact' : 'full'}
+                      error={errors[def.id] ?? null}
+                      onChange={(p) => patch(def.id, p)}
+                      onLight={() => {
+                        if (drafts[def.id]?.feeling !== 'light' && firstLightOf(id)) {
+                          toast('Light weight, baby!', { description: 'Ronnie Coleman' });
+                        }
+                      }}
+                    />
+                  ))}
+                  <p className={anyError ? 'page-state error' : allSaved ? 'page-state saved' : 'page-state'}>
+                    {anyError ? (
+                      blocked ? 'Fix the marked field to save' : 'Not saved — tap Save again'
+                    ) : allSaved ? (
+                      <>
+                        <Icon name="check" /> Saved
+                      </>
+                    ) : (
+                      'Not saved yet'
                     )}
-                    {defs.map((def) => (
-                      <ExerciseCard
-                        key={def.id}
-                        def={def}
-                        draft={drafts[def.id]!}
-                        last={detail.last[def.id] ?? null}
-                        deload={detail.deload}
-                        variant={compact ? 'compact' : 'full'}
-                        error={errors[def.id] ?? null}
-                        onChange={(p) => patch(def.id, p)}
-                        onLight={() => {
-                          if (drafts[def.id]?.feeling !== 'light' && firstLightOf(id)) {
-                            toast('Light weight, baby!', { description: 'Ronnie Coleman' });
-                          }
-                        }}
-                      />
-                    ))}
-                    <p className={anyError ? 'page-state error' : allSaved ? 'page-state saved' : 'page-state'}>
-                      {anyError ? (
-                        blocked ? 'Fix the marked field to save' : 'Not saved — tap Save again'
-                      ) : allSaved ? (
-                        <>
-                          <Icon name="check" /> Saved
-                        </>
-                      ) : (
-                        'Not saved yet'
-                      )}
-                    </p>
-                  </section>
-                );
-              })}
-            </div>
+                  </p>
+                </section>
+              );
+            })()
           )}
 
+          {/* Paging is by button only: a swipe belongs to the card, not to the workout. */}
           <div className="wk-actions">
-            <button type="button" className="btn-back" aria-label="Previous screen" disabled={!detail || page === 0 || busy} onClick={() => goTo(Math.max(0, domPage() - 1))}>
+            <button type="button" className="btn-step" aria-label="Previous exercise" disabled={!detail || page === 0 || busy} onClick={() => goTo(page - 1)}>
               <Icon name="next" />
             </button>
             <button type="button" className="btn-next disp" disabled={!detail || busy} onClick={saveAndNext}>
               {busy ? 'Saving…' : last ? 'Save & finish' : 'Save & next'}
-              {!busy && <Icon name={last ? 'check' : 'next'} />}
+              {!busy && last && <Icon name="check" />}
+            </button>
+            <button type="button" className="btn-step fwd" aria-label="Next exercise" disabled={!detail || last || busy} onClick={() => goTo(page + 1)}>
+              <Icon name="next" />
             </button>
           </div>
         </div>
