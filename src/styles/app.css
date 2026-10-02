@@ -2252,7 +2252,10 @@ table.log tr.row {
 /* A section heading with one action beside it. */
 .head-row {
   display: flex;
-  align-items: baseline;
+  /* Not `baseline`: sharing a baseline between 44px display caps and a 12px button label drops
+     the button's box ~11px below the heading's optical centre. The heading's line-height is
+     below 1, so its half-leading is symmetric and centring the boxes centres the caps too. */
+  align-items: center;
   justify-content: space-between;
   gap: 14px;
   margin-bottom: 12px;

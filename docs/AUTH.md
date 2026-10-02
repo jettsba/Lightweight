@@ -390,6 +390,11 @@ Each step ends green — typecheck, tests, smoke — before the next starts.
 
 Stop after 4 if it needs to ship early: steps 5 and 6 are polish, not function.
 
+**Status: all seven steps are done** as of v1.5.0. Step 5 landed as `scripts/dither/build_email.py`
+(the header band) plus the rewritten `server/mail-templates.ts`; the image URL comes from
+`APP_ORIGIN`, which `compose.yaml` has to pass explicitly because it enumerates its environment
+rather than reading `.env` wholesale. Step 6 is the account screen at `/profile/account`.
+
 ---
 
 ## 6. Traps, collected

@@ -22,6 +22,13 @@ No sourced, stock or third-party image is involved.
   Published at `https://lightweight.lol/icons/bimi-icon-512.svg`, which is what
   the `default._bimi` DNS record points at.
 
+The sign-in email's header, `public/email/header.png`, comes from the same pipeline: the
+kettlebell raymarched and screened as above in a halo of the same dissolve, framed with a Press
+Red hairline and the app's registration marks, with the wordmark set under it in Tektur 900 at
+75% width — rendered from the project's own `@fontsource-variable/tektur` file, which is OFL
+licensed. `public/email/tektur.woff2` is that same file, copied to a stable URL for the mail
+clients that load web fonts. Regenerate both: `python3 scripts/dither/build_email.py`.
+
 The in-app dither masks in `src/assets/dither/` come from the same pipeline:
 the grain tiles and the kettlebell are generated, and `lever-worm.png` is
 derived from the author's own gym photo `IMG_5109` (`~/Personal/Training/gymPhotos/newPhotos/`),

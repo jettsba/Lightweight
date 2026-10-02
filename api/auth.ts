@@ -16,6 +16,8 @@ export interface AuthEnv {
   /** Dev and CI only; `main.ts` refuses to start with this set in production. */
   devCode?: string;
   clientIp?: string;
+  /** Public base URL, for the images the email links to. */
+  origin?: string;
 }
 
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -60,7 +62,7 @@ export async function requestCode(req: Request, env: AuthEnv): Promise<Response>
     return noContent();
   }
 
-  const mail = loginCodeEmail(code, CODE_TTL_MIN);
+  const mail = loginCodeEmail(code, CODE_TTL_MIN, env.origin);
   try {
     await env.mail.send(email, mail.subject, mail.html, mail.text);
   } catch (e) {

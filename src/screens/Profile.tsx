@@ -184,6 +184,7 @@ function ProfileTab() {
 function SettingsTab() {
   const [me, setMe] = useState<{ email: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [armed, setArmed] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -195,6 +196,13 @@ function SettingsTab() {
       alive = false;
     };
   }, []);
+
+  // An armed button that stays armed is a trap for the next person who opens this screen.
+  useEffect(() => {
+    if (!armed) return;
+    const t = setTimeout(() => setArmed(false), 4000);
+    return () => clearTimeout(t);
+  }, [armed]);
 
   async function signOut() {
     setBusy(true);
@@ -228,12 +236,15 @@ function SettingsTab() {
           <span className="num">{__APP_VERSION__}</span>
         </li>
       </ul>
-      <button type="button" className="btn-line" style={{ width: '100%', marginTop: 20 }} disabled={busy} onClick={() => void signOut()}>
-        {busy ? 'Signing out…' : 'Sign out'}
+      <button
+        type="button"
+        className={armed ? 'btn-line danger' : 'btn-line'}
+        style={{ width: '100%', marginTop: 20 }}
+        disabled={busy}
+        onClick={() => (armed ? void signOut() : setArmed(true))}
+      >
+        {busy ? 'Signing out…' : armed ? 'Tap again to sign out' : 'Sign out'}
       </button>
-      <p className="hint-text" style={{ marginTop: 12 }}>
-        Signing in again takes a code from your email. Nothing to remember, nothing to lose.
-      </p>
     </section>
   );
 }

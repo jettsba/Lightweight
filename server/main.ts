@@ -17,6 +17,8 @@ const BACKUP_AT = process.env.BACKUP_AT ?? '04:00';
 const PRODUCTION = process.env.NODE_ENV === 'production';
 const MAIL_TRANSPORT = process.env.MAIL_TRANSPORT ?? 'console';
 const SIGNUPS = process.env.SIGNUPS === 'closed' ? 'closed' : 'open';
+// Where the sign-in email points for its header image: it must be reachable from a mail client.
+const APP_ORIGIN = (process.env.APP_ORIGIN ?? 'https://lightweight.lol').replace(/\/+$/, '');
 const DEV_CODE = process.env.AUTH_DEV_CODE?.trim() || undefined;
 
 // Two ways to ship a server that looks fine and cannot be signed in to safely. Both are
@@ -70,6 +72,9 @@ function sendFile(res: ServerResponse, file: string, immutable: boolean) {
     // Hashed build assets never change; the shell and the manifest must not be pinned.
     'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
     'x-content-type-options': 'nosniff',
+    // The sign-in email loads the face from a mail client, which is another origin; without
+    // this, WebKit refuses the font and the code falls back to the system sans.
+    ...(ext === '.woff2' ? { 'access-control-allow-origin': '*' } : {}),
   });
   createReadStream(file).pipe(res);
 }
@@ -134,7 +139,7 @@ const server = createServer((req, res) => {
     try {
       if (pathname.startsWith('/api/')) {
         const clientIp = (req.headers['x-forwarded-for'] as string | undefined)?.split(',')[0]?.trim() || req.socket.remoteAddress || undefined;
-        await sendResponse(res, await handle(await toRequest(req), { DB: db, mail, signups: SIGNUPS, devCode: DEV_CODE, clientIp }));
+        await sendResponse(res, await handle(await toRequest(req), { DB: db, mail, signups: SIGNUPS, devCode: DEV_CODE, clientIp, origin: APP_ORIGIN }));
         if (process.env.LOG_REQUESTS) console.log(`${req.method} ${pathname} ${res.statusCode} ${Date.now() - started}ms`);
         return;
       }

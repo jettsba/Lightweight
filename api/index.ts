@@ -17,6 +17,8 @@ export interface Env {
   /** Dev and CI only; `main.ts` refuses to start with this set in production. */
   devCode?: string;
   clientIp?: string;
+  /** Public base URL, for the images the sign-in email links to. */
+  origin?: string;
 }
 
 type Handler = (ctx: { req: Request; env: Env; params: Record<string, string>; url: URL; userId: string }) => Promise<Response>;

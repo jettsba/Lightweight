@@ -29,6 +29,24 @@
         ],
         "createdAt": "2026-09-27T13:17:05.590Z",
         "reason": "Archived mockup rounds that chose the app's style; they are standalone pages with their own Google Fonts and explanatory type, not product surfaces. DESIGN.md documents the app. Decided by Claude, not the user."
+      },
+      {
+        "rule": "design-system-font",
+        "value": "arial",
+        "files": [
+          "server/mail-templates.ts"
+        ],
+        "createdAt": "2026-10-02T22:27:23.350Z",
+        "reason": "email client fallback: Gmail strips @font-face and Outlook's Word engine needs a system face or falls back to Times; display type is baked into the header image instead"
+      },
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "files": [
+          "server/mail-templates.ts"
+        ],
+        "createdAt": "2026-10-02T22:29:23.454Z",
+        "reason": "email client fallback: Gmail strips @font-face and Outlook's Word engine needs a system face or falls back to Times; the display voice is Tektur, baked into the header image"
       }
     ]
   }
