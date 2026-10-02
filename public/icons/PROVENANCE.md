@@ -10,6 +10,18 @@ No sourced, stock or third-party image is involved.
   red `#d42a1e` on ink `#0b0a09`. `maskable-512.png` keeps its content inside
   the 80% safe circle. Regenerate: `python3 scripts/dither/build_icons.py`.
 
+- `bimi-icon-512.svg` — the same kettlebell mark, redrawn as vector paths and
+  hand-optimised for BIMI. Self-contained by construction: `path` and `g` only,
+  two flat fills (red `#d42a1e` on ink `#0b0a09`), no raster, no external
+  reference, no script. Conforms to SVG Tiny PS — `version="1.2"`,
+  `baseProfile="tiny-ps"`, `<title>` first, square `viewBox`, no `x`/`y`/
+  `width`/`height` on the root — and is 11 KB against the 32 KB ceiling.
+  One `transform` on the mark scales it about its own centre so that its
+  furthest ink sits at 79% of the radius: mail clients crop the avatar to a
+  circle, and this is the same 80% safe circle `maskable-512.png` respects.
+  Published at `https://lightweight.lol/icons/bimi-icon-512.svg`, which is what
+  the `default._bimi` DNS record points at.
+
 The in-app dither masks in `src/assets/dither/` come from the same pipeline:
 the grain tiles and the kettlebell are generated, and `lever-worm.png` is
 derived from the author's own gym photo `IMG_5109` (`~/Personal/Training/gymPhotos/newPhotos/`),
