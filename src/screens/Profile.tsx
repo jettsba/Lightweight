@@ -5,7 +5,7 @@ import { totalsOf } from '../../shared/stats';
 import type { History, Profile } from '../../shared/types';
 import { Header } from '../components/Header';
 import { Tabs } from '../components/Tabs';
-import { api, ApiError, getToken, setToken } from '../lib/api';
+import { api, ApiError } from '../lib/api';
 import { navigate } from '../lib/router';
 import { useApp } from '../lib/store';
 
@@ -182,28 +182,39 @@ function ProfileTab() {
 }
 
 function SettingsTab() {
-  const [key, setKey] = useState(getToken() ?? '');
-  const load = useApp((s) => s.load);
+  const [me, setMe] = useState<{ email: string | null } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    api.auth
+      .me()
+      .then((r) => alive && setMe(r))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  async function signOut() {
+    setBusy(true);
+    try {
+      await api.auth.signOut();
+      location.href = '/';
+    } catch {
+      toast.error('Could not sign out');
+      setBusy(false);
+    }
+  }
+
   return (
     <section>
       <h1 className="section-h disp">Settings</h1>
-      <form
-        className="field"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setToken(key.trim() || null);
-          toast(key.trim() ? 'Access key saved on this device' : 'Access key removed');
-          void load();
-        }}
-      >
-        <label htmlFor="key">Access key</label>
-        <input id="key" type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} />
-        <button type="submit" className="btn-line">
-          Save key
-        </button>
-      </form>
-      <p className="hint-text">Only needed when the server has an access key set. It stays on this device.</p>
       <ul className="list-rows">
+        <li>
+          <span>Signed in as</span>
+          <span>{me?.email ?? '…'}</span>
+        </li>
         <li>
           <span>Units</span>
           <span>Kilograms · centimetres</span>
@@ -217,13 +228,48 @@ function SettingsTab() {
           <span className="num">{__APP_VERSION__}</span>
         </li>
       </ul>
+      <button type="button" className="btn-line" style={{ width: '100%', marginTop: 20 }} disabled={busy} onClick={() => void signOut()}>
+        {busy ? 'Signing out…' : 'Sign out'}
+      </button>
+      <p className="hint-text" style={{ marginTop: 12 }}>
+        Signing in again takes a code from your email. Nothing to remember, nothing to lose.
+      </p>
     </section>
   );
 }
 
-/** Accounts do not exist yet. The screen does, so the way in is settled and the plan in
- *  docs/AUTH.md has somewhere to land. */
+/** Everything about the account itself, away from the day-to-day settings: the address it is
+ *  tied to, the other devices it is open on, and the way out. */
 export function AccountScreen() {
+  const [me, setMe] = useState<{ email: string | null; createdAt: string | null; sessions: number } | null>(null);
+  const [confirm, setConfirm] = useState('');
+  const [arm, setArm] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const reload = () => api.auth.me().then(setMe).catch(() => {});
+  useEffect(() => {
+    void reload();
+  }, []);
+
+  async function act(what: 'others' | 'delete') {
+    setBusy(true);
+    try {
+      if (what === 'others') {
+        await api.auth.signOutOthers();
+        toast('Signed out everywhere else');
+        await reload();
+      } else {
+        await api.auth.deleteAccount(confirm.trim());
+        location.href = '/';
+        return;
+      }
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'That did not work');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <>
       <Header />
@@ -232,25 +278,63 @@ export function AccountScreen() {
           ← Profile
         </button>
         <h1 className="section-h disp">Account</h1>
-        <p className="hint-text">
-          Sign-in is not built yet. When it is, this is where the email or the service you signed in with lives,
-          along with changing the password and unlinking an account.
-        </p>
         <ul className="list-rows">
           <li>
-            <span>Sign-in</span>
-            <span className="muted">Not set up</span>
-          </li>
-          <li>
             <span>Email</span>
-            <span className="muted">—</span>
+            <span>{me?.email ?? '…'}</span>
           </li>
           <li>
-            <span>Data on this server</span>
-            <span>One person, no accounts</span>
+            <span>Sign-in</span>
+            <span>Code by email</span>
+          </li>
+          <li>
+            <span>Member since</span>
+            <span>{me?.createdAt ? fmtFullDate(me.createdAt) : '…'}</span>
+          </li>
+          <li>
+            <span>Signed in on</span>
+            <span className="num">{me ? `${me.sessions} device${me.sessions === 1 ? '' : 's'}` : '…'}</span>
           </li>
         </ul>
-        <p className="hint-text">Until then the access key in Settings is what keeps the server closed.</p>
+
+        <button
+          type="button"
+          className="btn-line"
+          style={{ width: '100%', marginTop: 18 }}
+          disabled={busy || (me?.sessions ?? 0) < 2}
+          onClick={() => void act('others')}
+        >
+          Sign out everywhere else
+        </button>
+        <p className="hint-text" style={{ marginTop: 10 }}>
+          Ends every session but this one. Use it if you signed in on a device you no longer have.
+        </p>
+
+        <h2 className="section-h disp" style={{ fontSize: 30, marginTop: 34 }}>
+          Delete account
+        </h2>
+        <p className="hint-text">
+          Every workout, every measurement, gone for good. Export your log from the Data tab first if you want to keep it.
+        </p>
+        {arm ? (
+          <form
+            className="field"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void act('delete');
+            }}
+          >
+            <label htmlFor="confirm">Type {me?.email ?? 'your email'} to confirm</label>
+            <input id="confirm" autoComplete="off" autoCapitalize="off" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+            <button type="submit" className="btn-line danger" disabled={busy || !confirm.trim()}>
+              {busy ? 'Deleting…' : 'Delete it all'}
+            </button>
+          </form>
+        ) : (
+          <button type="button" className="btn-line danger" style={{ width: '100%' }} onClick={() => setArm(true)}>
+            Delete account
+          </button>
+        )}
       </main>
     </>
   );

@@ -6,7 +6,7 @@
 # .github/workflows/deploy.yml), the server pulls it:
 #
 #   docker network create edge   # once per box
-#   cp .env.example .env         # then fill in API_TOKEN
+#   cp .env.example .env         # then fill in the mail settings
 #   sh update.sh latest
 #
 # To build on this machine instead (a laptop, or a server with no CI):
@@ -21,8 +21,15 @@ services:
     container_name: lightweight
     restart: unless-stopped
     environment:
-      # Required. Without it the API is open to anything that can reach the container.
-      API_TOKEN: ${API_TOKEN:?set API_TOKEN in .env}
+      # Sign-in is by email code; without a working mailer nobody can get in.
+      NODE_ENV: production
+      MAIL_TRANSPORT: ${MAIL_TRANSPORT:?set MAIL_TRANSPORT in .env}
+      MAIL_API_KEY: ${MAIL_API_KEY:?set MAIL_API_KEY in .env}
+      MAIL_FROM: ${MAIL_FROM:?set MAIL_FROM in .env}
+      MAIL_REPLY_TO: ${MAIL_REPLY_TO:-}
+      # The account that existed before accounts did; claimed once, on first start.
+      OWNER_EMAIL: ${OWNER_EMAIL:-}
+      SIGNUPS: ${SIGNUPS:-open}
       TZ: ${TZ:-Asia/Tbilisi}
       BACKUP_AT: ${BACKUP_AT:-04:00}
       BACKUP_KEEP: ${BACKUP_KEEP:-14}

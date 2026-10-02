@@ -5,43 +5,23 @@ import type {
 /** One row of body_metrics: every field that was filled in at that moment. */
 export type BodyEntry = { id: string; measured_at: string } & Partial<Record<BodyField, number | null>>;
 
-const TOKEN_KEY = 'lw.token';
-
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public data?: Record<string, unknown>) {
     super(message);
   }
 }
 
-export function getToken(): string | null {
-  try {
-    return localStorage.getItem(TOKEN_KEY);
-  } catch {
-    return null;
-  }
-}
-
-export function setToken(token: string | null): void {
-  try {
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-    else localStorage.removeItem(TOKEN_KEY);
-  } catch {
-    /* storage unavailable: the key lives only for this page */
-  }
-}
-
 async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers['content-type'] = 'application/json';
-  const token = getToken();
-  if (token) headers.authorization = `Bearer ${token}`;
   let res: Response;
   try {
-    res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    // The session is an HttpOnly cookie, so nothing here ever handles a credential.
+    res = await fetch(path, { method, headers, credentials: 'same-origin', body: body === undefined ? undefined : JSON.stringify(body) });
   } catch {
     throw new ApiError(0, 'offline', "Can't reach the server. Check the connection and try again.");
   }
-  const data = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  const data = res.status === 204 ? null : ((await res.json().catch(() => null)) as Record<string, unknown> | null);
   if (!res.ok) {
     throw new ApiError(res.status, String(data?.error ?? 'error'), String(data?.message ?? `Request failed (${res.status})`), data ?? undefined);
   }
@@ -62,4 +42,13 @@ export const api = {
   saveProfile: (patch: Partial<Profile>) => req<Profile>('PUT', '/api/profile', patch),
   addBody: (values: Partial<Record<BodyField, number>>) => req<{ summary: BodySummary }>('POST', '/api/body', values),
   body: () => req<{ entries: BodyEntry[]; summary: BodySummary }>('GET', '/api/body'),
+
+  auth: {
+    requestCode: (email: string) => req<null>('POST', '/api/auth/code', { email }),
+    verify: (email: string, code: string) => req<{ email: string }>('POST', '/api/auth/session', { email, code }),
+    signOut: () => req<null>('DELETE', '/api/auth/session'),
+    me: () => req<{ email: string | null; createdAt: string | null; sessions: number }>('GET', '/api/auth/me'),
+    signOutOthers: () => req<null>('DELETE', '/api/auth/sessions'),
+    deleteAccount: (email: string) => req<null>('DELETE', '/api/auth/account', { email }),
+  },
 };

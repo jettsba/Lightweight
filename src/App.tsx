@@ -1,13 +1,13 @@
 import clsx from 'clsx';
-import { type FormEvent, lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Toaster } from 'sonner';
 import { Header } from './components/Header';
-import { setToken } from './lib/api';
 import { match, navigate, usePath } from './lib/router';
 import { useApp } from './lib/store';
 import { BodyHistoryScreen, BodyScreen } from './screens/Body';
 import { Done } from './screens/Done';
 import { Home } from './screens/Home';
+import { SignIn } from './screens/SignIn';
 import { PlansScreen } from './screens/Plans';
 import { AccountScreen, ProfileScreen } from './screens/Profile';
 import { WorkoutScreen } from './screens/Workout';
@@ -38,56 +38,12 @@ const Logs = lazy(() =>
     }),
 );
 
-function AccessGate() {
-  const [key, setKey] = useState('');
-  const [tried, setTried] = useState(false);
-  const load = useApp((s) => s.load);
-  const loading = useApp((s) => s.loading);
-  return (
-    <main className="screen">
-      <form
-        className="center-note"
-        style={{ textAlign: 'left' }}
-        onSubmit={(e: FormEvent) => {
-          e.preventDefault();
-          setToken(key.trim() || null);
-          setTried(true);
-          void load();
-        }}
-      >
-        <h2 className="disp">Access key</h2>
-        <p>This server is locked. Enter the key once; it stays on this device.</p>
-        <div className="field">
-          <input
-            type="password"
-            autoFocus
-            autoComplete="off"
-            value={key}
-            aria-label="Access key"
-            aria-invalid={tried && !loading ? true : undefined}
-            aria-describedby={tried && !loading ? 'key-err' : undefined}
-            onChange={(e) => setKey(e.target.value)}
-          />
-          {tried && !loading && (
-            <p id="key-err" className="field-error" style={{ margin: 0 }} role="alert">
-              That key didn’t work. Check it and try again.
-            </p>
-          )}
-        </div>
-        <button type="submit" className="btn-go disp">
-          Unlock
-        </button>
-      </form>
-    </main>
-  );
-}
-
 function Screen({ path }: { path: string }) {
   const boot = useApp((s) => s.boot);
   const error = useApp((s) => s.bootError);
   const load = useApp((s) => s.load);
 
-  if (error?.status === 401) return <AccessGate />;
+  if (error?.status === 401) return <SignIn />;
   if (!boot) {
     return (
       <>

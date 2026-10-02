@@ -87,14 +87,14 @@ export async function logsOfWorkout(db: Db, workoutId: string): Promise<Record<s
 }
 
 /** Earlier finished logs per exercise, newest first. */
-export async function historyOf(db: Db, exerciseIds: string[], excludeWorkoutId: string | null): Promise<Record<string, PastLog[]>> {
+export async function historyOf(db: Db, exerciseIds: string[], excludeWorkoutId: string | null, userId: string): Promise<Record<string, PastLog[]>> {
   if (exerciseIds.length === 0) return {};
   const rows = (
     await db
       .prepare(`SELECT el.*, w.finished_at, w.week FROM exercise_logs el JOIN workouts w ON w.id = el.workout_id
-                WHERE w.status = 'done' AND w.id != ? AND el.exercise_id IN (${exerciseIds.map(() => '?').join(',')})
+                WHERE w.user_id = ? AND w.status = 'done' AND w.id != ? AND el.exercise_id IN (${exerciseIds.map(() => '?').join(',')})
                 ORDER BY w.finished_at DESC`)
-      .bind(excludeWorkoutId ?? '', ...exerciseIds)
+      .bind(userId, excludeWorkoutId ?? '', ...exerciseIds)
       .all<Row>()
   ).results;
   const sets = await attachSets(db, rows);
@@ -113,32 +113,34 @@ export function pickLast(hist: PastLog[] | undefined, deloadWeeks: number[], tod
   return hist.find((h) => !deloadWeeks.includes(h.week)) ?? hist[0] ?? null;
 }
 
-export async function workoutDetail(db: Db, workout: Workout): Promise<WorkoutDetail | null> {
+export async function workoutDetail(db: Db, workout: Workout, userId: string): Promise<WorkoutDetail | null> {
   const plan = await loadPlan(db, workout.planId);
   if (!plan) return null;
   const deload = isDeload(plan, workout.week);
   const exercises = exercisesFor(plan.exercises, workout.dayCode, workout.week);
   const [logs, history] = await Promise.all([
     logsOfWorkout(db, workout.id),
-    historyOf(db, exercises.map((e) => e.id), workout.id),
+    historyOf(db, exercises.map((e) => e.id), workout.id, userId),
   ]);
   const last = Object.fromEntries(exercises.map((e) => [e.id, pickLast(history[e.id], plan.deloadWeeks, deload)]));
   return { workout, deload, exercises, logs, last };
 }
 
-export async function getWorkout(db: Db, id: string): Promise<Workout | null> {
-  const r = await db.prepare('SELECT * FROM workouts WHERE id = ?').bind(id).first<Row>();
+/** Scoped by owner on purpose: a workout that belongs to someone else must read as missing,
+ *  not as forbidden — otherwise the 404 and the 403 together confirm which ids exist. */
+export async function getWorkout(db: Db, id: string, userId: string): Promise<Workout | null> {
+  const r = await db.prepare('SELECT * FROM workouts WHERE id = ? AND user_id = ?').bind(id, userId).first<Row>();
   return r ? toWorkout(r) : null;
 }
 
-export async function summary(db: Db, workout: Workout): Promise<WorkoutSummary | null> {
+export async function summary(db: Db, workout: Workout, userId: string): Promise<WorkoutSummary | null> {
   const plan = await loadPlan(db, workout.planId);
   if (!plan) return null;
   const deload = isDeload(plan, workout.week);
   const exercises = exercisesFor(plan.exercises, workout.dayCode, workout.week);
   const [logs, history, counts] = await Promise.all([
     logsOfWorkout(db, workout.id),
-    historyOf(db, exercises.map((e) => e.id), workout.id),
+    historyOf(db, exercises.map((e) => e.id), workout.id, userId),
     db
       .prepare(`SELECT (SELECT count(*) FROM exercise_logs WHERE workout_id = ?1) AS ex,
                        (SELECT count(*) FROM set_logs s JOIN exercise_logs e ON e.id = s.exercise_log_id
@@ -164,11 +166,12 @@ export async function summary(db: Db, workout: Workout): Promise<WorkoutSummary 
   };
 }
 
-export async function bodySummary(db: Db): Promise<BodySummary> {
+export async function bodySummary(db: Db, userId: string): Promise<BodySummary> {
   const parts = BODY_FIELDS.map(
-    (f) => `(SELECT ${f} || '|' || measured_at FROM body_metrics WHERE ${f} IS NOT NULL ORDER BY measured_at DESC LIMIT 1) AS ${f}`,
+    (f) => `(SELECT ${f} || '|' || measured_at FROM body_metrics
+             WHERE user_id = ? AND ${f} IS NOT NULL ORDER BY measured_at DESC LIMIT 1) AS ${f}`,
   );
-  const r = await db.prepare(`SELECT ${parts.join(', ')}`).first<Row>();
+  const r = await db.prepare(`SELECT ${parts.join(', ')}`).bind(...BODY_FIELDS.map(() => userId)).first<Row>();
   const out: BodySummary = {};
   for (const f of BODY_FIELDS) {
     const v = r?.[f];

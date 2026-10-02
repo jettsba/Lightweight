@@ -14,8 +14,8 @@ cd "$(dirname "$0")"
 die() { echo "update: $1" >&2; exit 1; }
 
 [ -f compose.yaml ] || die "no compose.yaml next to this script (run it from the app directory)"
-[ -f .env ] || die "no .env — copy .env.example to .env and set API_TOKEN"
-grep -q '^API_TOKEN=..*' .env || die "API_TOKEN is empty in .env — generate one with: openssl rand -base64 32"
+[ -f .env ] || die "no .env — copy .env.example to .env and fill in the mail settings"
+grep -q '^MAIL_API_KEY=..*' .env || die "MAIL_API_KEY is empty in .env — sign-in codes cannot be sent without it"
 command -v docker >/dev/null 2>&1 || die "docker is not installed"
 docker compose version >/dev/null 2>&1 || die "this needs docker compose v2 (docker compose, not docker-compose)"
 

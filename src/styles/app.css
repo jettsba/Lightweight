@@ -2272,3 +2272,139 @@ table.log tr.row {
   padding: 6px 0;
   color: var(--muted);
 }
+
+/* ---------------------------------------------------------------- sign in */
+
+/* The only screen you see before the app. One column, art on top, the field where the thumb
+   already is. Both steps live here so the keyboard never drops between them. */
+.signin {
+  justify-content: center;
+  gap: 28px;
+  padding-top: calc(16px + var(--safe-top));
+}
+.si-art {
+  position: relative;
+  height: 180px;
+  flex: none;
+  color: var(--red);
+}
+.si-art .frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1.5px var(--red);
+}
+.si-art .mask {
+  position: absolute;
+  inset: 6px;
+  --mp: 40% 34%;
+}
+.si-art .speck {
+  position: absolute;
+  inset: 0;
+  background: var(--ground);
+  opacity: 0.5;
+  --ts: 64px;
+}
+.si-body {
+  display: grid;
+  gap: 14px;
+}
+.si-h {
+  margin: 0;
+  font-size: 54px;
+  line-height: 0.88;
+}
+.si-sub {
+  margin: -4px 0 4px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.si-sub b {
+  color: var(--fg);
+  font-weight: 500;
+}
+.si-field {
+  display: grid;
+  gap: 8px;
+}
+.si-field span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.si-field input {
+  min-height: 60px;
+  padding: 0 14px;
+  font-size: 20px;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  box-shadow: inset 0 0 0 2px var(--fg);
+}
+.si-field input:focus {
+  box-shadow: inset 0 0 0 2px var(--red-t);
+}
+.si-field input::placeholder {
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+/* Six cells drawn under one real field. The field has to stay a field — iOS fills a
+   `one-time-code` into an input, not into a row of boxes — so it sits on top, transparent,
+   and the boxes render what it holds. */
+.si-code {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  cursor: text;
+}
+.si-code input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  z-index: 1;
+  color: transparent;
+  caret-color: transparent;
+  background: none;
+  box-shadow: none;
+  /* Spread the caret's own text across the row so a long paste does not scroll the field. */
+  letter-spacing: 1em;
+  font-size: 30px;
+}
+.si-code .cell {
+  display: grid;
+  place-items: center;
+  min-height: 62px;
+  font: 900 32px/1 var(--font);
+  font-stretch: 75%;
+  letter-spacing: 0;
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+.si-code .cell.on {
+  box-shadow: inset 0 0 0 2px var(--red-t);
+}
+.si-code.bad .cell {
+  box-shadow: inset 0 0 0 2px var(--red-t);
+  animation: si-shake 220ms var(--ease-out);
+}
+@keyframes si-shake {
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
+}
+.si-alt {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 4px;
+}
+.si-alt .link:disabled {
+  color: var(--muted);
+  text-decoration: none;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .si-code.bad .cell {
+    animation: none;
+  }
+}

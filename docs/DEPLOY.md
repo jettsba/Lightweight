@@ -81,15 +81,23 @@ ssh deploy@YOUR_SERVER 'mkdir -p ~/lightweight'
 scp compose.yaml .env.example deploy/update.sh deploy@YOUR_SERVER:lightweight/
 ```
 
-Then on the server, create the access key:
+Then on the server, write the settings:
 
 ```bash
-cd ~/lightweight && cp .env.example .env && chmod 600 .env && openssl rand -base64 32
+cd ~/lightweight && cp .env.example .env && chmod 600 .env && nano .env
 ```
 
-Put that value in `.env` as `API_TOKEN`. Without it the container refuses to start.
-`.env` is the only thing on the box that is not reproducible from the repo — it never
-goes into git and CI never touches it.
+Sign-in is a six-digit code sent by email, so the mail settings are the lock: `MAIL_API_KEY`
+and `MAIL_FROM` from the sending provider. Without them the container refuses to start — a
+server nobody can sign in to is worse than one that did not boot.
+
+Set `OWNER_EMAIL` to your own address too. On the first start after the accounts migration
+that is what attaches the training history which existed before accounts did to your account;
+get it wrong and the old data sits behind a placeholder address until you fix the variable and
+restart.
+
+`.env` is the only thing on the box that is not reproducible from the repo — it never goes
+into git and CI never touches it.
 
 ## CI/CD
 
@@ -206,11 +214,12 @@ docker compose exec app node -e "const {DatabaseSync}=require('node:sqlite');con
 **Check the live deployment** end to end, from your Mac:
 
 ```bash
-npm run smoke -- https://your-domain "YOUR_API_TOKEN"
+npm run smoke -- http://localhost:5173
 ```
 
-It runs a whole workout through the live API and leaves two workouts behind — clear them
-with the command above.
+It signs in and runs a whole workout through the API, so it needs the server to be running
+with `AUTH_DEV_CODE` — which `npm run dev` sets for you, and which production refuses to
+start with. **Point it at a local server, never at the live one.**
 
 **Disk.** `update.sh` prunes dangling layers after every deploy. When it still gets
 tight, old tagged builds are the bulk of it:

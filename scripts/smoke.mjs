@@ -1,13 +1,16 @@
-// End-to-end smoke test: drives a whole workout through the API the way the app does,
-// then checks what the database gives back. Run it after a deploy, against any origin.
+// End-to-end smoke test: signs in, drives a whole workout through the API the way the app
+// does, then checks what the database gives back. Run it after a deploy, against any origin.
 //
-//   node scripts/smoke.mjs [base-url] [access-key]
+//   node scripts/smoke.mjs [base-url] [dev-code]
 //
-// It creates two workouts and leaves them in the log, so point it at a local server
-// (npm run dev, or vite preview) rather than the one holding real training data.
+// Signing in needs the server to be running with AUTH_DEV_CODE set — `npm run dev` does that
+// for you. It creates two workouts and leaves them in the log, so point it at a local server
+// rather than the one holding real training data.
 const BASE = (process.argv[2] ?? 'http://localhost:5173').replace(/\/$/, '');
-const KEY = process.argv[3] ?? process.env.API_TOKEN ?? null;
-const headers = { 'content-type': 'application/json', ...(KEY ? { authorization: `Bearer ${KEY}` } : {}) };
+const DEV_CODE = process.argv[3] ?? process.env.AUTH_DEV_CODE ?? '000000';
+
+let cookie = '';
+const headers = () => ({ 'content-type': 'application/json', ...(cookie ? { cookie } : {}) });
 
 let failed = 0;
 const ok = (cond, msg) => {
@@ -15,11 +18,35 @@ const ok = (cond, msg) => {
   console.log(`${cond ? 'pass' : 'FAIL'}  ${msg}`);
 };
 async function call(method, path, body) {
-  const r = await fetch(`${BASE}/api${path}`, { method, headers, body: body && JSON.stringify(body) });
-  const d = await r.json().catch(() => null);
+  const r = await fetch(`${BASE}/api${path}`, { method, headers: headers(), body: body && JSON.stringify(body) });
+  const d = r.status === 204 ? null : await r.json().catch(() => null);
   if (!r.ok) throw new Error(`${method} ${path} → ${r.status} ${JSON.stringify(d)}`);
   return d;
 }
+
+/** The real sign-in flow, with the dev code standing in for the email. `fetch` does not keep
+ *  cookies, so the session is carried by hand. */
+async function signIn(email) {
+  await fetch(`${BASE}/api/auth/code`, { method: 'POST', headers: headers(), body: JSON.stringify({ email }) });
+  const r = await fetch(`${BASE}/api/auth/session`, {
+    method: 'POST',
+    headers: headers(),
+    body: JSON.stringify({ email, code: DEV_CODE }),
+  });
+  if (!r.ok) throw new Error(`sign-in failed (${r.status}). Is AUTH_DEV_CODE set on the server?`);
+  cookie = (r.headers.getSetCookie?.() ?? [r.headers.get('set-cookie')]).filter(Boolean).map((c) => c.split(';')[0]).join('; ');
+  if (!cookie) throw new Error('sign-in returned no session cookie');
+}
+
+// ---- nothing is readable until you are signed in
+const locked = await fetch(`${BASE}/api/bootstrap`, { headers: headers() });
+ok(locked.status === 401, `bootstrap is locked when signed out (got ${locked.status})`);
+const openHealth = await fetch(`${BASE}/api/health`);
+ok(openHealth.ok, 'health answers without a session');
+
+await signIn('smoke@example.com');
+const after = await fetch(`${BASE}/api/bootstrap`, { headers: headers() });
+ok(after.ok, `bootstrap opens once signed in (got ${after.status})`);
 
 const boot = await call('GET', '/bootstrap');
 ok(boot.plan.exercises.length === 43, `plan carries 43 exercises (got ${boot.plan.exercises.length})`);
@@ -106,18 +133,27 @@ ok(hist.exercises.length === 43, `history carries the whole program (got ${hist.
 // ---- the refusals the app depends on
 const finished = await fetch(`${BASE}/api/workouts/${id1}/exercises/batumi.a1`, {
   method: 'PUT',
-  headers,
+  headers: headers(),
   body: JSON.stringify({ weight: 10, sets: [{ idx: 0, reps: 5 }] }),
 });
 ok(finished.status === 409, `writing into a finished workout is refused (got ${finished.status})`);
-const unknown = await fetch(`${BASE}/api/workouts/does-not-exist`, { headers });
+const unknown = await fetch(`${BASE}/api/workouts/does-not-exist`, { headers: headers() });
 ok(unknown.status === 404, `unknown workout is 404 (got ${unknown.status})`);
 const badWeight = await fetch(`${BASE}/api/workouts/${id2}/exercises/batumi.a1`, {
   method: 'PUT',
-  headers,
+  headers: headers(),
   body: JSON.stringify({ weight: -5, sets: [] }),
 });
 ok(badWeight.status === 409 || badWeight.status === 422, `a negative weight is refused (got ${badWeight.status})`);
+
+// ---- the whole point of accounts: someone else's workout is not merely forbidden, it is absent
+const mine = cookie;
+await signIn('other@example.com');
+const theirs = await fetch(`${BASE}/api/workouts/${id1}`, { headers: headers() });
+ok(theirs.status === 404, `another account cannot read this workout (got ${theirs.status})`);
+const theirBoot = await call('GET', '/bootstrap');
+ok(theirBoot.doneCount === 0, `a fresh account starts with an empty log (got ${theirBoot.doneCount})`);
+cookie = mine;
 
 console.log(failed === 0 ? '\nall checks passed' : `\n${failed} check(s) failed`);
 process.exit(failed === 0 ? 0 : 1);

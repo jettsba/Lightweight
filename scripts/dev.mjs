@@ -28,6 +28,9 @@ run('api', process.execPath, ['server/main.ts'], {
   PORT: API_PORT,
   DATA_DIR: process.env.DATA_DIR ?? './data-store',
   CLIENT_DIR: './dist/client',
+  // Development only: any email signs in with this code, so `npm run smoke` works without a
+  // mailbox. `server/main.ts` refuses to start with it set in production.
+  AUTH_DEV_CODE: process.env.AUTH_DEV_CODE ?? '000000',
 });
 run('vite', 'npx', ['vite', '--port', process.env.VITE_PORT ?? '5173', '--strictPort'], {
   API_ORIGIN: `http://127.0.0.1:${API_PORT}`,

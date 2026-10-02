@@ -76,10 +76,13 @@ jobs:
         env:
           IMAGE: ${{ steps.meta.outputs.image }}
           TAG: ${{ steps.meta.outputs.tag }}
-          KEY: ci-probe-key-not-a-secret
+          CODE: '000000'
         run: |
+          # Not NODE_ENV=production: the image under test signs in with a fixed code and keeps
+          # its mail in the log. The server refuses that combination in production, which is
+          # the guard this run is also exercising.
           docker run -d --name probe -p 8080:8080 \
-            -e "API_TOKEN=$KEY" -e BACKUP_AT=off "$IMAGE:$TAG"
+            -e NODE_ENV=test -e "AUTH_DEV_CODE=$CODE" -e BACKUP_AT=off "$IMAGE:$TAG"
 
           # Wait on the image's own HEALTHCHECK rather than a fixed sleep.
           healthy=no
@@ -102,7 +105,7 @@ jobs:
           # than a deploy that fails.
           code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/bootstrap)
           if [ "$code" != 401 ]; then
-            echo "::error::/api/bootstrap answered $code without a key, expected 401"
+            echo "::error::/api/bootstrap answered $code without a session, expected 401"
             exit 1
           fi
 
@@ -110,8 +113,9 @@ jobs:
           curl -fsS http://127.0.0.1:8080/ | grep -q 'id="root"'
           curl -fsS http://127.0.0.1:8080/profile | grep -q 'id="root"'
 
-          # A whole workout: 43 exercises, progression, finish, history, refusals.
-          node scripts/smoke.mjs http://127.0.0.1:8080 "$KEY"
+          # A whole workout: sign-in, 43 exercises, progression, finish, history, refusals,
+          # and that one account cannot read another's log.
+          node scripts/smoke.mjs http://127.0.0.1:8080 "$CODE"
 
           # A clean SIGTERM is what `docker compose up -d` relies on to not corrupt
           # the database on every deploy.
