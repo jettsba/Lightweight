@@ -123,8 +123,9 @@ export function App() {
   return (
     <div className={clsx('app', (path === '/profile/data' || path === '/logs') && 'wide', fixed && 'fixed-height')}>
       <Screen path={path} />
-      {/* Parked off-screen so a tap can open the keyboard before the screen that needs it exists. */}
-      <input id="kb-prime" className="kb-prime" inputMode="decimal" tabIndex={-1} aria-hidden="true" readOnly />
+      {/* Lets a tap raise the keyboard before the field that needs it exists (components/ValueSheet).
+          Editable, or iOS raises nothing; parked at the top, or iOS pans the page to show it. */}
+      <input id="kb-prime" className="kb-prime" inputMode="decimal" autoComplete="off" tabIndex={-1} aria-hidden="true" />
       {/* Clear of the status bar and the notch: the exact inset comes from the device.
           The width matches the content column so a toast reads as part of the app. */}
       <Toaster

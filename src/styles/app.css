@@ -194,7 +194,8 @@ input::placeholder {
 /* ---------------------------------------------------------------- app shell */
 
 .app {
-  min-height: 100dvh;
+  /* `--app-h` is the screen, set only in a home-screen app on iOS (lib/viewport.ts). */
+  min-height: var(--app-h, 100dvh);
   display: flex;
   flex-direction: column;
 }
@@ -206,7 +207,10 @@ input::placeholder {
    action bar floating well above the bottom edge. */
 .app.fixed-height {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--app-h, 100%);
   overflow: hidden;
 }
 .app.fixed-height .screen {
@@ -2105,45 +2109,72 @@ table.log tr.row {
 /* ---------------------------------------------------------------- value sheet */
 
 /* One number, from the bottom of the screen, with the keyboard already up. Every log button
-   in the app opens this one component. */
-.v-backdrop {
+   in the app opens this one component; the choreography with the iOS keyboard is explained at
+   the top of components/ValueSheet.tsx. */
+.v-layer {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--app-h, 100%);
   z-index: 60;
-  width: 100%;
-  background: rgba(11, 10, 9, 0.78);
-  animation: v-fade 140ms var(--ease-out) both;
 }
-/* The house filter: the page behind is dimmed and then eaten into by the same 1-bit grain
-   the rest of the app is built from. */
+.v-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  background: rgba(11, 10, 9, 0.74);
+  animation: v-dim 260ms var(--ease-out) both;
+}
+/* The house filter: the page behind is dimmed and then eaten into by the same 1-bit grain the
+   rest of the app is built from. The grain prints in rather than fades: three hard steps from a
+   coarse screen to the fine one, like a plate coming up on a copier. */
 .v-backdrop::after {
   content: '';
   position: absolute;
   inset: 0;
   background: var(--ground);
-  opacity: 0.55;
+  opacity: 0.6;
   -webkit-mask-image: var(--grain-50);
   mask-image: var(--grain-50);
   -webkit-mask-size: 52px;
   mask-size: 52px;
   -webkit-mask-repeat: repeat;
   mask-repeat: repeat;
+  animation: v-print 240ms steps(3, end) both;
 }
 .v-sheet {
-  position: fixed;
-  z-index: 61;
+  position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   margin: 0 auto;
   width: 100%;
   max-width: calc(var(--col) + 2 * var(--gutter));
-  padding: 18px var(--gutter) calc(14px + var(--safe-bottom));
+  /* The sheet's ink runs on behind the keys, so the two rise as one block and the backdrop
+     never shows between them. `--kb-reserve` holds that room and rarely changes; `--kb` is where
+     the keyboard is now, and the gap between them is taken up by `translate` — its own property,
+     so it eases on the compositor and never fights the open and close animations on `transform`. */
+  padding: 18px var(--gutter) calc(14px + max(var(--kb-reserve, 0px), var(--safe-bottom)));
+  translate: 0 calc(max(var(--kb-reserve, 0px), var(--safe-bottom)) - max(var(--kb, 0px), var(--safe-bottom)));
   background: var(--ground);
   box-shadow: 0 -2px 0 var(--fg);
-  /* Short and flat: the system keyboard is rising at the same moment and the two should
-     read as one block arriving, not as two animations racing. */
-  animation: v-rise 150ms var(--ease-drawer) both;
+  transition: translate 280ms var(--ease-drawer);
+  animation: v-rise 420ms var(--ease-drawer) both;
+}
+.v-layer[data-phase='out'] {
+  pointer-events: none;
+}
+.v-layer[data-phase='out'] .v-backdrop {
+  animation: v-undim 240ms var(--ease-out) both;
+}
+.v-layer[data-phase='out'] .v-backdrop::after {
+  animation: v-unprint 200ms steps(3, end) both;
+}
+/* Leaves with the keyboard: about as long as iOS takes to put it away, accelerating out. */
+.v-layer[data-phase='out'] .v-sheet {
+  transition: none;
+  animation: v-sink 280ms cubic-bezier(0.5, 0, 0.75, 0) both;
 }
 .v-sheet form {
   display: grid;
@@ -2162,14 +2193,48 @@ table.log tr.row {
   font-size: 12px;
   color: var(--muted);
 }
-@keyframes v-fade {
+@keyframes v-dim {
   from {
     opacity: 0;
+  }
+}
+@keyframes v-undim {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes v-print {
+  from {
+    opacity: 0;
+    -webkit-mask-size: 156px;
+    mask-size: 156px;
+  }
+}
+@keyframes v-unprint {
+  to {
+    opacity: 0;
+    -webkit-mask-size: 156px;
+    mask-size: 156px;
   }
 }
 @keyframes v-rise {
   from {
     transform: translateY(100%);
+  }
+}
+@keyframes v-sink {
+  to {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-sheet,
+  .v-layer[data-phase='out'] .v-sheet {
+    animation-name: v-dim;
+    animation-duration: 120ms;
+  }
+  .v-layer[data-phase='out'] .v-sheet {
+    animation-name: v-undim;
   }
 }
 
@@ -2238,14 +2303,17 @@ table.log tr.row {
   color: var(--red-t);
 }
 
-/* Focusable but out of sight: it exists only so a tap can raise the keyboard. */
+/* Focusable but out of sight: it exists only so a tap can raise the keyboard. Inside the
+   screen and at its top, or iOS pans the page to reveal it; 16px, or iOS zooms in. */
 .kb-prime {
   position: fixed;
-  left: -9999px;
+  left: 0;
   top: 0;
   width: 1px;
   height: 1px;
+  font-size: 16px;
   opacity: 0;
+  caret-color: transparent;
   pointer-events: none;
 }
 

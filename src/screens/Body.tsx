@@ -149,7 +149,6 @@ export function BodyScreen() {
                     role="button"
                     tabIndex={0}
                     aria-label={`${p.label}: ${v ? `${fmtKg(v.value)} centimetres` : 'not logged'}. Log a new value.`}
-                    onPointerDown={primeKeyboard}
                     onClick={() => open(p.field)}
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open(p.field))}
                   >

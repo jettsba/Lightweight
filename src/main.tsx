@@ -3,6 +3,7 @@ import './styles/app.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { pinAppHeight } from './lib/viewport';
 import grain18 from './assets/dither/grain-w-18.png';
 import grain50 from './assets/dither/grain-w-50.png';
 import grain86 from './assets/dither/grain-w-86.png';
@@ -12,6 +13,8 @@ const root = document.documentElement.style;
 root.setProperty('--grain-18', `url(${grain18})`);
 root.setProperty('--grain-50', `url(${grain50})`);
 root.setProperty('--grain-86', `url(${grain86})`);
+
+pinAppHeight();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
