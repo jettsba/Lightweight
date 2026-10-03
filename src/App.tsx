@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { Toaster } from 'sonner';
 import { Header } from './components/Header';
 import { match, navigate, usePath } from './lib/router';
+import { useT } from './lib/i18n';
 import { useApp } from './lib/store';
 import { BodyHistoryScreen, BodyScreen } from './screens/Body';
 import { Done } from './screens/Done';
@@ -42,6 +43,7 @@ function Screen({ path }: { path: string }) {
   const boot = useApp((s) => s.boot);
   const error = useApp((s) => s.bootError);
   const load = useApp((s) => s.load);
+  const t = useT();
 
   if (error?.status === 401) return <SignIn />;
   if (!boot) {
@@ -51,10 +53,10 @@ function Screen({ path }: { path: string }) {
         <main className="screen">
           {error ? (
             <div className="center-note">
-              <h2 className="disp">Can’t reach the gym log</h2>
+              <h2 className="disp">{t.app.cantReach}</h2>
               <p>{error.message}</p>
               <button type="button" className="btn-line bone" onClick={() => load()}>
-                Try again
+                {t.common.tryAgain}
               </button>
             </div>
           ) : (
@@ -97,8 +99,8 @@ function Screen({ path }: { path: string }) {
       <Header />
       <main className="screen">
         <div className="center-note">
-          <h2 className="disp">Nothing here</h2>
-          <p>This page does not exist.</p>
+          <h2 className="disp">{t.app.nothingHere}</h2>
+          <p>{t.app.noPage}</p>
         </div>
       </main>
     </>

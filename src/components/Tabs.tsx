@@ -1,23 +1,31 @@
+import { useEffect } from 'react';
 import { Link } from '../lib/router';
+import { useT } from '../lib/i18n';
 import { Icon } from './Icon';
+
+// Warm the logs page's code while any profile tab is open: it is the one behind a lazy
+// import, and fetching it on the tap was half of the grey wait.
+const preloadLogs = () => void import('../screens/Logs');
 
 export type ProfileTab = 'profile' | 'body' | 'data' | 'settings';
 
 /** The one nav for everything behind the profile icon. Settings is an icon, not a word:
  *  it is the only tab you open to change something rather than to look at something. */
 export function Tabs({ tab }: { tab: ProfileTab }) {
+  const t = useT();
+  useEffect(preloadLogs, []);
   return (
-    <nav className="tabs" aria-label="Profile sections">
+    <nav className="tabs" aria-label={t.tabs.label}>
       <Link to="/profile" aria-current={tab === 'profile' ? 'page' : undefined}>
-        Profile
+        {t.tabs.profile}
       </Link>
       <Link to="/profile/body" aria-current={tab === 'body' ? 'page' : undefined}>
-        Body
+        {t.tabs.body}
       </Link>
       <Link to="/profile/data" aria-current={tab === 'data' ? 'page' : undefined}>
-        Data
+        {t.tabs.data}
       </Link>
-      <Link to="/profile/settings" className="ic-tab" aria-label="Settings" aria-current={tab === 'settings' ? 'page' : undefined}>
+      <Link to="/profile/settings" className="ic-tab" aria-label={t.tabs.settings} aria-current={tab === 'settings' ? 'page' : undefined}>
         <Icon name="settings" />
       </Link>
     </nav>

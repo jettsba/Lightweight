@@ -35,22 +35,23 @@ export function computeAchievements(
     const hist = history[def.id] ?? [];
     if (!log || hist.length === 0 || log.sets.every((s) => setValue(def, s) === null)) continue;
     const candidates: Achievement[] = [];
-    const add = (kind: AchievementKind, detail: string) => candidates.push({ exerciseId: def.id, nameEn: def.nameEn, kind, detail });
+    const add = (kind: AchievementKind, detail: string, data: Omit<NonNullable<Achievement['data']>, 'load'> = {}) =>
+      candidates.push({ exerciseId: def.id, nameEn: def.nameEn, kind, detail, data: { load: def.load, ...data } });
 
     const cur = topWeight(def, log);
     const held = firstSetHeld(def, log);
     if (cur !== null && held) {
       const prevMax = Math.max(...hist.map((h) => topWeight(def, h) ?? -Infinity));
       const prev = topWeight(def, hist[0]!);
-      if (Number.isFinite(prevMax) && cur > prevMax) add('pr', fmtLoadChange(def.load, prevMax, cur));
-      else if (prev !== null && cur > prev) add('new_weight', fmtLoadChange(def.load, prev, cur));
+      if (Number.isFinite(prevMax) && cur > prevMax) add('pr', fmtLoadChange(def.load, prevMax, cur), { from: prevMax, to: cur });
+      else if (prev !== null && cur > prev) add('new_weight', fmtLoadChange(def.load, prev, cur), { from: prev, to: cur });
     }
 
     if (def.scheme !== 'distance') {
       const same = hist.filter((h) => topWeight(def, h) === cur);
       const reps = totalReps(log);
       if (same.length > 0 && reps > Math.max(...same.map(totalReps))) {
-        add('rep_pr', cur === null ? `${reps} reps` : `${reps} reps at ${fmtLoad(def.load, cur)}`);
+        add('rep_pr', cur === null ? `${reps} reps` : `${reps} reps at ${fmtLoad(def.load, cur)}`, { reps, at: cur });
       }
     }
 

@@ -3,14 +3,15 @@ import {
   Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import { topWeight } from '../../shared/achievements';
-import { fmtClock, fmtDate, fmtKg, fmtShortDate } from '../../shared/format';
+import { fmtClock, fmtKg } from '../../shared/format';
 import { e1rm } from '../../shared/progression';
 import { workoutVolume } from '../../shared/stats';
 import type { ExerciseDef, History, HistoryWorkout } from '../../shared/types';
 import { Header } from '../components/Header';
 import { Icon } from '../components/Icon';
 import { Tabs } from '../components/Tabs';
-import { api, ApiError } from '../lib/api';
+import { api } from '../lib/api';
+import { errText, type T, useT } from '../lib/i18n';
 import { Link } from '../lib/router';
 
 const AXIS = { fill: '#aaa294', fontSize: 12, fontFamily: 'Tektur Variable, sans-serif', letterSpacing: '0.05em' };
@@ -18,16 +19,16 @@ const GRID = 'rgba(233,225,205,0.12)';
 const RED = '#ef4a3c';
 const MUTED = '#aaa294';
 
-function setsText(def: ExerciseDef | undefined, l: HistoryWorkout['logs'][number]): string {
+function setsText(t: T, def: ExerciseDef | undefined, l: HistoryWorkout['logs'][number]): string {
   const parts = [...l.sets]
     .sort((a, b) => a.idx - b.idx)
-    .map((s) => (def?.scheme === 'distance' ? `${s.distance ?? '—'} m` : String(s.reps ?? '—')));
-  return parts.join(' · ') + (l.dropReps !== null ? ` + drop ${l.dropReps}` : '');
+    .map((s) => (def?.scheme === 'distance' ? `${s.distance ?? '—'} ${t.unit.m}` : String(s.reps ?? '—')));
+  return parts.join(' · ') + (l.dropReps !== null ? t.logs.drop(l.dropReps) : '');
 }
 
 /** Two sessions on one day must not share an axis label, or the chart stops telling them apart. */
-function axisLabels(isos: string[]): string[] {
-  const days = isos.map((i) => fmtShortDate(i));
+function axisLabels(t: T, isos: string[]): string[] {
+  const days = isos.map((i) => t.fmt.shortDate(i));
   const dup = new Set(days.filter((d, i) => days.indexOf(d) !== i));
   return isos.map((iso, i) =>
     dup.has(days[i]!) ? `${days[i]} ${new Date(iso).toTimeString().slice(0, 5)}` : days[i]!,
@@ -101,17 +102,33 @@ function endLabel(count: number, text: string, fill: string, size: number, weigh
     );
 }
 
+/** The last history this page saw. Coming back shows it at once and refreshes underneath,
+ *  instead of making every visit wait on the network for numbers it already had. */
+let cached: History | null = null;
+
 export function Logs() {
-  const [h, setH] = useState<History | null>(null);
+  const t = useT();
+  const [h, setH] = useState<History | null>(cached);
   const [error, setError] = useState<string | null>(null);
   const [exId, setExId] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  // Only content that arrived while the page waited develops in; a cached page is just there.
+  const [develop] = useState(cached === null);
 
   useEffect(() => {
+    let alive = true;
     api
       .history()
-      .then(setH)
-      .catch((e: unknown) => setError(e instanceof ApiError ? e.message : 'Could not load the logs'));
+      .then((next) => {
+        cached = next;
+        if (alive) setH(next);
+      })
+      .catch((e: unknown) => alive && !cached && setError(errText(t, e, t.logs.couldNotLoad)));
+    return () => {
+      alive = false;
+    };
+    // The language is read when a load fails; a change of language does not need a refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const defs = useMemo(() => new Map((h?.exercises ?? []).map((e) => [e.id, e])), [h]);
@@ -141,16 +158,16 @@ export function Logs() {
         if (top === null || !first?.reps) return [];
         return [{ iso: w.finishedAt ?? w.startedAt, top, e1rm: e1rm(top, first.reps) }];
       });
-    const labels = axisLabels(rows.map((r) => r.iso));
+    const labels = axisLabels(t, rows.map((r) => r.iso));
     return rows.map((r, i) => ({ ...r, date: labels[i]! }));
-  }, [h, current]);
+  }, [h, current, t]);
 
   const volumes = useMemo(() => {
     if (!h) return [];
     const rows = [...h.workouts].reverse().map((w) => ({ iso: w.finishedAt ?? w.startedAt, day: w.dayCode, volume: workoutVolume(h, w, defs) }));
-    const labels = axisLabels(rows.map((r) => r.iso));
+    const labels = axisLabels(t, rows.map((r) => r.iso));
     return rows.map((r, i) => ({ ...r, date: labels[i]! }));
-  }, [h, defs]);
+  }, [h, defs, t]);
 
   if (error) {
     return (
@@ -158,7 +175,7 @@ export function Logs() {
         <Header />
         <main className="screen">
           <div className="center-note">
-            <h2 className="disp">Logs didn’t load</h2>
+            <h2 className="disp">{t.logs.didntLoad}</h2>
             <p>{error}</p>
           </div>
         </main>
@@ -166,7 +183,7 @@ export function Logs() {
     );
   }
 
-  const unit = current?.load === 'per_side' ? 'kg / side' : current?.load === 'added' ? 'kg added' : 'kg';
+  const unit = current?.load === 'per_side' ? t.unit.perSide : current?.load === 'added' ? t.unit.added : t.unit.kg;
 
   return (
     <>
@@ -174,7 +191,7 @@ export function Logs() {
       <main className="screen">
         <Tabs tab="data" />
         <div className="logs-top">
-          <h1 className="disp">Logs</h1>
+          <h1 className="disp">{t.logs.title}</h1>
           <div className="acts">
             <button type="button" className="btn-line" disabled={!h?.workouts.length} onClick={() => h && download('lightweight-log.csv', 'text/csv', toCsv(h))}>
               <Icon name="download" /> CSV
@@ -191,26 +208,26 @@ export function Logs() {
         </div>
 
         {!h ? (
-          <div aria-busy="true" style={{ display: 'grid', gap: 12 }}>
+          <div aria-busy="true" aria-label={t.logs.loading} style={{ display: 'grid', gap: 12 }}>
             <div className="sk" style={{ height: 70 }} />
             <div className="sk" style={{ height: 260 }} />
           </div>
         ) : h.workouts.length === 0 ? (
-          <div className="center-note">
-            <h2 className="disp">No workouts yet</h2>
-            <p>Finish your first session and it lands here: every set, every weight, with charts once there are two.</p>
+          <div className={develop ? 'center-note develop' : 'center-note'}>
+            <h2 className="disp">{t.logs.none}</h2>
+            <p>{t.logs.noneText}</p>
             <Link to="/" className="btn-line bone" style={{ justifySelf: 'center', textDecoration: 'none' }}>
-              Go train
+              {t.logs.goTrain}
             </Link>
           </div>
         ) : (
-          <>
+          <div className={develop ? 'develop' : undefined}>
             <div className="logs-grid">
               <section className="panel" aria-labelledby="prog-h">
                 <h2 id="prog-h" className="disp">
-                  Progress · {current?.nameEn ?? '—'}
+                  {t.logs.progress(current?.nameEn ?? '—')}
                 </h2>
-                <div className="ex-select" role="group" aria-label="Exercise">
+                <div className="ex-select" role="group" aria-label={t.logs.exercise}>
                   {logged.map(({ def }) => (
                     <button key={def.id} type="button" aria-pressed={def.id === current?.id} onClick={() => setExId(def.id)}>
                       {def.nameEn}
@@ -218,7 +235,9 @@ export function Logs() {
                   ))}
                 </div>
                 {series.length < 2 ? (
-                  <p className="muted">Two sessions of this exercise draw a line. {series.length === 1 ? `First one: ${fmtKg(series[0]!.top)} ${unit}.` : ''}</p>
+                  <p className="muted">
+                    {t.logs.twoSessions} {series.length === 1 ? t.logs.firstOne(`${fmtKg(series[0]!.top)} ${unit}`) : ''}
+                  </p>
                 ) : (
                   <>
                     <div className="chart-box">
@@ -236,12 +255,12 @@ export function Logs() {
                           />
                           <Tooltip content={<Tip unit={unit} />} cursor={{ stroke: MUTED, strokeWidth: 1 }} />
                           <Line
-                            type="linear" dataKey="e1rm" name="Est. 1RM" stroke={MUTED} strokeWidth={2} strokeDasharray="5 5" dot={false}
+                            type="linear" dataKey="e1rm" name={t.logs.e1rm} stroke={MUTED} strokeWidth={2} strokeDasharray="5 5" dot={false}
                             activeDot={{ r: 4, fill: MUTED, stroke: '#0b0a09', strokeWidth: 2 }} isAnimationActive={false}
-                            label={endLabel(series.length, '1RM', MUTED, 11, 500)}
+                            label={endLabel(series.length, t.logs.e1rmShort, MUTED, 11, 500)}
                           />
                           <Line
-                            type="linear" dataKey="top" name="Top set" stroke={RED} strokeWidth={2}
+                            type="linear" dataKey="top" name={t.logs.topSet} stroke={RED} strokeWidth={2}
                             dot={{ r: 4, fill: RED, stroke: '#0b0a09', strokeWidth: 2 }}
                             activeDot={{ r: 6, fill: RED, stroke: '#0b0a09', strokeWidth: 2 }} isAnimationActive={false}
                             label={endLabel(series.length, fmtKg(series[series.length - 1]!.top), '#e9e1cd', 13, 900)}
@@ -252,11 +271,11 @@ export function Logs() {
                     <p className="chart-legend">
                       <span>
                         <i />
-                        Top set, {unit}
+                        {t.logs.legendTop(unit)}
                       </span>
                       <span>
                         <i className="dash" />
-                        Estimated 1RM (Epley)
+                        {t.logs.legendE1rm}
                       </span>
                     </p>
                   </>
@@ -265,49 +284,51 @@ export function Logs() {
 
               <section className="panel" aria-labelledby="vol-h">
                 <h2 id="vol-h" className="disp">
-                  Volume per workout, kg
+                  {t.logs.volumeTitle}
                 </h2>
                 <div className="chart-box">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={volumes} margin={{ top: 12, right: 0, bottom: 0, left: 0 }} barCategoryGap={2}>
                       <CartesianGrid stroke={GRID} vertical={false} />
                       <XAxis dataKey="date" tick={AXIS} tickLine={false} axisLine={{ stroke: GRID }} />
-                      <YAxis tick={AXIS} tickLine={false} axisLine={false} width={48} tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 100) / 10}k` : String(v))} />
+                      <YAxis tick={AXIS} tickLine={false} axisLine={false} width={48} tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 100) / 10}${t.unit.thousands}` : String(v))} />
                       <Tooltip
                         cursor={{ fill: 'rgba(233,225,205,0.08)' }}
                         content={({ active, payload }) =>
                           active && payload?.[0] ? (
                             <div className="chart-tip">
                               <span>
-                                {String((payload[0].payload as { date: string }).date)} · day {String((payload[0].payload as { day: string }).day)}
+                                {t.logs.tipDay(String((payload[0].payload as { date: string }).date), String((payload[0].payload as { day: string }).day))}
                               </span>
-                              <b>{fmtKg(Number(payload[0].value))} kg</b>
+                              <b>
+                                {fmtKg(Number(payload[0].value))} {t.unit.kg}
+                              </b>
                             </div>
                           ) : null
                         }
                       />
-                      <Bar dataKey="volume" name="Volume" fill={RED} isAnimationActive={false} maxBarSize={36} />
+                      <Bar dataKey="volume" name={t.logs.volume} fill={RED} isAnimationActive={false} maxBarSize={36} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
-                <p className="chart-legend">Sets × reps × load. Lever machines count both sides; added-weight lifts include body weight when it is logged.</p>
+                <p className="chart-legend">{t.logs.volumeNote}</p>
               </section>
             </div>
 
             <section className="panel" aria-labelledby="table-h" style={{ marginTop: 30 }}>
               <h2 id="table-h" className="disp">
-                Every workout
+                {t.logs.every}
               </h2>
               <div className="table-wrap">
                 <table className="log">
                   <thead>
                     <tr>
-                      <th>Date</th>
-                      <th>Day</th>
-                      <th>Week</th>
-                      <th>Time</th>
-                      <th>Exercises</th>
-                      <th>Volume</th>
+                      <th>{t.logs.th.date}</th>
+                      <th>{t.logs.th.day}</th>
+                      <th>{t.logs.th.week}</th>
+                      <th>{t.logs.th.time}</th>
+                      <th>{t.logs.th.exercises}</th>
+                      <th>{t.logs.th.volume}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -322,7 +343,7 @@ export function Logs() {
                             onClick={() => setOpen(isOpen ? null : w.id)}
                             onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setOpen(isOpen ? null : w.id))}
                           >
-                            <td>{fmtDate(w.finishedAt ?? w.startedAt)}</td>
+                            <td>{t.fmt.date(w.finishedAt ?? w.startedAt)}</td>
                             <td className="day-cell disp">{w.dayCode}</td>
                             <td className="num">{w.week}</td>
                             <td className="num">{w.finishedAt ? fmtClock((Date.parse(w.finishedAt) - Date.parse(w.startedAt)) / 1000) : '—'}</td>
@@ -341,14 +362,14 @@ export function Logs() {
                                         <li key={l.exerciseId}>
                                           <span>
                                             {def?.slot} {def?.nameEn ?? l.exerciseId}
-                                            {l.feeling && <span className={l.feeling === 'heavy' ? 'red' : ''}> · {l.feeling}</span>}
+                                            {l.feeling !== 'normal' && <span className={l.feeling === 'heavy' ? 'red' : ''}> · {l.feeling === 'heavy' ? t.card.heavy : t.card.light}</span>}
                                             {l.prevWeight !== null && l.weight !== null && l.weight !== l.prevWeight && (
                                               <span className={l.weight > l.prevWeight ? '' : 'red'}> · {fmtKg(l.prevWeight)} → {fmtKg(l.weight)}</span>
                                             )}
                                           </span>
                                           <span className="num">
-                                            {l.weight !== null ? `${fmtKg(l.weight)} kg · ` : ''}
-                                            {setsText(def, l)}
+                                            {l.weight !== null ? `${fmtKg(l.weight)} ${t.unit.kg} · ` : ''}
+                                            {setsText(t, def, l)}
                                           </span>
                                         </li>
                                       );
@@ -364,7 +385,7 @@ export function Logs() {
                 </table>
               </div>
             </section>
-          </>
+          </div>
         )}
       </main>
     </>

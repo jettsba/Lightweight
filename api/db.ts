@@ -75,7 +75,7 @@ async function attachSets(db: Db, rows: Row[]): Promise<Map<string, SetEntry[]>>
 
 function toLog(r: Row, sets: SetEntry[]): ExerciseLog {
   return {
-    exerciseId: String(r.exercise_id), weight: num(r.weight), prevWeight: num(r.prev_weight), feeling: (str(r.feeling) as Feeling | null) ?? null,
+    exerciseId: String(r.exercise_id), weight: num(r.weight), prevWeight: num(r.prev_weight), feeling: (str(r.feeling) as Feeling | null) ?? 'normal',
     dropWeight: num(r.drop_weight), dropReps: num(r.drop_reps), sets, savedAt: String(r.saved_at),
   };
 }

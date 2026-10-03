@@ -6,8 +6,9 @@ import { hasDropSet, rangeFor, setsFor } from '../../shared/program';
 import {
   defaultWeight, dropWeight, evaluateSet, roundTo, type SetStatus, setWeights, suggest, type Suggestion, usesWeight,
 } from '../../shared/progression';
-import type { ExerciseDef, ExerciseLog, Feeling, SaveExerciseBody } from '../../shared/types';
+import type { ExerciseDef, ExerciseLog, FeelingMark, SaveExerciseBody } from '../../shared/types';
 import type { CardDraft } from '../lib/draft';
+import { type T, tNow, useT } from '../lib/i18n';
 import { Icon } from './Icon';
 
 // ---------------------------------------------------------------- draft <-> body
@@ -35,7 +36,7 @@ export function draftFromLog(def: ExerciseDef, log: ExerciseLog, deload: boolean
       const v = def.scheme === 'distance' ? s?.distance : s?.reps;
       return v === null || v === undefined ? '' : String(v);
     }),
-    feeling: log.feeling,
+    feeling: log.feeling === 'normal' ? null : log.feeling,
     dropReps: log.dropReps === null ? '' : String(log.dropReps),
     dirty: false,
     savedAt: log.savedAt,
@@ -50,19 +51,21 @@ export function buildBody(def: ExerciseDef, d: CardDraft, deload: boolean): Buil
   const raw = d.sets.slice(0, n);
   const values = raw.map((t) => (t.trim() === '' ? null : def.scheme === 'distance' ? parseNumber(t) : parseInteger(t)));
   const drop = d.dropReps.trim() === '' ? null : parseInteger(d.dropReps);
+  // Built in a save handler, not a render: the language is read as it is right now.
+  const t = tNow().card;
   if (!raw.some((t) => t.trim() !== '') && d.dropReps.trim() === '') return { empty: true };
   if (values.some((v, i) => v === null && (raw[i] ?? '').trim() !== '')) {
-    return { empty: false, error: def.scheme === 'distance' ? 'Distance must be a number of metres' : 'Reps must be whole numbers' };
+    return { empty: false, error: def.scheme === 'distance' ? t.errDistance : t.errReps };
   }
-  if (d.dropReps.trim() !== '' && drop === null) return { empty: false, error: 'Drop set reps must be a whole number' };
+  if (d.dropReps.trim() !== '' && drop === null) return { empty: false, error: t.errDrop };
 
   let weight: number | null = null;
   if (usesWeight(def)) {
     if (d.weight.trim() === '') {
-      if (def.scheme !== 'distance') return { empty: false, error: 'Enter the weight you used' };
+      if (def.scheme !== 'distance') return { empty: false, error: t.errNoWeight };
     } else {
       weight = parseNumber(d.weight);
-      if (weight === null) return { empty: false, error: 'Weight must be a number, like 62.5' };
+      if (weight === null) return { empty: false, error: t.errWeight };
     }
   }
   const weights = setWeights(def, weight, deload);
@@ -71,7 +74,7 @@ export function buildBody(def: ExerciseDef, d: CardDraft, deload: boolean): Buil
     error: null,
     body: {
       weight,
-      feeling: d.feeling,
+      feeling: d.feeling ?? 'normal',
       dropReps: hasDropSet(def, deload) ? drop : null,
       dropWeight: hasDropSet(def, deload) && drop !== null ? dropWeight(def, weight) : null,
       sets: values.map((v, idx) => ({
@@ -88,35 +91,29 @@ export function buildBody(def: ExerciseDef, d: CardDraft, deload: boolean): Buil
 
 // Weight is a number of kilograms and nothing more. "Added", "bodyweight" and the rest are
 // facts about one program, not about the app: a plan editor will only ever set a start weight.
-function unitOf(def: ExerciseDef): string {
-  return def.load === 'per_side' ? 'kg / side' : 'kg';
+function unitOf(t: T, def: ExerciseDef): string {
+  return t.fmt.loadUnit(def.load);
 }
-
-const ROLE: Record<ExerciseDef['role'], string> = {
-  anchor: 'Anchor',
-  base: 'Base',
-  second: 'Second base',
-  isolation: 'Isolation',
-  finisher: 'Finisher',
-};
 
 /** The prescription: how many sets of what. The sub-line names the kind of exercise —
  *  never the program's own arithmetic, which a sparse plan editor could not fill in. */
-function schemeText(def: ExerciseDef, deload: boolean): { main: string; sub: string } {
+function schemeText(t: T, def: ExerciseDef, deload: boolean): { main: string; sub: string } {
   const n = setsFor(def, deload);
-  const sub = deload ? 'Deload' : ROLE[def.role];
+  const sub = deload ? t.card.deload : t.card.role[def.role];
+  // The prescription itself is the program's, so "RPT" and the numbers stay as written.
   if (def.scheme === 'rpt') return { main: `${n} × RPT`, sub };
-  if (def.scheme === 'distance') return { main: `${n} × ${def.targetDistance ?? 40} m`, sub };
+  if (def.scheme === 'distance') return { main: `${n} × ${def.targetDistance ?? 40} ${t.unit.m}`, sub };
   const [lo, hi] = rangeFor(def, 0);
   return { main: `${n} × ${lo}–${hi}`, sub };
 }
 
 /** A weight with the unit kept quiet, so the number reads at a glance. */
 function Kg({ value }: { value: number }) {
+  const t = useT();
   return (
     <>
       {fmtKg(value)}
-      <i>kg</i>
+      <i>{t.unit.kg}</i>
     </>
   );
 }
@@ -124,10 +121,11 @@ function Kg({ value }: { value: number }) {
 function WeightBox({
   def, value, invalid, onChange,
 }: { def: ExerciseDef; value: string; invalid: boolean; onChange: (v: string) => void }) {
+  const t = useT();
   if (!usesWeight(def)) {
     return (
       <div className="wbox static">
-        <span>Bodyweight</span>
+        <span>{t.card.bodyweight}</span>
       </div>
     );
   }
@@ -139,7 +137,7 @@ function WeightBox({
   };
   return (
     <div className={clsx('wbox', invalid && 'invalid')}>
-      <button type="button" className="stp" aria-label={`Minus ${fmtKg(step)} kg`} onClick={() => bump(-1)}>
+      <button type="button" className="stp" aria-label={t.card.minus(fmtKg(step))} onClick={() => bump(-1)}>
         <Icon name="minus" />
       </button>
       <label className="wv">
@@ -152,7 +150,7 @@ function WeightBox({
           // Only as wide as what is in it, so the number stays on the box's centre line.
           size={Math.max(2, value.length)}
           value={value}
-          aria-label={`${def.nameEn} weight, ${unitOf(def)}`}
+          aria-label={t.card.weightAria(def.nameEn, unitOf(t, def))}
           aria-invalid={invalid || undefined}
           onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, '').slice(0, 6))}
           onBlur={() => {
@@ -160,9 +158,9 @@ function WeightBox({
             if (v !== null) onChange(fmtKg(v));
           }}
         />
-        <span className="u">{unitOf(def)}</span>
+        <span className="u">{unitOf(t, def)}</span>
       </label>
-      <button type="button" className="stp" aria-label={`Plus ${fmtKg(step)} kg`} onClick={() => bump(1)}>
+      <button type="button" className="stp" aria-label={t.card.plus(fmtKg(step))} onClick={() => bump(1)}>
         <Icon name="plus" />
       </button>
     </div>
@@ -180,10 +178,11 @@ function ProgressLine({
   deload: boolean;
   onApply: (w: number) => void;
 }) {
+  const t = useT();
   if (deload) {
     return (
       <div className="flag">
-        <span className="note">Deload · 2 sets · about −10%{def.hasDrop ? ' · no drop set' : ''}</span>
+        <span className="note">{t.card.deloadNote(def.hasDrop)}</span>
       </div>
     );
   }
@@ -193,7 +192,7 @@ function ProgressLine({
       <div className="flag" aria-live="polite">
         <span className={up ? 'up' : 'down'}>
           <Icon name="up" />
-          {up ? 'Weight up' : 'Weight down'} · {fmtKg(lastWeight)} → {fmtKg(current)}
+          {up ? t.card.weightUp : t.card.weightDown} · {fmtKg(lastWeight)} → {fmtKg(current)}
         </span>
       </div>
     );
@@ -204,9 +203,9 @@ function ProgressLine({
       body = (
         <button type="button" className="hint" onClick={() => onApply(suggestion.weight)}>
           <Icon name="goup" />
-          Go up → {fmtKg(suggestion.weight)}
+          {t.card.goUp} → {fmtKg(suggestion.weight)}
           <span className="why">
-            {suggestion.why === 'both' ? 'topped + light' : suggestion.why === 'light' ? 'felt light' : 'all sets topped'}
+            {suggestion.why === 'both' ? t.card.whyBoth : suggestion.why === 'light' ? t.card.whyLight : t.card.whyTopped}
           </span>
         </button>
       );
@@ -215,25 +214,25 @@ function ProgressLine({
       body = (
         <button type="button" className="hint" onClick={() => onApply(suggestion.weight)}>
           <Icon name="low" />
-          Drop to {fmtKg(suggestion.weight)}
-          <span className="why">first set fell short</span>
+          {t.card.dropTo} {fmtKg(suggestion.weight)}
+          <span className="why">{t.card.fellShort}</span>
         </button>
       );
       break;
     case 'hold':
-      body = <span className="hold">{suggestion.why === 'heavy' ? 'Hold · felt heavy last time' : 'Hold · chase reps'}</span>;
+      body = <span className="hold">{suggestion.why === 'heavy' ? t.card.holdHeavy : t.card.holdReps}</span>;
       break;
     case 'harder':
-      body = <span className="note">All sets topped · make it harder</span>;
+      body = <span className="note">{t.card.harder}</span>;
       break;
     default:
       body = (
         <span className="note">
           {usesWeight(def)
             ? def.initialWeight !== null
-              ? `First session · program weight ${fmtKg(def.initialWeight)}`
-              : 'First session · find your working weight'
-            : 'First session'}
+              ? t.card.firstProgram(fmtKg(def.initialWeight))
+              : t.card.firstFind
+            : t.card.first}
         </span>
       );
   }
@@ -253,11 +252,12 @@ function Mark({ status }: { status: SetStatus | null }) {
   );
 }
 
-const statusText = (s: SetStatus | null) => (s === 'top' ? ', top of range' : s === 'low' ? ', below range' : '');
+const statusText = (t: T, s: SetStatus | null) => (s === 'top' ? t.card.top : s === 'low' ? t.card.low : '');
 
 function RepInput({
   def, idx, value, onChange, className,
 }: { def: ExerciseDef; idx: number; value: string; onChange: (v: string) => void; className?: string }) {
+  const t = useT();
   const [lo, hi] = rangeFor(def, idx);
   const distance = def.scheme === 'distance';
   const status = evaluateSet(def, idx, distance ? parseNumber(value) : parseInteger(value));
@@ -271,14 +271,17 @@ function RepInput({
       placeholder={String(hi)}
       value={value}
       aria-label={
-        distance ? `${def.nameEn} walk ${idx + 1}, metres, target ${hi}${statusText(status)}` : `${def.nameEn} set ${idx + 1} reps, target ${lo} to ${hi}${statusText(status)}`
+        distance
+          ? t.card.walkAria(def.nameEn, idx + 1, hi, statusText(t, status))
+          : t.card.setAria(def.nameEn, idx + 1, lo, hi, statusText(t, status))
       }
       onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
     />
   );
 }
 
-function FeelingButtons({ value, onChange }: { value: Feeling | null; onChange: (f: Feeling | null) => void }) {
+function FeelingButtons({ value, onChange }: { value: FeelingMark | null; onChange: (f: FeelingMark | null) => void }) {
+  const t = useT();
   return (
     <>
       {(['light', 'heavy'] as const).map((f) => (
@@ -292,7 +295,7 @@ function FeelingButtons({ value, onChange }: { value: Feeling | null; onChange: 
           onClick={() => onChange(value === f ? null : f)}
         >
           <span className="g tile" />
-          <b>{f === 'light' ? 'Light' : 'Heavy'}</b>
+          <b>{f === 'light' ? t.card.light : t.card.heavy}</b>
         </button>
       ))}
     </>
@@ -309,18 +312,18 @@ export interface CardProps {
   variant: 'full' | 'compact';
   error: string | null;
   onChange: (patch: Partial<CardDraft>) => void;
-  onLight: () => void;
 }
 
-export function ExerciseCard({ def, draft, last, deload, variant, error, onChange, onLight }: CardProps) {
+export function ExerciseCard({ def, draft, last, deload, variant, error, onChange }: CardProps) {
   const [copied, setCopied] = useState(false);
   const lastTap = useRef(0);
+  const t = useT();
   const suggestion = suggest(def, last, { deload });
   const n = setsFor(def, deload);
   const weight = parseNumber(draft.weight);
   const weights = setWeights(def, weight, deload);
   const weightInvalid = draft.weight.trim() !== '' && weight === null;
-  const scheme = schemeText(def, deload);
+  const scheme = schemeText(t, def, deload);
   const drop = hasDropSet(def, deload);
   const showWm = variant === 'full' && (def.role === 'anchor' || def.role === 'base');
 
@@ -337,7 +340,7 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
       setCopied(true);
       setTimeout(() => setCopied(false), 1200);
     } catch {
-      toast.error('Could not copy. Long-press the name instead.');
+      toast.error(t.card.copyFailed);
     }
   }
 
@@ -353,15 +356,7 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
     }
   }
 
-  const feeling = (
-    <FeelingButtons
-      value={draft.feeling}
-      onChange={(f) => {
-        if (f === 'light') onLight();
-        onChange({ feeling: f });
-      }}
-    />
-  );
+  const feeling = <FeelingButtons value={draft.feeling} onChange={(f) => onChange({ feeling: f })} />;
 
   return (
     <article
@@ -375,7 +370,7 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
       )}
       <header className="c-hd">
         <span className="c-no disp">{def.slot}</span>
-        <div className="c-name" data-copied={copied || undefined} onPointerUp={tapName} title="Double-tap to copy">
+        <div className="c-name" data-copied={copied || undefined} onPointerUp={tapName} title={t.card.tapToCopy}>
           <h2 className="c-en disp">
             {def.nameEn}
             <i className="copied" aria-hidden="true">
@@ -386,7 +381,7 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
             {def.nameRu}
           </p>
           <span className="sr-only" aria-live="polite">
-            {copied ? 'Copied' : ''}
+            {copied ? t.card.copied : ''}
           </span>
         </div>
       </header>
@@ -398,7 +393,7 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
           <span>{scheme.sub}</span>
         </div>
       </div>
-      {weightInvalid && <p className="field-error">Weight must be a number, like 62.5</p>}
+      {weightInvalid && <p className="field-error">{t.card.errWeight}</p>}
 
       <ProgressLine
         def={def}
@@ -430,7 +425,7 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
               );
             })}
           </ol>
-          <div className="feel" role="radiogroup" aria-label="Feeling">
+          <div className="feel" role="radiogroup" aria-label={t.card.feeling}>
             {feeling}
           </div>
         </>
@@ -447,7 +442,7 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
             );
           })}
           <span className="sep" aria-hidden="true" />
-          <span className="fgrp" role="radiogroup" aria-label="Feeling">
+          <span className="fgrp" role="radiogroup" aria-label={t.card.feeling}>
             {feeling}
           </span>
         </div>
@@ -461,12 +456,12 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
                 <div key={i} className={clsx('cell', status)}>
                   <RepInput def={def} idx={i} value={v} onChange={(val) => setValue(i, val)} />
                   <Mark status={status} />
-                  {def.scheme === 'distance' && <span className="unit">m</span>}
+                  {def.scheme === 'distance' && <span className="unit">{t.unit.m}</span>}
                 </div>
               );
             })}
           </div>
-          <div className="feel" role="radiogroup" aria-label="Feeling">
+          <div className="feel" role="radiogroup" aria-label={t.card.feeling}>
             {feeling}
           </div>
         </>
@@ -476,13 +471,13 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
         <div className="dropset">
           <span className="dl">
             <Icon name="drop" />
-            Drop
+            {t.card.drop}
             <span className="dw disp">{weight === null ? '—' : <Kg value={dropWeight(def, weight) ?? 0} />}</span>
           </span>
           <span className="dt">
-            reps to
+            {t.card.toFailure[0]}
             <br />
-            failure
+            {t.card.toFailure[1]}
           </span>
           <input
             className="rin"
@@ -493,7 +488,7 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
             // What you managed last time, so the field says what it is asking for.
             placeholder={last?.dropReps === null || last?.dropReps === undefined ? '' : String(last.dropReps)}
             value={draft.dropReps}
-            aria-label={`${def.nameEn} drop set, reps to failure`}
+            aria-label={t.card.dropAria(def.nameEn)}
             onChange={(e) => onChange({ dropReps: e.target.value.replace(/\D/g, '') })}
           />
         </div>

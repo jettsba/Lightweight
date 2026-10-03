@@ -1,7 +1,10 @@
 export type Role = 'anchor' | 'base' | 'second' | 'isolation' | 'finisher';
 export type Scheme = 'rpt' | 'double' | 'distance';
 export type LoadMode = 'total' | 'per_side' | 'added' | 'bodyweight';
-export type Feeling = 'light' | 'heavy';
+/** How the exercise felt. 'normal' is what a log holds when neither Light nor Heavy was marked. */
+export type Feeling = 'light' | 'normal' | 'heavy';
+/** The two that are marked by hand; no mark means 'normal'. */
+export type FeelingMark = Exclude<Feeling, 'normal'>;
 export type Range = readonly [lo: number, hi: number];
 
 export interface ExerciseDef {
@@ -55,7 +58,7 @@ export interface ExerciseLog {
   exerciseId: string;
   weight: number | null;
   prevWeight: number | null;
-  feeling: Feeling | null;
+  feeling: Feeling;
   dropWeight: number | null;
   dropReps: number | null;
   sets: SetEntry[];
@@ -94,7 +97,9 @@ export interface Achievement {
   exerciseId: string;
   nameEn: string;
   kind: AchievementKind;
+  /** The line under the badge, in English. Clients in other languages rebuild it from `data`. */
   detail: string;
+  data?: { load: string; from?: number; to?: number; reps?: number; at?: number | null };
 }
 
 export interface WeightChange {
@@ -152,6 +157,7 @@ export interface History {
 
 export interface SaveExerciseBody {
   weight: number | null;
+  /** null is read as 'normal': app versions still cached on phones send it for "no mark". */
   feeling: Feeling | null;
   dropWeight: number | null;
   dropReps: number | null;

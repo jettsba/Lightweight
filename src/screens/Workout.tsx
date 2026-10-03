@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { pagesOf } from '../../shared/program';
+import { pagesOf, setsFor } from '../../shared/program';
 import type { WorkoutDetail } from '../../shared/types';
 import { Clock, useElapsed } from '../components/Clock';
 import { ConfirmDialog } from '../components/Dialogs';
 import { buildBody, draftFromLog, ExerciseCard, freshDraft } from '../components/ExerciseCard';
 import { Header } from '../components/Header';
 import { Icon } from '../components/Icon';
-import { api, ApiError } from '../lib/api';
-import { type CardDraft, clearDrafts, firstLightOf, loadDrafts, saveDrafts } from '../lib/draft';
+import { api } from '../lib/api';
+import { errText, useT } from '../lib/i18n';
+import { type CardDraft, clearDrafts, loadDrafts, saveDrafts } from '../lib/draft';
 import { navigate } from '../lib/router';
 import { useApp } from '../lib/store';
 
@@ -28,6 +29,7 @@ export function WorkoutScreen({ id }: { id: string }) {
   const load = useApp((s) => s.load);
   const setSummary = useApp((s) => s.setSummary);
   const elapsed = useElapsed(detail?.workout.startedAt ?? null);
+  const t = useT();
 
   // ---- load: server logs win unless this device holds newer unsaved edits
   useEffect(() => {
@@ -50,7 +52,7 @@ export function WorkoutScreen({ id }: { id: string }) {
         setDrafts(next);
         setDetail(d);
       })
-      .catch((e: unknown) => alive && setLoadError(e instanceof ApiError ? e.message : 'Could not load the workout'));
+      .catch((e: unknown) => alive && setLoadError(errText(t, e, t.workout.couldNotLoad)));
     return () => {
       alive = false;
     };
@@ -61,6 +63,31 @@ export function WorkoutScreen({ id }: { id: string }) {
   }, [id, detail, drafts]);
 
   const pages = useMemo(() => (detail ? pagesOf(detail.exercises) : []), [detail]);
+
+  // The furthest page shown so far. Going back to check something must not make the pages past
+  // it look untouched, so "behind you" is measured against this, not against the current page.
+  const [reached, setReached] = useState(0);
+  useEffect(() => setReached((r) => Math.max(r, page)), [page]);
+
+  /** Exercises on pages already reached that are not fully in the log: never saved, edited since
+   *  the last save, or saved with sets left empty. Save & next lets all three through on purpose —
+   *  a set can be skipped — so they are pointed out instead of blocked. */
+  const gaps = useMemo(() => {
+    if (!detail) return [];
+    return pages.flatMap((defs, p) =>
+      p > reached
+        ? []
+        : defs.flatMap((def) => {
+            const d = drafts[def.id];
+            if (!d) return [];
+            if (!d.savedAt || d.dirty) return [{ def, page: p, empty: 0 }];
+            const empty = d.sets.slice(0, setsFor(def, detail.deload)).filter((v) => v.trim() === '').length;
+            return empty > 0 ? [{ def, page: p, empty }] : [];
+          }),
+    );
+  }, [detail, pages, drafts, reached]);
+  // The page you are on says it itself, under the card; the marker is for what is behind you.
+  const behind = gaps.filter((g) => g.page !== page);
 
   // On open, land where the work is: an explicit #p=N, else the first card not saved yet.
   const landed = useRef(false);
@@ -121,10 +148,10 @@ export function WorkoutScreen({ id }: { id: string }) {
       await Promise.all(jobs.map((j) => j.run()));
       return true;
     } catch (e) {
-      const msg = (e instanceof ApiError ? e.message : 'Could not save').replace(/\.$/, '');
-      toast.error(`Not saved. ${msg}.`);
+      const msg = errText(t, e, t.common.couldNotSave).replace(/\.$/, '');
+      toast.error(t.workout.notSaved(msg));
       // Keep the entered reps: the drafts stay dirty and on this device until a save lands.
-      setErrors((prev) => ({ ...prev, ...Object.fromEntries(jobs.map((j) => [j.exId, `${msg}. Your reps are kept — tap Save again.`])) }));
+      setErrors((prev) => ({ ...prev, ...Object.fromEntries(jobs.map((j) => [j.exId, t.workout.repsKept(msg)])) }));
       return false;
     } finally {
       setBusy(false);
@@ -154,7 +181,7 @@ export function WorkoutScreen({ id }: { id: string }) {
       });
       if (pending && !(await savePage(i))) {
         setPage(i);
-        toast.error('Fix this card before finishing');
+        toast.error(t.workout.fixFirst);
         return;
       }
     }
@@ -166,7 +193,7 @@ export function WorkoutScreen({ id }: { id: string }) {
       void load();
       navigate(`/done/${id}`, { replace: true });
     } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : 'Could not finish the workout');
+      toast.error(errText(t, e, t.workout.couldNotFinish));
     } finally {
       setBusy(false);
     }
@@ -185,19 +212,53 @@ export function WorkoutScreen({ id }: { id: string }) {
       setStopOpen(false);
       await load();
       navigate('/', { replace: true });
-      toast('Workout discarded');
+      toast(t.workout.discarded);
     } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : 'Could not discard');
+      toast.error(errText(t, e, t.workout.couldNotDiscard));
     } finally {
       setBusy(false);
     }
   }
 
   const stopButton = (
-    <button type="button" className="hd-btn stop disp" onClick={() => setStopOpen(true)} disabled={!detail}>
+    <button
+      type="button"
+      className="hd-btn stop disp"
+      aria-label={behind.length ? `STOP · ${t.workout.unfinishedAria(behind.length)}` : undefined}
+      onClick={() => setStopOpen(true)}
+      disabled={!detail}
+    >
       STOP
+      {behind.length > 0 && <i className="gap-mark" aria-hidden="true" />}
     </button>
   );
+
+  /** What was left behind, each a way back to it. Shown wherever the workout can be ended. */
+  const gapList = (list: typeof gaps) =>
+    list.length > 0 && (
+      <div className="gaps">
+        <p>{t.workout.unfinished}</p>
+        <ul>
+          {list.map((g) => (
+            <li key={g.def.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  setStopOpen(false);
+                  setFinishOpen(false);
+                  goTo(g.page);
+                }}
+              >
+                <span>
+                  {g.def.slot} {g.def.nameEn}
+                </span>
+                <em>{g.empty ? t.workout.gapEmpty(g.empty) : t.workout.gapUnsaved}</em>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
 
   if (loadError) {
     return (
@@ -205,10 +266,10 @@ export function WorkoutScreen({ id }: { id: string }) {
         <Header />
         <main className="screen">
           <div className="center-note">
-            <h2 className="disp">Workout didn’t load</h2>
+            <h2 className="disp">{t.workout.didntLoad}</h2>
             <p>{loadError}</p>
             <button type="button" className="btn-line" onClick={() => location.reload()}>
-              Try again
+              {t.common.tryAgain}
             </button>
           </div>
         </main>
@@ -225,11 +286,11 @@ export function WorkoutScreen({ id }: { id: string }) {
       <main className="screen">
         <div className="wk">
           <h1 className="sr-only">
-            {detail ? `Day ${detail.workout.dayCode}, week ${detail.workout.week}` : 'Workout'}
+            {detail ? t.workout.srTitle(detail.workout.dayCode, detail.workout.week) : t.workout.workout}
           </h1>
           <div className="wk-bar">
             <Clock seconds={elapsed} className="clock disp" />
-            {detail?.deload && <span className="tag">Deload week</span>}
+            {detail?.deload && <span className="tag">{t.workout.deloadWeek}</span>}
             <span className="num">
               {pages.length ? `${Math.min(page + 1, pages.length)} / ${pages.length}` : ''}
             </span>
@@ -247,16 +308,17 @@ export function WorkoutScreen({ id }: { id: string }) {
               const compact = defs.length > 1;
               const allSaved = defs.every((d) => drafts[d.id]?.savedAt && !drafts[d.id]?.dirty);
               const anyError = defs.some((d) => errors[d.id]);
+              const emptyHere = gaps.filter((g) => g.page === page).reduce((n, g) => n + g.empty, 0);
               return (
                 <section
                   key={defs.map((d) => d.id).join('+')}
                   className="page"
                   ref={pageRef}
-                  aria-label={`Screen ${page + 1} of ${pages.length}`}
+                  aria-label={t.workout.screenOf(page + 1, pages.length)}
                 >
                   {compact && (
                     <div className="ss-mark">
-                      <span>Superset</span>
+                      <span>{t.workout.superset}</span>
                     </div>
                   )}
                   {defs.map((def) => (
@@ -269,22 +331,18 @@ export function WorkoutScreen({ id }: { id: string }) {
                       variant={compact ? 'compact' : 'full'}
                       error={errors[def.id] ?? null}
                       onChange={(p) => patch(def.id, p)}
-                      onLight={() => {
-                        if (drafts[def.id]?.feeling !== 'light' && firstLightOf(id)) {
-                          toast('Light weight, baby!', { description: 'Ronnie Coleman' });
-                        }
-                      }}
                     />
                   ))}
                   <p className={anyError ? 'page-state error' : allSaved ? 'page-state saved' : 'page-state'}>
                     {anyError ? (
-                      blocked ? 'Fix the marked field to save' : 'Not saved — tap Save again'
+                      blocked ? t.workout.fixField : t.workout.notSavedRetry
                     ) : allSaved ? (
                       <>
-                        <Icon name="check" /> Saved
+                        <Icon name="check" /> {t.workout.saved}
+                        {emptyHere > 0 && <em className="gap-note"> · {t.workout.gapEmpty(emptyHere)}</em>}
                       </>
                     ) : (
-                      'Not saved yet'
+                      t.workout.notSavedYet
                     )}
                   </p>
                 </section>
@@ -294,14 +352,14 @@ export function WorkoutScreen({ id }: { id: string }) {
 
           {/* Paging is by button only: a swipe belongs to the card, not to the workout. */}
           <div className="wk-actions">
-            <button type="button" className="btn-step" aria-label="Previous exercise" disabled={!detail || page === 0 || busy} onClick={() => goTo(page - 1)}>
+            <button type="button" className="btn-step" aria-label={t.workout.prev} disabled={!detail || page === 0 || busy} onClick={() => goTo(page - 1)}>
               <Icon name="next" />
             </button>
             <button type="button" className="btn-next disp" disabled={!detail || busy} onClick={saveAndNext}>
-              {busy ? 'Saving…' : last ? 'Save & finish' : 'Save & next'}
+              {busy ? t.common.saving : last ? t.workout.saveFinish : t.workout.saveNext}
               {!busy && last && <Icon name="check" />}
             </button>
-            <button type="button" className="btn-step fwd" aria-label="Next exercise" disabled={!detail || last || busy} onClick={() => goTo(page + 1)}>
+            <button type="button" className="btn-step fwd" aria-label={t.workout.next} disabled={!detail || last || busy} onClick={() => goTo(page + 1)}>
               <Icon name="next" />
             </button>
           </div>
@@ -311,14 +369,15 @@ export function WorkoutScreen({ id }: { id: string }) {
       <ConfirmDialog
         open={finishOpen}
         onOpenChange={setFinishOpen}
-        title="Finish workout?"
-        description={`${savedCount} of ${detail?.exercises.length ?? 0} exercises saved. The log gets written when you finish.`}
+        title={t.workout.finishQ}
+        description={t.workout.finishDesc(savedCount, detail?.exercises.length ?? 0)}
+        extra={gapList(gaps)}
       >
         <button type="button" className="btn-go disp" onClick={finish} disabled={busy}>
-          Finish
+          {t.workout.finish}
         </button>
         <button type="button" className="btn-line" onClick={() => setFinishOpen(false)}>
-          Keep going
+          {t.workout.keepGoing}
         </button>
       </ConfirmDialog>
 
@@ -328,17 +387,18 @@ export function WorkoutScreen({ id }: { id: string }) {
           setStopOpen(o);
           if (!o) setArmDiscard(false);
         }}
-        title="Stop workout?"
-        description="Finish now keeps every saved exercise in the log. Discard deletes this workout for good."
+        title={t.workout.stopQ}
+        description={t.workout.stopDesc}
+        extra={gapList(gaps)}
       >
         <button type="button" className="btn-line bone" onClick={() => setStopOpen(false)}>
-          Keep going
+          {t.workout.keepGoing}
         </button>
         <button type="button" className="btn-fill" onClick={finish} disabled={busy}>
-          Finish now
+          {t.workout.finishNow}
         </button>
         <button type="button" className="btn-line danger" onClick={discard} disabled={busy}>
-          {armDiscard ? 'Tap again to discard' : 'Discard workout'}
+          {armDiscard ? t.workout.tapDiscard : t.workout.discard}
         </button>
       </ConfirmDialog>
     </>

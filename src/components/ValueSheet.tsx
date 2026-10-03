@@ -1,5 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { fmtKg, parseNumber } from '../../shared/format';
+import { errText, useT } from '../lib/i18n';
 
 /*
  * The sheet and the iOS keyboard have to arrive as one block, and the page behind must not move.
@@ -101,6 +102,7 @@ export function ValueSheet({ open, title, hint, unit, initial, max, onSubmit, on
   const inputRef = useRef<HTMLInputElement>(null);
   const phaseRef = useRef<Phase | null>(null);
   phaseRef.current = phase;
+  const t = useT();
 
   // Opening: before paint, so the first frame already has the right height and the right value.
   // Only on the closed → open edge: saving changes `initial` while the sheet is still leaving,
@@ -227,7 +229,7 @@ export function ValueSheet({ open, title, hint, unit, initial, max, onSubmit, on
     e.preventDefault();
     const v = parseNumber(text);
     if (v === null || v <= 0 || v > max) {
-      setError(`Enter a number between 1 and ${max}`);
+      setError(t.sheet.between(max));
       return;
     }
     setBusy(true);
@@ -235,14 +237,14 @@ export function ValueSheet({ open, title, hint, unit, initial, max, onSubmit, on
       await onSubmit(v);
       dismiss();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save');
+      setError(errText(t, err, t.common.couldNotSave));
       setBusy(false);
     }
   }
 
   return (
     <div ref={layerRef} className="v-layer" data-phase={phase}>
-      <button type="button" className="v-backdrop" aria-label="Close" tabIndex={-1} onClick={dismiss} />
+      <button type="button" className="v-backdrop" aria-label={t.common.close} tabIndex={-1} onClick={dismiss} />
       <div
         ref={sheetRef}
         className="v-sheet"
@@ -297,7 +299,7 @@ export function ValueSheet({ open, title, hint, unit, initial, max, onSubmit, on
             </p>
           )}
           <button type="submit" className="btn-fill" disabled={busy}>
-            {busy ? 'Saving…' : 'Save'}
+            {busy ? t.common.saving : t.common.save}
           </button>
         </form>
       </div>

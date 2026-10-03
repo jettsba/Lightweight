@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fmtClock } from '../../shared/format';
+import { useT } from '../lib/i18n';
 
 /** Seconds since `startedAt`, re-rendered every second so a running clock is never stale. */
 export function useElapsed(startedAt: string | null | undefined): number {
@@ -15,8 +16,9 @@ export function useElapsed(startedAt: string | null | undefined): number {
 /** The workout clock, in one shape everywhere it appears. */
 export function Clock({ seconds, className }: { seconds: number; className?: string }) {
   const text = fmtClock(seconds);
+  const t = useT();
   return (
-    <span className={className ? `dur ${className}` : 'dur'} aria-label={`Workout time ${text}`}>
+    <span className={className ? `dur ${className}` : 'dur'} aria-label={t.header.workoutTime(text)}>
       {text}
     </span>
   );

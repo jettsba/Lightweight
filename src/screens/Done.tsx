@@ -1,21 +1,22 @@
 import { Dialog } from '@base-ui/react/dialog';
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
-import { fmtClock, fmtKg, fmtLoad, fmtLoadChange } from '../../shared/format';
+import { fmtClock, fmtKg } from '../../shared/format';
 import type { AchievementKind, WorkoutDetail, WorkoutSummary } from '../../shared/types';
-import { HEADLINES, pick, QUOTES } from '../content/quotes';
+import { QUOTES } from '../content/quotes';
 import { Header } from '../components/Header';
 import { Icon, type IconName } from '../components/Icon';
 import { api, ApiError } from '../lib/api';
+import { achievementText, drawFrom, errText, useDraw, useT } from '../lib/i18n';
 import { navigate } from '../lib/router';
 import { useApp } from '../lib/store';
 import bell from '../assets/dither/bell-stipple.png';
 
-const KIND: Record<AchievementKind, { label: string; icon: IconName }> = {
-  pr: { label: 'All-time best', icon: 'peak' },
-  new_weight: { label: 'New weight', icon: 'plate' },
-  rep_pr: { label: 'Rep record', icon: 'reps' },
-  maxed: { label: 'Maxed out', icon: 'bar' },
+const ICON: Record<AchievementKind, IconName> = {
+  pr: 'peak',
+  new_weight: 'plate',
+  rep_pr: 'reps',
+  maxed: 'bar',
 };
 
 export function Done({ id }: { id: string }) {
@@ -24,6 +25,7 @@ export function Done({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
   const [showAch, setShowAch] = useState(false);
   const [detail, setDetail] = useState<WorkoutDetail | null>(null);
+  const t = useT();
 
   useEffect(() => {
     let alive = true;
@@ -47,15 +49,15 @@ export function Done({ id }: { id: string }) {
       .catch((e: unknown) => {
         if (!alive) return;
         if (e instanceof ApiError && e.code === 'not_finished') navigate(`/workout/${id}`, { replace: true });
-        else setError(e instanceof ApiError ? e.message : 'Could not read the log back');
+        else setError(errText(t, e, t.done.couldNotRead));
       });
     return () => {
       alive = false;
     };
   }, [id]);
 
-  const quote = pick(QUOTES, id);
-  const headline = pick(HEADLINES, id);
+  const headline = drawFrom(t.done.headlines, useDraw());
+  const quote = drawFrom(QUOTES[t.lang], useDraw());
   const v = summary?.verification;
 
   return (
@@ -68,48 +70,48 @@ export function Done({ id }: { id: string }) {
           <div className="done-stats">
             <div>
               <b className="disp">{summary ? fmtClock(summary.durationSec) : '—'}</b>
-              <span>Time</span>
+              <span>{t.done.time}</span>
             </div>
             <div>
               <b className="disp">{v ? `${v.exercises} · ${v.sets}` : '—'}</b>
-              <span>Exercises · sets</span>
+              <span>{t.done.exSets}</span>
             </div>
           </div>
 
           {error ? (
             <div className="verify bad" role="alert">
-              <Icon name="low" /> Log not confirmed: {error}
+              <Icon name="low" /> {t.done.notConfirmed(error)}
               <button type="button" className="link" onClick={() => location.reload()}>
-                Retry
+                {t.done.retry}
               </button>
             </div>
           ) : !summary ? (
             <div className="verify" aria-busy="true">
-              Checking the log…
+              {t.done.checking}
             </div>
           ) : v && v.exercises > 0 ? (
             <div className="verify ok">
-              <Icon name="check" /> Log saved · read back from the database
+              <Icon name="check" /> {t.done.savedOk}
             </div>
           ) : (
             <div className="verify bad">
-              <Icon name="low" /> Nothing was logged in this workout
+              <Icon name="low" /> {t.done.nothing}
             </div>
           )}
 
           {summary && summary.changes.length > 0 && (
-            <ul className="changes" aria-label="Weight changes">
+            <ul className="changes" aria-label={t.done.changes}>
               {summary.changes.map((c) => (
                 <li key={c.exerciseId}>
                   <span>{c.nameEn}</span>
-                  <span className={c.to > c.from ? 'num' : 'num red'}>{fmtLoadChange(c.load, c.from, c.to)}</span>
+                  <span className={c.to > c.from ? 'num' : 'num red'}>{t.fmt.loadChange(c.load, c.from, c.to)}</span>
                 </li>
               ))}
             </ul>
           )}
 
           {detail && (
-            <ul className="done-log" aria-label="What was logged">
+            <ul className="done-log" aria-label={t.done.logged}>
               {detail.exercises.flatMap((e) => {
                 const l = detail.logs[e.id];
                 if (!l) return [];
@@ -120,12 +122,12 @@ export function Done({ id }: { id: string }) {
                     <span className="n">{e.slot}</span>
                     <span>
                       {e.nameEn}
-                      {l.feeling && <span className={l.feeling === 'heavy' ? 'fl heavy' : 'fl'}> · {l.feeling}</span>}
+                      {l.feeling !== 'normal' && <span className={l.feeling === 'heavy' ? 'fl heavy' : 'fl'}> · {l.feeling === 'heavy' ? t.card.heavy : t.card.light}</span>}
                     </span>
                     <span className="v disp">
-                      {l.weight !== null && `${fmtLoad(e.load, l.weight)} · `}
+                      {l.weight !== null && `${t.fmt.load(e.load, l.weight)} · `}
                       {done.map((v) => (v === null ? '—' : fmtKg(v))).join(' · ')}
-                      {e.scheme === 'distance' ? ' m' : ''}
+                      {e.scheme === 'distance' ? ` ${t.unit.m}` : ''}
                       {l.dropReps !== null && ` + ${l.dropReps}`}
                     </span>
                   </li>,
@@ -136,13 +138,14 @@ export function Done({ id }: { id: string }) {
 
           <blockquote className="quote">
             <span className="mask" style={{ ['--m' as string]: `url(${bell})` }} aria-hidden="true" />
-            <p className="disp">“{quote.text}”</p>
+            {/* Sized by length, so a long line costs lines rather than pushing Finish off the screen. */}
+            <p className={clsx('disp', quote.text.length > 64 ? 'long' : quote.text.length > 36 && 'mid')}>“{quote.text}”</p>
             <cite>{quote.who}</cite>
           </blockquote>
 
           <div style={{ flex: 1, minHeight: 12 }} />
           <button type="button" className="btn-go disp" onClick={() => navigate('/')}>
-            Finish
+            {t.done.finish}
           </button>
         </div>
       </main>
@@ -157,23 +160,23 @@ export function Done({ id }: { id: string }) {
         <Dialog.Portal>
           <Dialog.Popup className="ach">
             <div className="ach-in">
-              <Dialog.Title className="disp">Broke through</Dialog.Title>
+              <Dialog.Title className="disp">{t.done.brokeThrough}</Dialog.Title>
               <ol>
                 {summary?.achievements.map((a, i) => (
                   <li key={a.exerciseId} className={clsx('stamp', a.kind === 'pr' && 'pr')} style={{ ['--i' as string]: i }}>
                     <span className="badge">
-                      <Icon name={KIND[a.kind].icon} />
+                      <Icon name={ICON[a.kind]} />
                     </span>
                     <div>
-                      <span className="kind">{KIND[a.kind].label}</span>
+                      <span className="kind">{t.done.kind[a.kind]}</span>
                       <b className="disp">{a.nameEn}</b>
-                      <span className="det">{a.detail}</span>
+                      <span className="det">{achievementText(t, a)}</span>
                     </div>
                   </li>
                 ))}
               </ol>
               <div style={{ flex: 1 }} />
-              <Dialog.Close className="btn-go disp">Hell yeah</Dialog.Close>
+              <Dialog.Close className="btn-go disp">{t.done.hellYeah}</Dialog.Close>
             </div>
           </Dialog.Popup>
         </Dialog.Portal>

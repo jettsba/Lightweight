@@ -266,8 +266,32 @@ input::placeholder {
   box-shadow: inset 0 0 0 2px var(--line);
 }
 .hd-btn.stop {
+  position: relative;
   color: var(--red-t);
   box-shadow: inset 0 0 0 2px var(--red-t);
+}
+/* Something behind you is not fully in the log. A ring, not a dot: red framed means "look at
+   this" in this system, red filled means "press this". Sits on the corner like a stamp. */
+.gap-mark {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ground);
+  box-shadow: inset 0 0 0 2.5px var(--red-t);
+  animation: gap-in 320ms var(--ease-out) both;
+}
+@keyframes gap-in {
+  from {
+    scale: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gap-mark {
+    animation: none;
+  }
 }
 
 .screen {
@@ -298,13 +322,60 @@ input::placeholder {
 }
 
 /* skeleton blocks while data loads */
+/* Something still loading is a plate not yet printed: a quiet outline holding live grain that
+   jumps in hard steps, like a copier warming up — never a grey box breathing. */
 .sk {
-  background: var(--line-2);
-  animation: sk 1.2s ease-in-out infinite alternate;
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1.5px var(--line-2);
 }
-@keyframes sk {
-  from { opacity: 0.45; }
-  to { opacity: 1; }
+.sk::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--fg);
+  opacity: 0.16;
+  -webkit-mask-image: var(--grain-50);
+  mask-image: var(--grain-50);
+  -webkit-mask-size: 52px;
+  mask-size: 52px;
+  animation: sk-static 480ms steps(1, end) infinite;
+}
+@keyframes sk-static {
+  0% { -webkit-mask-position: 0 0; mask-position: 0 0; }
+  25% { -webkit-mask-position: -17px 9px; mask-position: -17px 9px; }
+  50% { -webkit-mask-position: 11px -23px; mask-position: 11px -23px; }
+  75% { -webkit-mask-position: -29px -5px; mask-position: -29px -5px; }
+}
+
+/* Content that arrived while the page waited comes up out of the dither: the ground is laid
+   over it in three screens, dense to sparse, and lifts. Hard steps, the way a print develops,
+   not a fade. */
+.develop {
+  position: relative;
+}
+.develop::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  z-index: 5;
+  pointer-events: none;
+  background: var(--ground);
+  -webkit-mask-image: var(--grain-86);
+  mask-image: var(--grain-86);
+  -webkit-mask-size: 52px;
+  mask-size: 52px;
+  animation: develop 420ms steps(1, end) both;
+}
+@keyframes develop {
+  0% { -webkit-mask-image: var(--grain-86); mask-image: var(--grain-86); }
+  33% { -webkit-mask-image: var(--grain-50); mask-image: var(--grain-50); }
+  66% { -webkit-mask-image: var(--grain-18); mask-image: var(--grain-18); }
+  100% { -webkit-mask-image: var(--grain-18); mask-image: var(--grain-18); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk::before { animation: none; }
+  .develop::after { display: none; }
 }
 
 /* ---------------------------------------------------------------- buttons */
@@ -625,6 +696,10 @@ input::placeholder {
   color: var(--fg);
 }
 .page-state.error {
+  color: var(--red-t);
+}
+.page-state .gap-note {
+  font-style: normal;
   color: var(--red-t);
 }
 .wk-actions {
@@ -1262,6 +1337,44 @@ input::placeholder {
   display: grid;
   gap: 8px;
 }
+/* The unfinished exercises in the stop and finish dialogs, each one a way back to it. */
+.gaps p {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--red-t);
+}
+.gaps ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1.5px solid var(--line);
+}
+.gaps button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  border-bottom: 1.5px solid var(--line);
+  text-align: left;
+  cursor: pointer;
+}
+.gaps button span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gaps button em {
+  flex: none;
+  font-style: normal;
+  color: var(--red-t);
+}
+.gaps button:focus-visible {
+  outline: 2px solid var(--red-t);
+  outline-offset: -2px;
+}
 
 .plan-list {
   list-style: none;
@@ -1374,6 +1487,13 @@ input::placeholder {
   margin: 0;
   font-size: 34px;
   line-height: 0.92;
+}
+.quote p.mid {
+  font-size: 28px;
+}
+.quote p.long {
+  font-size: 23px;
+  line-height: 0.96;
 }
 .quote cite {
   position: relative;
@@ -1656,6 +1776,27 @@ input::placeholder {
   gap: 12px;
   min-height: 52px;
   border-bottom: 1.5px solid var(--line);
+}
+
+/* Two or three choices, one of them taken: a toggle borrows the bone fill that means "this one". */
+.seg {
+  display: inline-flex;
+  flex: none;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.seg button {
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.seg button[aria-checked='true'] {
+  background: var(--fg);
+  color: var(--ink);
+}
+.seg button:focus-visible {
+  outline: 2px solid var(--red-t);
+  outline-offset: -2px;
 }
 
 /* ---------------------------------------------------------------- logs */

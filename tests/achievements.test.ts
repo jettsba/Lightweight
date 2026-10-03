@@ -12,7 +12,9 @@ describe('computeAchievements', () => {
   });
   it('a heavier top set than ever is a PR', () => {
     const r = computeAchievements([bench], { a1: log(77.5, [5, 7, 9], {}, [77.5, 70, 62.5]) }, { a1: [past(log(75, [6, 8, 10], {}, [75, 67.5, 60]))] }, false);
-    expect(r).toEqual([{ exerciseId: 'a1', nameEn: 'Bench press', kind: 'pr', detail: '75 → 77.5 kg' }]);
+    expect(r).toEqual([
+      { exerciseId: 'a1', nameEn: 'Bench press', kind: 'pr', detail: '75 → 77.5 kg', data: { load: 'total', from: 75, to: 77.5 } },
+    ]);
   });
   it('up from last time but under the best is a new weight', () => {
     const hist = [past(log(75, [6, 8, 10], {}, [75, 67.5, 60]), '2026-10-13T10:00:00Z'), past(log(80, [4, 6, 8], {}, [80, 72.5, 65]), '2026-10-06T10:00:00Z')];

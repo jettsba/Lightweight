@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { fmtClock, fmtDate, fmtWeekday } from '../../shared/format';
+import { fmtClock } from '../../shared/format';
 import { daysUntilStart, isDeload, nextDay, programWeek, weekOf } from '../../shared/program';
 import { Header } from '../components/Header';
 import { api, ApiError } from '../lib/api';
+import { drawFrom, errText, useDraw, useT } from '../lib/i18n';
 import { Link, navigate } from '../lib/router';
 import { useApp } from '../lib/store';
 import lever from '../assets/dither/lever-worm.png';
@@ -39,6 +40,8 @@ export function Home() {
   const [busy, setBusy] = useState(false);
   const now = useNow(1000);
   const active = boot.active;
+  const t = useT();
+  const greetDraw = useDraw();
 
   useEffect(() => setDay(suggested), [suggested]);
 
@@ -56,7 +59,7 @@ export function Home() {
       if (e instanceof ApiError && e.code === 'active_exists' && typeof e.data?.workoutId === 'string') {
         await load();
         navigate(`/workout/${e.data.workoutId}`);
-      } else toast.error(e instanceof ApiError ? e.message : 'Could not start the workout');
+      } else toast.error(errText(t, e, t.home.couldNotStart));
     } finally {
       setBusy(false);
     }
@@ -66,23 +69,23 @@ export function Home() {
   const titleOf = (code: string) => plan.days.find((d) => d.code === code)?.title ?? '';
   const upnext = active ? (
     <p className="upnext">
-      In progress: day {active.dayCode} · started {new Date(active.startedAt).toTimeString().slice(0, 5)}
+      {t.home.inProgress(active.dayCode, new Date(active.startedAt).toTimeString().slice(0, 5))}
     </p>
   ) : (
     // Two lines, one fact each: what is next, and what the last one was.
     <div className="upnext">
       <p>
-        <span>Up next:</span> {suggested} — {titleOf(suggested)}
+        <span>{t.home.upNext}</span> {suggested} — {titleOf(suggested)}
       </p>
       {boot.lastDone ? (
         <p>
-          <span>Last logged:</span> {boot.lastDone.dayCode} — {titleOf(boot.lastDone.dayCode)}{' '}
-          <em>[{fmtWeekday(boot.lastDone.finishedAt)}]</em>
+          <span>{t.home.lastLogged}</span> {boot.lastDone.dayCode} — {titleOf(boot.lastDone.dayCode)}{' '}
+          <em>[{t.fmt.weekday(boot.lastDone.finishedAt)}]</em>
         </p>
       ) : (
         <p>
-          <span>{until > 0 ? 'Starts:' : 'Last logged:'}</span>{' '}
-          {until > 0 ? fmtDate(`${plan.startDate}T12:00:00`) : 'nothing yet — this is the first'}
+          <span>{until > 0 ? t.home.starts : t.home.lastLogged}</span>{' '}
+          {until > 0 ? t.fmt.date(`${plan.startDate}T12:00:00`) : t.home.nothingYet}
         </p>
       )}
     </div>
@@ -95,8 +98,8 @@ export function Home() {
     <>
       <Header
         center={
-          <span className="hd-state disp" aria-label={`Week ${week}`}>
-            Week {week}
+          <span className="hd-state disp" aria-label={t.home.week(week)}>
+            {t.home.week(week)}
           </span>
         }
       />
@@ -117,13 +120,16 @@ export function Home() {
             <span className="reg r2">{REG}</span>
           </div>
 
-          <h1 className={name ? 'greet disp' : 'greet disp no-name'}>{name ? `Yeah buddy, ${name}.` : 'Yeah buddy.'}</h1>
+          {/* "Yeah buddy!" is Ronnie Coleman's: a quote, so it is never translated. */}
+          <h1 className={name ? 'greet disp' : 'greet disp no-name'}>
+            {name ? drawFrom(t.home.greetings, greetDraw).replace('{name}', name) : 'Yeah buddy!'}
+          </h1>
           <p className="sub">
             {plan.name}
-            {deload ? ' · deload week' : ''}
+            {deload ? t.home.deloadWeek : ''}
           </p>
 
-          <div className="days" role="radiogroup" aria-label="Workout day">
+          <div className="days" role="radiogroup" aria-label={t.home.dayGroup}>
             {plan.days.map((d) => (
               <button
                 key={d.code}
@@ -144,11 +150,12 @@ export function Home() {
           <div className="spacer" />
           <div className="home-actions">
             <button type="button" className="btn-go disp" onClick={start} disabled={busy}>
-              {busy ? 'Starting…' : active ? 'Resume workout' : 'Start workout'}
+              {/* The start button keeps its English words in every language: the owner's call. */}
+              {busy ? t.home.starting : active ? 'Resume workout' : 'Start workout'}
               {active && <small>{fmtClock((now - Date.parse(active.startedAt)) / 1000)}</small>}
             </button>
             <Link to="/profile/body" className="link">
-              Update body data
+              {t.home.updateBody}
             </Link>
           </div>
         </div>

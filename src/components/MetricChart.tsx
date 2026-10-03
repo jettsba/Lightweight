@@ -1,4 +1,5 @@
-import { fmtKg, fmtShortDate } from '../../shared/format';
+import { fmtKg } from '../../shared/format';
+import { useT } from '../lib/i18n';
 
 export interface Point {
   /** ISO timestamp. */
@@ -9,10 +10,11 @@ export interface Point {
 /** A plain SVG line for body numbers. Deliberately not recharts: this ships on the screens
  *  the gym opens, and the chart library stays behind the logs page. */
 export function MetricChart({ points, unit, height = 150 }: { points: Point[]; unit: string; height?: number }) {
+  const t = useT();
   if (points.length < 2) {
     return (
       <div className="chart-empty" style={{ minHeight: height }}>
-        <p>{points.length === 1 ? `One reading so far: ${fmtKg(points[0]!.value)} ${unit}. Log another and this draws a line.` : 'No readings yet.'}</p>
+        <p>{points.length === 1 ? t.body.oneReading(`${fmtKg(points[0]!.value)} ${unit}`) : t.body.noReadings}</p>
       </div>
     );
   }
@@ -39,7 +41,7 @@ export function MetricChart({ points, unit, height = 150 }: { points: Point[]; u
   const lastVal = points[points.length - 1]!;
 
   return (
-    <svg className="mchart" viewBox={`0 0 ${W} ${H}`} style={{ height }} role="img" aria-label={`${points.length} readings, from ${fmtKg(lo)} to ${fmtKg(hi)} ${unit}`}>
+    <svg className="mchart" viewBox={`0 0 ${W} ${H}`} style={{ height }} role="img" aria-label={t.body.chartAria(points.length, fmtKg(lo), fmtKg(hi), unit)}>
       <line className="grid" x1="0" y1={py(hi)} x2={W - padR} y2={py(hi)} />
       <line className="grid" x1="0" y1={py(lo)} x2={W - padR} y2={py(lo)} />
       <path className="fill" d={area} />
@@ -55,10 +57,10 @@ export function MetricChart({ points, unit, height = 150 }: { points: Point[]; u
         {fmtKg(lo)}
       </text>
       <text className="ax" x="0" y={H - 2}>
-        {fmtShortDate(points[0]!.at)}
+        {t.fmt.shortDate(points[0]!.at)}
       </text>
       <text className="ax end" x={W - padR} y={H - 2}>
-        {fmtShortDate(lastVal.at)}
+        {t.fmt.shortDate(lastVal.at)}
       </text>
     </svg>
   );

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { fmtDate, fmtKg } from '../../shared/format';
+import { fmtKg } from '../../shared/format';
 import type { BodyField } from '../../shared/types';
 import { Header } from '../components/Header';
 import { Icon } from '../components/Icon';
@@ -8,6 +8,7 @@ import { MetricChart, type Point, trendOver } from '../components/MetricChart';
 import { Tabs } from '../components/Tabs';
 import { primeKeyboard, ValueSheet } from '../components/ValueSheet';
 import { api, type BodyEntry } from '../lib/api';
+import { type T, useT } from '../lib/i18n';
 import { navigate } from '../lib/router';
 import { useApp } from '../lib/store';
 import grain from '../assets/dither/grain-w-50.png';
@@ -40,29 +41,17 @@ const BODY = (() => {
 const BOX_W = 96;
 const BOX_H = 46;
 
-const POINTS: { field: BodyField; label: string; x: number; y: number; side: 'l' | 'r' }[] = [
-  { field: 'neck', label: 'Neck', x: CX, y: 70, side: 'r' },
-  { field: 'chest', label: 'Chest', x: CX, y: 112, side: 'l' },
-  { field: 'arm', label: 'Arm', x: CX + 74, y: 143, side: 'r' },
-  { field: 'waist', label: 'Waist', x: CX, y: 194, side: 'l' },
-  { field: 'hips', label: 'Hips', x: CX, y: 232, side: 'r' },
-  { field: 'thigh', label: 'Thigh', x: CX - 30, y: 282, side: 'l' },
-  { field: 'calf', label: 'Calf', x: CX + 36, y: 372, side: 'r' },
+const POINTS: { field: BodyField; x: number; y: number; side: 'l' | 'r' }[] = [
+  { field: 'neck', x: CX, y: 70, side: 'r' },
+  { field: 'chest', x: CX, y: 112, side: 'l' },
+  { field: 'arm', x: CX + 74, y: 143, side: 'r' },
+  { field: 'waist', x: CX, y: 194, side: 'l' },
+  { field: 'hips', x: CX, y: 232, side: 'r' },
+  { field: 'thigh', x: CX - 30, y: 282, side: 'l' },
+  { field: 'calf', x: CX + 36, y: 372, side: 'r' },
 ];
 
-export const FIELD_LABELS: Record<BodyField, string> = {
-  body_weight: 'Body weight',
-  neck: 'Neck',
-  chest: 'Chest',
-  arm: 'Arm',
-  waist: 'Waist',
-  hips: 'Hips',
-  thigh: 'Thigh',
-  calf: 'Calf',
-};
-
-const unitOfField = (f: BodyField) => (f === 'body_weight' ? 'kg' : 'cm');
-const hintFor = (f: BodyField) => `Enter new ${FIELD_LABELS[f].toLowerCase()} value`;
+const unitOfField = (t: T, f: BodyField) => (f === 'body_weight' ? t.unit.kg : t.unit.cm);
 
 /** Every reading of one measurement, oldest first. */
 function seriesOf(entries: BodyEntry[], field: BodyField): Point[] {
@@ -93,6 +82,7 @@ export function BodyScreen() {
   const [editing, setEditing] = useState<BodyField | null>(null);
   const body = boot.body;
   const bw = body.body_weight;
+  const t = useT();
 
   // Opening a sheet raises the keyboard inside this very tap; the sheet then claims it.
   const open = (field: BodyField) => {
@@ -103,7 +93,7 @@ export function BodyScreen() {
   async function save(value: number) {
     const r = await api.addBody({ [editing!]: value });
     patch((b) => ({ ...b, body: r.summary }));
-    toast(`${FIELD_LABELS[editing!]} saved`);
+    toast(t.body.saved(t.body.field[editing!]));
   }
 
   return (
@@ -112,23 +102,23 @@ export function BodyScreen() {
       <main className="screen">
         <Tabs tab="body" />
         <section className="data-tab">
-          <h1 className="sr-only">Body data</h1>
+          <h1 className="sr-only">{t.body.sr}</h1>
 
           <div className="bw">
             <div>
               <b className="disp">
                 {bw ? fmtKg(bw.value) : 'X'}
-                <small>kg</small>
+                <small>{t.unit.kg}</small>
               </b>
-              <span>{bw ? `Body weight · ${fmtDate(bw.measuredAt)}` : 'Body weight · not logged yet'}</span>
+              <span>{bw ? t.body.weightLine(t.fmt.date(bw.measuredAt)) : t.body.weightNone}</span>
             </div>
             <button type="button" className="btn-line bone" onClick={() => open('body_weight')}>
-              Log
+              {t.body.log}
             </button>
           </div>
 
           <div className="figure-wrap">
-            <svg className="figure" viewBox="0 0 380 460" role="group" aria-label="Body measurements. Tap a point to log it.">
+            <svg className="figure" viewBox="0 0 380 460" role="group" aria-label={t.body.figureAria}>
               <defs>
                 <pattern id="grain-tile" width="48" height="48" patternUnits="userSpaceOnUse">
                   <image href={grain} width="48" height="48" />
@@ -141,6 +131,7 @@ export function BodyScreen() {
               <path d={BODY} fill="none" stroke="var(--fg)" strokeWidth="1.5" />
               {POINTS.map((p) => {
                 const v = body[p.field];
+                const label = t.body.field[p.field];
                 const tx = p.side === 'r' ? 380 - BOX_W - 2 : 2;
                 return (
                   <g
@@ -148,7 +139,7 @@ export function BodyScreen() {
                     className={v ? 'pt' : 'pt empty'}
                     role="button"
                     tabIndex={0}
-                    aria-label={`${p.label}: ${v ? `${fmtKg(v.value)} centimetres` : 'not logged'}. Log a new value.`}
+                    aria-label={t.body.pointAria(label, v ? fmtKg(v.value) : null)}
                     onClick={() => open(p.field)}
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open(p.field))}
                   >
@@ -156,21 +147,21 @@ export function BodyScreen() {
                     <circle cx={p.x} cy={p.y} r="5" />
                     <rect x={tx} y={p.y - BOX_H / 2} width={BOX_W} height={BOX_H} />
                     <text x={tx + 9} y={p.y - 6}>
-                      {p.label}
+                      {label}
                     </text>
                     <text className="v" x={tx + 9} y={p.y + 14}>
                       {v ? fmtKg(v.value) : 'X'}
-                      {v && <tspan className="u"> cm</tspan>}
+                      {v && <tspan className="u"> {t.unit.cm}</tspan>}
                     </text>
                   </g>
                 );
               })}
             </svg>
-            <p className="muted figure-note">Tap a point to log a new value; history is kept.</p>
+            <p className="muted figure-note">{t.body.note}</p>
           </div>
 
           <button type="button" className="btn-line bone" style={{ width: '100%' }} onClick={() => navigate('/profile/body/history')}>
-            History · charts
+            {t.body.history}
             <Icon name="forward" />
           </button>
         </section>
@@ -178,9 +169,9 @@ export function BodyScreen() {
 
       <ValueSheet
         open={editing !== null}
-        title={editing ? FIELD_LABELS[editing] : ''}
-        hint={editing ? hintFor(editing) : ''}
-        unit={editing ? unitOfField(editing) : 'kg'}
+        title={editing ? t.body.field[editing] : ''}
+        hint={editing ? t.body.hint[editing] : ''}
+        unit={editing ? unitOfField(t, editing) : t.unit.kg}
         initial={editing ? (body[editing]?.value ?? null) : null}
         max={editing === 'body_weight' ? 400 : 300}
         onSubmit={save}
@@ -201,33 +192,34 @@ export function BodyHistoryScreen() {
   const series = useMemo(() => (entries ? seriesOf(entries, field) : []), [entries, field]);
   const wTrend = trendOver(weights, 7);
   const mTrend = trendOver(series, 7);
+  const t = useT();
 
   return (
     <>
       <Header />
       <main className="screen">
         <button type="button" className="link back" onClick={() => navigate('/profile/body')}>
-          ← Body
+          {t.body.back}
         </button>
-        <h1 className="section-h disp">History</h1>
+        <h1 className="section-h disp">{t.body.historyTitle}</h1>
 
         <section className="hist-block">
-          <h2 className="disp">Body weight</h2>
-          <TrendLine points={weights} trend={wTrend} unit="kg" />
-          <MetricChart points={weights} unit="kg" height={180} />
+          <h2 className="disp">{t.body.field.body_weight}</h2>
+          <TrendLine points={weights} trend={wTrend} unit={t.unit.kg} />
+          <MetricChart points={weights} unit={t.unit.kg} height={180} />
         </section>
 
         <section className="hist-block">
-          <h2 className="disp">Measurements</h2>
-          <div className="ex-select" role="group" aria-label="Measurement">
+          <h2 className="disp">{t.body.measurements}</h2>
+          <div className="ex-select" role="group" aria-label={t.body.measurement}>
             {MEASUREMENTS.map((f) => (
               <button key={f} type="button" aria-pressed={f === field} onClick={() => setField(f)}>
-                {FIELD_LABELS[f]}
+                {t.body.field[f]}
               </button>
             ))}
           </div>
-          <TrendLine points={series} trend={mTrend} unit="cm" />
-          <MetricChart points={series} unit="cm" height={180} />
+          <TrendLine points={series} trend={mTrend} unit={t.unit.cm} />
+          <MetricChart points={series} unit={t.unit.cm} height={180} />
         </section>
       </main>
     </>
@@ -236,18 +228,18 @@ export function BodyHistoryScreen() {
 
 function TrendLine({ points, trend, unit }: { points: Point[]; trend: { delta: number; since: string } | null; unit: string }) {
   const last = points[points.length - 1];
-  if (!last) return <p className="muted hist-now">Nothing logged yet.</p>;
+  const t = useT();
+  if (!last) return <p className="muted hist-now">{t.body.nothing}</p>;
   return (
     <p className="hist-now">
       <b className="disp">
         {fmtKg(last.value)}
         <i>{unit}</i>
       </b>
-      <span>{fmtDate(last.at)}</span>
+      <span>{t.fmt.date(last.at)}</span>
       {trend && (
         <em className={trend.delta > 0 ? 'up' : trend.delta < 0 ? 'down' : ''}>
-          {trend.delta > 0 ? '+' : ''}
-          {fmtKg(trend.delta)} {unit} since {fmtDate(trend.since)}
+          {t.body.since(`${trend.delta > 0 ? '+' : ''}${fmtKg(trend.delta)}`, unit, t.fmt.shortDate(trend.since))}
         </em>
       )}
     </p>

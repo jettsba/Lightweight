@@ -77,6 +77,8 @@ for (const e of d1.exercises) {
 }
 const saved = await call('GET', `/workouts/${id1}`);
 ok(Object.keys(saved.logs).length === 9, `all 9 exercises stored (got ${Object.keys(saved.logs).length})`);
+// Sent with no mark (null, as cached app versions do): stored as 'normal', never left empty.
+ok(Object.values(saved.logs).every((l) => l.feeling === 'normal'), 'no feeling marked is logged as normal');
 
 const sum1 = await call('POST', `/workouts/${id1}/finish`);
 ok(sum1.workout.status === 'done', 'workout finishes');

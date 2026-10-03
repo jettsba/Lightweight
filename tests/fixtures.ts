@@ -32,7 +32,7 @@ export function ex(id: string): ExerciseDef {
 
 export function log(weight: number | null, reps: (number | null)[], extra: Partial<ExerciseLog> = {}, weights?: (number | null)[]): ExerciseLog {
   const sets: SetEntry[] = reps.map((r, idx) => ({ idx, weight: weights?.[idx] ?? weight, reps: r, distance: null }));
-  return { exerciseId: 'x', weight, prevWeight: null, feeling: null, dropWeight: null, dropReps: null, sets, savedAt: '2026-10-01T10:00:00Z', ...extra };
+  return { exerciseId: 'x', weight, prevWeight: null, feeling: 'normal', dropWeight: null, dropReps: null, sets, savedAt: '2026-10-01T10:00:00Z', ...extra };
 }
 
 export function past(l: ExerciseLog, finishedAt = '2026-09-29T10:00:00Z', week = 1): PastLog {

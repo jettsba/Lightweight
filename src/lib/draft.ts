@@ -1,10 +1,11 @@
-import type { Feeling } from '../../shared/types';
+import type { FeelingMark } from '../../shared/types';
 
 /** What a card holds while it is being filled. Strings, because half-typed "62," is a valid moment. */
 export interface CardDraft {
   weight: string;
   sets: string[];
-  feeling: Feeling | null;
+  /** Light or Heavy as tapped; nothing tapped is saved as 'normal'. */
+  feeling: FeelingMark | null;
   dropReps: string;
   /** Edited since the last successful save. */
   dirty: boolean;
@@ -32,20 +33,9 @@ export function saveDrafts(workoutId: string, drafts: Record<string, CardDraft>)
 export function clearDrafts(workoutId: string): void {
   try {
     localStorage.removeItem(key(workoutId));
+    // Left on devices by the old once-per-workout Coleman toast; swept as those workouts end.
     localStorage.removeItem(`lw.light.${workoutId}`);
   } catch {
     /* nothing to clear */
-  }
-}
-
-/** The Coleman line shows once per workout, not on every Light tap. */
-export function firstLightOf(workoutId: string): boolean {
-  try {
-    const k = `lw.light.${workoutId}`;
-    if (localStorage.getItem(k)) return false;
-    localStorage.setItem(k, '1');
-    return true;
-  } catch {
-    return false;
   }
 }

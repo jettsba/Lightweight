@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
-import { api, ApiError } from '../lib/api';
+import { api } from '../lib/api';
+import { errText, useT } from '../lib/i18n';
 import { useApp } from '../lib/store';
 import lever from '../assets/dither/lever-worm.png';
 import speck from '../assets/dither/speck.png';
@@ -16,6 +17,7 @@ const RESEND_SEC = 30;
  */
 export function SignIn() {
   const load = useApp((s) => s.load);
+  const t = useT();
   const [step, setStep] = useState<'email' | 'code'>('email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -44,7 +46,7 @@ export function SignIn() {
       // Same tick as the tap that asked for it, so the keyboard stays up across the swap.
       requestAnimationFrame(() => codeRef.current?.focus());
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not reach the server');
+      setError(errText(t, err, t.signIn.unreachable));
     } finally {
       setBusy(false);
     }
@@ -57,7 +59,7 @@ export function SignIn() {
       await api.auth.verify(email.trim(), value);
       await load();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not reach the server');
+      setError(errText(t, err, t.signIn.unreachable));
       setCode('');
       codeRef.current?.focus();
       setBusy(false);
@@ -84,9 +86,9 @@ export function SignIn() {
       {step === 'email' ? (
         <form className="si-body" onSubmit={sendCode}>
           <h1 className="si-h disp">Lightweight</h1>
-          <p className="si-sub">Your training log. One email, one code, no password to forget.</p>
+          <p className="si-sub">{t.signIn.sub}</p>
           <label className="si-field">
-            <span>Email</span>
+            <span>{t.signIn.email}</span>
             <input
               ref={emailRef}
               type="email"
@@ -111,14 +113,16 @@ export function SignIn() {
             </p>
           )}
           <button type="submit" className="btn-go disp" disabled={busy || !email.trim()}>
-            {busy ? 'Sending…' : 'Send code'}
+            {busy ? t.signIn.sending : t.signIn.send}
           </button>
         </form>
       ) : (
         <div className="si-body">
-          <h1 className="si-h disp">Check your mail</h1>
+          <h1 className="si-h disp">{t.signIn.checkMail}</h1>
           <p className="si-sub">
-            Six digits sent to <b>{email.trim()}</b>. It works for 15 minutes.
+            {t.signIn.sentBefore}
+            <b>{email.trim()}</b>
+            {t.signIn.sentAfter(15)}
           </p>
 
           {/* One real input behind six cells: iOS fills `one-time-code` into a field, not into
@@ -130,7 +134,7 @@ export function SignIn() {
               autoComplete="one-time-code"
               enterKeyHint="go"
               maxLength={6}
-              aria-label="Six-digit code"
+              aria-label={t.signIn.codeAria}
               aria-invalid={error ? true : undefined}
               value={code}
               disabled={busy}
@@ -148,11 +152,11 @@ export function SignIn() {
               {error}
             </p>
           )}
-          {busy && <p className="si-sub">Checking…</p>}
+          {busy && <p className="si-sub">{t.signIn.checking}</p>}
 
           <div className="si-alt">
             <button type="button" className="link" disabled={left > 0 || busy} onClick={() => void sendCode()}>
-              {left > 0 ? `Resend in ${left}s` : 'Send another code'}
+              {left > 0 ? t.signIn.resendIn(left) : t.signIn.resend}
             </button>
             <button
               type="button"
@@ -164,7 +168,7 @@ export function SignIn() {
                 requestAnimationFrame(() => emailRef.current?.focus());
               }}
             >
-              Change email
+              {t.signIn.changeEmail}
             </button>
           </div>
         </div>

@@ -44,8 +44,8 @@ function optInt(v: unknown, max: number, field: string): number | null {
 
 function parseSave(raw: unknown): SaveExerciseBody {
   const b = (raw ?? {}) as Record<string, unknown>;
-  if (b.feeling !== null && b.feeling !== undefined && b.feeling !== 'light' && b.feeling !== 'heavy') {
-    throw new HttpError(422, 'invalid', 'feeling must be light, heavy or null');
+  if (b.feeling !== null && b.feeling !== undefined && b.feeling !== 'light' && b.feeling !== 'normal' && b.feeling !== 'heavy') {
+    throw new HttpError(422, 'invalid', 'feeling must be light, normal, heavy or null');
   }
   if (!Array.isArray(b.sets) || b.sets.length > 10) throw new HttpError(422, 'invalid', 'sets must be a list of at most 10');
   const seen = new Set<number>();
@@ -58,7 +58,7 @@ function parseSave(raw: unknown): SaveExerciseBody {
   });
   return {
     weight: optNum(b.weight, 1000, 'weight'),
-    feeling: (b.feeling as SaveExerciseBody['feeling']) ?? null,
+    feeling: (b.feeling as SaveExerciseBody['feeling']) ?? 'normal',
     dropWeight: optNum(b.dropWeight, 1000, 'drop weight'),
     dropReps: optInt(b.dropReps, 200, 'drop reps'),
     sets,

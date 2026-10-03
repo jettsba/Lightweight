@@ -1,11 +1,12 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { fmtClock, fmtFullDate, fmtKg, parseNumber } from '../../shared/format';
+import { fmtClock, fmtKg, parseNumber } from '../../shared/format';
 import { totalsOf } from '../../shared/stats';
 import type { History, Profile } from '../../shared/types';
 import { Header } from '../components/Header';
 import { Tabs } from '../components/Tabs';
-import { api, ApiError } from '../lib/api';
+import { api } from '../lib/api';
+import { errText, LANGS, useLang, useT } from '../lib/i18n';
 import { navigate } from '../lib/router';
 import { useApp } from '../lib/store';
 
@@ -38,6 +39,7 @@ function EditRow({
   const [text, setText] = useState(value);
   const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLInputElement>(null);
+  const t = useT();
 
   useEffect(() => {
     if (!editing) setText(value);
@@ -55,7 +57,7 @@ function EditRow({
       await onSave(text.trim());
       setEditing(false);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : `Could not save the ${label.toLowerCase()}`);
+      toast.error(errText(t, err, t.profile.couldNotSave(label)));
     } finally {
       setBusy(false);
     }
@@ -88,7 +90,7 @@ function EditRow({
           one by the time the browser ran the click's default action, so the row opened and
           submitted itself in the same tap and looked like a button that does nothing. */}
       <button type="button" className="erow-b" disabled={busy} onClick={() => (editing ? void submit() : setEditing(true))}>
-        {busy ? '…' : editing ? 'Save' : 'Edit'}
+        {busy ? '…' : editing ? t.common.save : t.common.edit}
       </button>
     </form>
   );
@@ -98,6 +100,7 @@ function ProfileTab() {
   const boot = useApp((s) => s.boot)!;
   const patch = useApp((s) => s.patch);
   const [hist, setHist] = useState<History | null>(null);
+  const t = useT();
 
   // The totals are the reward for finishing sessions, so they live here rather than buried
   // in the logs page. One extra request, on a screen nobody opens mid-set.
@@ -117,27 +120,27 @@ function ProfileTab() {
     patch((b) => ({ ...b, profile: next }));
   };
 
-  const t = hist ? totalsOf(hist) : null;
+  const tot = hist ? totalsOf(hist) : null;
   const p = boot.profile;
 
   return (
     <section>
       <div className="head-row">
-        <h1 className="section-h disp">You</h1>
+        <h1 className="section-h disp">{t.profile.you}</h1>
         <button type="button" className="btn-line" onClick={() => navigate('/profile/account')}>
-          Manage account
+          {t.profile.manage}
         </button>
       </div>
       <div className="erows">
         <EditRow
-          label="Name"
+          label={t.profile.name}
           value={p.name ?? ''}
-          placeholder="Not set"
+          placeholder={t.profile.notSet}
           maxLength={40}
           onSave={(text) => save({ name: text })}
         />
         <EditRow
-          label="Age"
+          label={t.profile.age}
           value={p.age === null ? '' : String(p.age)}
           placeholder="—"
           maxLength={3}
@@ -145,36 +148,36 @@ function ProfileTab() {
           onSave={(text) => save({ age: text === '' ? null : parseNumber(text) })}
         />
         <EditRow
-          label="Height"
+          label={t.profile.height}
           value={p.height === null ? '' : fmtKg(p.height)}
-          unit="cm"
+          unit={t.unit.cm}
           placeholder="—"
           maxLength={5}
           numeric
           onSave={(text) => save({ height: text === '' ? null : parseNumber(text) })}
         />
         <div className="erow static">
-          <span className="erow-l">Started</span>
-          <span className="erow-v disp">{fmtFullDate(`${boot.plan.startDate}T12:00:00`)}</span>
+          <span className="erow-l">{t.profile.started}</span>
+          <span className="erow-v disp">{t.fmt.fullDate(`${boot.plan.startDate}T12:00:00`)}</span>
         </div>
       </div>
 
       <div className="kpis">
         <div>
-          <b className="disp">{t ? t.workouts : boot.doneCount}</b>
-          <span>Workouts</span>
+          <b className="disp">{tot ? tot.workouts : boot.doneCount}</b>
+          <span>{t.profile.workouts}</span>
         </div>
         <div>
-          <b className="disp">{t ? t.sets : '—'}</b>
-          <span>Sets logged</span>
+          <b className="disp">{tot ? tot.sets : '—'}</b>
+          <span>{t.profile.sets}</span>
         </div>
         <div>
-          <b className="disp">{t ? fmtClock(t.trained) : '—'}</b>
-          <span>Time trained</span>
+          <b className="disp">{tot ? fmtClock(tot.trained) : '—'}</b>
+          <span>{t.profile.time}</span>
         </div>
         <div>
-          <b className="disp">{t ? Math.round(t.volume / 1000) : '—'}</b>
-          <span>Tonnes moved</span>
+          <b className="disp">{tot ? Math.round(tot.volume / 1000) : '—'}</b>
+          <span>{t.profile.tonnes}</span>
         </div>
       </div>
     </section>
@@ -185,6 +188,9 @@ function SettingsTab() {
   const [me, setMe] = useState<{ email: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [armed, setArmed] = useState(false);
+  const t = useT();
+  const lang = useLang((s) => s.lang);
+  const setLang = useLang((s) => s.setLang);
 
   useEffect(() => {
     let alive = true;
@@ -210,29 +216,40 @@ function SettingsTab() {
       await api.auth.signOut();
       location.href = '/';
     } catch {
-      toast.error('Could not sign out');
+      toast.error(t.settings.couldNotSignOut);
       setBusy(false);
     }
   }
 
   return (
     <section>
-      <h1 className="section-h disp">Settings</h1>
+      <h1 className="section-h disp">{t.settings.title}</h1>
       <ul className="list-rows">
         <li>
-          <span>Signed in as</span>
+          <span>{t.settings.signedInAs}</span>
           <span>{me?.email ?? '…'}</span>
         </li>
         <li>
-          <span>Units</span>
-          <span>Kilograms · centimetres</span>
+          <span id="lang-l">{t.settings.language}</span>
+          {/* Each name in its own language, so it can be found by someone who reads only that one. */}
+          <span className="seg" role="radiogroup" aria-labelledby="lang-l">
+            {LANGS.map((l) => (
+              <button key={l.code} type="button" role="radio" lang={l.code} aria-checked={lang === l.code} onClick={() => setLang(l.code)}>
+                {l.name}
+              </button>
+            ))}
+          </span>
         </li>
         <li>
-          <span>Theme</span>
-          <span>Dark</span>
+          <span>{t.settings.units}</span>
+          <span>{t.settings.unitsValue}</span>
         </li>
         <li>
-          <span>Version</span>
+          <span>{t.settings.theme}</span>
+          <span>{t.settings.dark}</span>
+        </li>
+        <li>
+          <span>{t.settings.version}</span>
           <span className="num">{__APP_VERSION__}</span>
         </li>
       </ul>
@@ -243,7 +260,7 @@ function SettingsTab() {
         disabled={busy}
         onClick={() => (armed ? void signOut() : setArmed(true))}
       >
-        {busy ? 'Signing out…' : armed ? 'Tap again to sign out' : 'Sign out'}
+        {busy ? t.settings.signingOut : armed ? t.settings.tapSignOut : t.settings.signOut}
       </button>
     </section>
   );
@@ -256,6 +273,7 @@ export function AccountScreen() {
   const [confirm, setConfirm] = useState('');
   const [arm, setArm] = useState(false);
   const [busy, setBusy] = useState(false);
+  const t = useT();
 
   const reload = () => api.auth.me().then(setMe).catch(() => {});
   useEffect(() => {
@@ -267,7 +285,7 @@ export function AccountScreen() {
     try {
       if (what === 'others') {
         await api.auth.signOutOthers();
-        toast('Signed out everywhere else');
+        toast(t.account.signedOutOthers);
         await reload();
       } else {
         await api.auth.deleteAccount(confirm.trim());
@@ -275,7 +293,7 @@ export function AccountScreen() {
         return;
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : 'That did not work');
+      toast.error(errText(t, err, t.common.didNotWork));
     } finally {
       setBusy(false);
     }
@@ -286,25 +304,25 @@ export function AccountScreen() {
       <Header />
       <main className="screen">
         <button type="button" className="link back" onClick={() => navigate('/profile')}>
-          ← Profile
+          {t.account.back}
         </button>
-        <h1 className="section-h disp">Account</h1>
+        <h1 className="section-h disp">{t.account.title}</h1>
         <ul className="list-rows">
           <li>
-            <span>Email</span>
+            <span>{t.account.email}</span>
             <span>{me?.email ?? '…'}</span>
           </li>
           <li>
-            <span>Sign-in</span>
-            <span>Code by email</span>
+            <span>{t.account.signIn}</span>
+            <span>{t.account.codeByEmail}</span>
           </li>
           <li>
-            <span>Member since</span>
-            <span>{me?.createdAt ? fmtFullDate(me.createdAt) : '…'}</span>
+            <span>{t.account.memberSince}</span>
+            <span>{me?.createdAt ? t.fmt.fullDate(me.createdAt) : '…'}</span>
           </li>
           <li>
-            <span>Signed in on</span>
-            <span className="num">{me ? `${me.sessions} device${me.sessions === 1 ? '' : 's'}` : '…'}</span>
+            <span>{t.account.signedInOn}</span>
+            <span className="num">{me ? t.account.devices(me.sessions) : '…'}</span>
           </li>
         </ul>
 
@@ -315,18 +333,16 @@ export function AccountScreen() {
           disabled={busy || (me?.sessions ?? 0) < 2}
           onClick={() => void act('others')}
         >
-          Sign out everywhere else
+          {t.account.signOutOthers}
         </button>
         <p className="hint-text" style={{ marginTop: 10 }}>
-          Ends every session but this one. Use it if you signed in on a device you no longer have.
+          {t.account.othersHint}
         </p>
 
         <h2 className="section-h disp" style={{ fontSize: 30, marginTop: 34 }}>
-          Delete account
+          {t.account.deleteTitle}
         </h2>
-        <p className="hint-text">
-          Every workout, every measurement, gone for good. Export your log from the Data tab first if you want to keep it.
-        </p>
+        <p className="hint-text">{t.account.deleteHint}</p>
         {arm ? (
           <form
             className="field"
@@ -335,15 +351,15 @@ export function AccountScreen() {
               void act('delete');
             }}
           >
-            <label htmlFor="confirm">Type {me?.email ?? 'your email'} to confirm</label>
+            <label htmlFor="confirm">{t.account.typeToConfirm(me?.email ?? t.account.yourEmail)}</label>
             <input id="confirm" autoComplete="off" autoCapitalize="off" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
             <button type="submit" className="btn-line danger" disabled={busy || !confirm.trim()}>
-              {busy ? 'Deleting…' : 'Delete it all'}
+              {busy ? t.account.deleting : t.account.deleteAll}
             </button>
           </form>
         ) : (
           <button type="button" className="btn-line danger" style={{ width: '100%' }} onClick={() => setArm(true)}>
-            Delete account
+            {t.account.deleteTitle}
           </button>
         )}
       </main>

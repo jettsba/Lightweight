@@ -89,7 +89,7 @@ export async function createSession(req: Request, env: AuthEnv): Promise<Respons
 
     if (!row || row.expires_at <= nowIso() || row.attempts >= CODE_MAX_ATTEMPTS) {
       if (row) await env.DB.prepare('DELETE FROM login_codes WHERE email = ?').bind(email).run();
-      throw new HttpError(401, 'invalid_code', 'That code has expired. Ask for a new one.');
+      throw new HttpError(401, 'code_expired', 'That code has expired. Ask for a new one.');
     }
     if (!sameHash(row.code_hash, hashToken(code))) {
       await env.DB.prepare('UPDATE login_codes SET attempts = attempts + 1 WHERE email = ?').bind(email).run();
