@@ -82,7 +82,8 @@ jobs:
           # its mail in the log. The server refuses that combination in production, which is
           # the guard this run is also exercising.
           docker run -d --name probe -p 8080:8080 \
-            -e NODE_ENV=test -e "AUTH_DEV_CODE=$CODE" -e BACKUP_AT=off "$IMAGE:$TAG"
+            -e NODE_ENV=test -e "AUTH_DEV_CODE=$CODE" -e BACKUP_AT=off \
+            -e OWNER_EMAIL=owner@example.com "$IMAGE:$TAG"
 
           # Wait on the image's own HEALTHCHECK rather than a fixed sleep.
           healthy=no
@@ -113,7 +114,8 @@ jobs:
           curl -fsS http://127.0.0.1:8080/ | grep -q 'id="root"'
           curl -fsS http://127.0.0.1:8080/profile | grep -q 'id="root"'
 
-          # A whole workout: sign-in, 43 exercises, progression, finish, history, refusals,
+          # A whole workout on the owner's Batumi (claimed by OWNER_EMAIL above): sign-in, plans,
+          # progression, finish, history, refusals,
           # and that one account cannot read another's log.
           node scripts/smoke.mjs http://127.0.0.1:8080 "$CODE"
 

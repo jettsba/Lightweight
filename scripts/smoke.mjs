@@ -61,6 +61,11 @@ const after = await fetch(`${BASE}/api/bootstrap`, { headers: headers() });
 ok(after.ok, `bootstrap opens once signed in (got ${after.status})`);
 
 const boot = await call('GET', '/bootstrap');
+if (!boot.plan) {
+  // The server was started without OWNER_EMAIL, so nobody owns Batumi under this address.
+  console.log(`FAIL  ${OWNER} has no plan — start the server with OWNER_EMAIL=${OWNER}`);
+  process.exit(1);
+}
 ok(boot.plan?.name === 'Batumi · Block 1', `the active plan is Block 1 (got ${boot.plan?.name})`);
 ok(boot.plan.exercises.length === 28, `Block 1 carries 28 exercises (got ${boot.plan.exercises.length})`);
 ok(boot.plan.days.length === 3, `plan has 3 days (got ${boot.plan.days.length})`);
