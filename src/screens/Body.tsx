@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { fmtKg } from '../../shared/format';
+
 import type { BodyField } from '../../shared/types';
 import { Header } from '../components/Header';
 import { Icon } from '../components/Icon';
@@ -51,7 +51,7 @@ const POINTS: { field: BodyField; x: number; y: number; side: 'l' | 'r' }[] = [
   { field: 'calf', x: CX + 36, y: 372, side: 'r' },
 ];
 
-const unitOfField = (t: T, f: BodyField) => (f === 'body_weight' ? t.unit.kg : t.unit.cm);
+const unitOfField = (t: T, f: BodyField) => (f === 'body_weight' ? t.fmt.weightUnit : t.fmt.lengthUnit);
 
 /** Every reading of one measurement, oldest first. */
 function seriesOf(entries: BodyEntry[], field: BodyField): Point[] {
@@ -107,8 +107,8 @@ export function BodyScreen() {
           <div className="bw">
             <div>
               <b className="disp">
-                {bw ? fmtKg(bw.value) : 'X'}
-                <small>{t.unit.kg}</small>
+                {bw ? t.fmt.weightNum(bw.value) : 'X'}
+                <small>{t.fmt.weightUnit}</small>
               </b>
               <span>{bw ? t.body.weightLine(t.fmt.date(bw.measuredAt)) : t.body.weightNone}</span>
             </div>
@@ -139,7 +139,7 @@ export function BodyScreen() {
                     className={v ? 'pt' : 'pt empty'}
                     role="button"
                     tabIndex={0}
-                    aria-label={t.body.pointAria(label, v ? fmtKg(v.value) : null)}
+                    aria-label={t.body.pointAria(label, v ? `${t.fmt.lengthNum(v.value)} ${t.fmt.lengthUnit}` : null)}
                     onClick={() => open(p.field)}
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open(p.field))}
                   >
@@ -150,8 +150,8 @@ export function BodyScreen() {
                       {label}
                     </text>
                     <text className="v" x={tx + 9} y={p.y + 14}>
-                      {v ? fmtKg(v.value) : 'X'}
-                      {v && <tspan className="u"> {t.unit.cm}</tspan>}
+                      {v ? t.fmt.lengthNum(v.value) : 'X'}
+                      {v && <tspan className="u"> {t.fmt.lengthUnit}</tspan>}
                     </text>
                   </g>
                 );
@@ -171,7 +171,8 @@ export function BodyScreen() {
         open={editing !== null}
         title={editing ? t.body.field[editing] : ''}
         hint={editing ? t.body.hint[editing] : ''}
-        unit={editing ? unitOfField(t, editing) : t.unit.kg}
+        unit={editing ? unitOfField(t, editing) : t.fmt.weightUnit}
+        kind={editing === 'body_weight' ? 'weight' : 'length'}
         initial={editing ? (body[editing]?.value ?? null) : null}
         max={editing === 'body_weight' ? 400 : 300}
         onSubmit={save}
@@ -205,8 +206,8 @@ export function BodyHistoryScreen() {
 
         <section className="hist-block">
           <h2 className="disp">{t.body.field.body_weight}</h2>
-          <TrendLine points={weights} trend={wTrend} unit={t.unit.kg} />
-          <MetricChart points={weights} unit={t.unit.kg} height={180} />
+          <TrendLine points={weights} trend={wTrend} unit={t.fmt.weightUnit} fmt={t.fmt.weightNum} />
+          <MetricChart points={weights} unit={t.fmt.weightUnit} fmt={t.fmt.weightNum} height={180} />
         </section>
 
         <section className="hist-block">
@@ -218,28 +219,28 @@ export function BodyHistoryScreen() {
               </button>
             ))}
           </div>
-          <TrendLine points={series} trend={mTrend} unit={t.unit.cm} />
-          <MetricChart points={series} unit={t.unit.cm} height={180} />
+          <TrendLine points={series} trend={mTrend} unit={t.fmt.lengthUnit} fmt={t.fmt.lengthNum} />
+          <MetricChart points={series} unit={t.fmt.lengthUnit} fmt={t.fmt.lengthNum} height={180} />
         </section>
       </main>
     </>
   );
 }
 
-function TrendLine({ points, trend, unit }: { points: Point[]; trend: { delta: number; since: string } | null; unit: string }) {
+function TrendLine({ points, trend, unit, fmt }: { points: Point[]; trend: { delta: number; since: string } | null; unit: string; fmt: (n: number) => string }) {
   const last = points[points.length - 1];
   const t = useT();
   if (!last) return <p className="muted hist-now">{t.body.nothing}</p>;
   return (
     <p className="hist-now">
       <b className="disp">
-        {fmtKg(last.value)}
+        {fmt(last.value)}
         <i>{unit}</i>
       </b>
       <span>{t.fmt.date(last.at)}</span>
       {trend && (
         <em className={trend.delta > 0 ? 'up' : trend.delta < 0 ? 'down' : ''}>
-          {t.body.since(`${trend.delta > 0 ? '+' : ''}${fmtKg(trend.delta)}`, unit, t.fmt.shortDate(trend.since))}
+          {t.body.since(`${trend.delta > 0 ? '+' : ''}${fmt(trend.delta)}`, unit, t.fmt.shortDate(trend.since))}
         </em>
       )}
     </p>

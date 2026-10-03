@@ -1,6 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { fmtKg, parseNumber } from '../../shared/format';
 import { errText, useT } from '../lib/i18n';
+import { fmtLength, fmtWeight, parseLengthCm, parseWeightKg, useUnits } from '../lib/units';
 
 /*
  * The sheet and the iOS keyboard have to arrive as one block, and the page behind must not move.
@@ -75,6 +75,9 @@ export interface ValueSheetProps {
   /** The line under it, e.g. "Enter new weight value". */
   hint: string;
   unit: string;
+  /** Whether `initial` and the submitted value are a weight (kg) or a length (cm): the sheet
+   *  shows and reads them in the active unit system, but always stores metric. */
+  kind: 'weight' | 'length';
   initial: number | null;
   max: number;
   onSubmit: (value: number) => Promise<void>;
@@ -88,7 +91,7 @@ const clean = (s: string) => s.replace(/[^\d.,]/g, '');
 
 /** One number, entered from the bottom of the screen with the keyboard already up.
  *  Every log button in the app opens this. */
-export function ValueSheet({ open, title, hint, unit, initial, max, onSubmit, onClose }: ValueSheetProps) {
+export function ValueSheet({ open, title, hint, unit, kind, initial, max, onSubmit, onClose }: ValueSheetProps) {
   const [phase, setPhase] = useState<Phase | null>(null);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -103,6 +106,9 @@ export function ValueSheet({ open, title, hint, unit, initial, max, onSubmit, on
   const phaseRef = useRef<Phase | null>(null);
   phaseRef.current = phase;
   const t = useT();
+  const sys = useUnits((s) => s.sys);
+  const show = (v: number) => (kind === 'weight' ? fmtWeight(v, sys) : fmtLength(v, sys));
+  const toMetric = (txt: string) => (kind === 'weight' ? parseWeightKg(txt, sys) : parseLengthCm(txt, sys));
 
   // Opening: before paint, so the first frame already has the right height and the right value.
   // Only on the closed → open edge: saving changes `initial` while the sheet is still leaving,
@@ -112,7 +118,7 @@ export function ValueSheet({ open, title, hint, unit, initial, max, onSubmit, on
     const edge = open && !wasOpen.current;
     wasOpen.current = open;
     if (!edge) return;
-    setText(initial === null ? '' : fmtKg(initial));
+    setText(initial === null ? '' : show(initial));
     setError(null);
     setBusy(false);
     const expect = document.activeElement === prime() ? expectedKeyboard() : 0;
@@ -227,7 +233,7 @@ export function ValueSheet({ open, title, hint, unit, initial, max, onSubmit, on
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const v = parseNumber(text);
+    const v = toMetric(text);
     if (v === null || v <= 0 || v > max) {
       setError(t.sheet.between(max));
       return;

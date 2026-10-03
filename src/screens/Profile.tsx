@@ -1,12 +1,13 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { fmtClock, fmtKg, parseNumber } from '../../shared/format';
+import { fmtClock, parseNumber } from '../../shared/format';
 import { totalsOf } from '../../shared/stats';
 import type { History, Profile } from '../../shared/types';
 import { Header } from '../components/Header';
 import { Tabs } from '../components/Tabs';
 import { api } from '../lib/api';
 import { errText, LANGS, useLang, useT } from '../lib/i18n';
+import { fmtLength, parseLengthCm, UNIT_SYSTEMS, useUnits } from '../lib/units';
 import { navigate } from '../lib/router';
 import { useApp } from '../lib/store';
 
@@ -101,6 +102,7 @@ function ProfileTab() {
   const patch = useApp((s) => s.patch);
   const [hist, setHist] = useState<History | null>(null);
   const t = useT();
+  const sys = useUnits((s) => s.sys);
 
   // The totals are the reward for finishing sessions, so they live here rather than buried
   // in the logs page. One extra request, on a screen nobody opens mid-set.
@@ -149,12 +151,12 @@ function ProfileTab() {
         />
         <EditRow
           label={t.profile.height}
-          value={p.height === null ? '' : fmtKg(p.height)}
-          unit={t.unit.cm}
+          value={p.height === null ? '' : fmtLength(p.height, sys)}
+          unit={t.fmt.lengthUnit}
           placeholder="—"
           maxLength={5}
           numeric
-          onSave={(text) => save({ height: text === '' ? null : parseNumber(text) })}
+          onSave={(text) => save({ height: text === '' ? null : parseLengthCm(text, sys) })}
         />
         <div className="erow static">
           <span className="erow-l">{t.profile.started}</span>
@@ -191,6 +193,8 @@ function SettingsTab() {
   const t = useT();
   const lang = useLang((s) => s.lang);
   const setLang = useLang((s) => s.setLang);
+  const sys = useUnits((s) => s.sys);
+  const setSys = useUnits((s) => s.setSys);
 
   useEffect(() => {
     let alive = true;
@@ -234,15 +238,27 @@ function SettingsTab() {
           {/* Each name in its own language, so it can be found by someone who reads only that one. */}
           <span className="seg" role="radiogroup" aria-labelledby="lang-l">
             {LANGS.map((l) => (
-              <button key={l.code} type="button" role="radio" lang={l.code} aria-checked={lang === l.code} onClick={() => setLang(l.code)}>
-                {l.name}
+              <button key={l.code} type="button" role="radio" aria-label={l.name} aria-checked={lang === l.code} onClick={() => setLang(l.code)}>
+                {l.short}
               </button>
             ))}
           </span>
         </li>
         <li>
-          <span>{t.settings.units}</span>
-          <span>{t.settings.unitsValue}</span>
+          <span id="units-l">{t.settings.units}</span>
+          <span className="seg" role="radiogroup" aria-labelledby="units-l">
+            {UNIT_SYSTEMS.map((u) => (
+              <button
+                key={u.code}
+                type="button"
+                role="radio"
+                aria-checked={sys === u.code}
+                onClick={() => setSys(u.code)}
+              >
+                {u.code === 'metric' ? t.settings.unitsMetric : t.settings.unitsImperial}
+              </button>
+            ))}
+          </span>
         </li>
         <li>
           <span>{t.settings.theme}</span>

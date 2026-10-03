@@ -9,6 +9,7 @@ import { Header } from '../components/Header';
 import { Icon } from '../components/Icon';
 import { api } from '../lib/api';
 import { errText, useT } from '../lib/i18n';
+import { fmtWeight, parseWeightKg, useUnits } from '../lib/units';
 import { type CardDraft, clearDrafts, loadDrafts, saveDrafts } from '../lib/draft';
 import { navigate } from '../lib/router';
 import { useApp } from '../lib/store';
@@ -30,6 +31,7 @@ export function WorkoutScreen({ id }: { id: string }) {
   const setSummary = useApp((s) => s.setSummary);
   const elapsed = useElapsed(detail?.workout.startedAt ?? null);
   const t = useT();
+  const sys = useUnits((s) => s.sys);
 
   // ---- load: server logs win unless this device holds newer unsaved edits
   useEffect(() => {
@@ -47,7 +49,7 @@ export function WorkoutScreen({ id }: { id: string }) {
         for (const def of d.exercises) {
           const l = local[def.id];
           const log = d.logs[def.id];
-          next[def.id] = l?.dirty ? l : log ? draftFromLog(def, log, d.deload) : freshDraft(def, d.last[def.id] ?? null, d.deload);
+          next[def.id] = l?.dirty ? l : log ? draftFromLog(def, log, d.deload, sys) : freshDraft(def, d.last[def.id] ?? null, d.deload, sys);
         }
         setDrafts(next);
         setDetail(d);
@@ -61,6 +63,26 @@ export function WorkoutScreen({ id }: { id: string }) {
   useEffect(() => {
     if (detail) saveDrafts(id, drafts);
   }, [id, detail, drafts]);
+
+  // Switching units mid-workout rewrites each weight field from the old unit to the new one, so a
+  // field typed in kg is never later read as pounds. Only the shown number changes — the stored
+  // kilograms, and whether the card is saved, do not.
+  const prevSys = useRef(sys);
+  useEffect(() => {
+    if (prevSys.current === sys) return;
+    const from = prevSys.current;
+    prevSys.current = sys;
+    setDrafts((d) => {
+      const next = { ...d };
+      for (const key of Object.keys(next)) {
+        const w = next[key]!.weight;
+        if (w.trim() === '') continue;
+        const kg = parseWeightKg(w, from);
+        if (kg !== null) next[key] = { ...next[key]!, weight: fmtWeight(kg, sys) };
+      }
+      return next;
+    });
+  }, [sys]);
 
   const pages = useMemo(() => (detail ? pagesOf(detail.exercises) : []), [detail]);
 
@@ -118,7 +140,7 @@ export function WorkoutScreen({ id }: { id: string }) {
     for (const def of defs) {
       const d = drafts[def.id];
       if (!d) continue;
-      const r = buildBody(def, d, detail.deload);
+      const r = buildBody(def, d, detail.deload, sys);
       if (r.empty) continue;
       if (r.error !== null) {
         errs[def.id] = r.error;
@@ -177,7 +199,7 @@ export function WorkoutScreen({ id }: { id: string }) {
     for (let i = 0; i < pages.length; i++) {
       const pending = (pages[i] ?? []).some((def) => {
         const d = drafts[def.id];
-        return d?.dirty && !buildBody(def, d, detail.deload).empty;
+        return d?.dirty && !buildBody(def, d, detail.deload, sys).empty;
       });
       if (pending && !(await savePage(i))) {
         setPage(i);

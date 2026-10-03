@@ -1,23 +1,24 @@
 import clsx from 'clsx';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { fmtKg, parseInteger, parseNumber } from '../../shared/format';
+import { parseInteger, parseNumber } from '../../shared/format';
 import { hasDropSet, rangeFor, setsFor } from '../../shared/program';
 import {
   defaultWeight, dropWeight, evaluateSet, roundTo, type SetStatus, setWeights, suggest, type Suggestion, usesWeight,
 } from '../../shared/progression';
 import type { ExerciseDef, ExerciseLog, FeelingMark, SaveExerciseBody } from '../../shared/types';
 import type { CardDraft } from '../lib/draft';
+import { fmtWeight, parseWeightKg, type UnitSystem, useUnits } from '../lib/units';
 import { type T, tNow, useT } from '../lib/i18n';
 import { Icon } from './Icon';
 
 // ---------------------------------------------------------------- draft <-> body
 
-export function freshDraft(def: ExerciseDef, last: ExerciseLog | null, deload: boolean): CardDraft {
+export function freshDraft(def: ExerciseDef, last: ExerciseLog | null, deload: boolean, sys: UnitSystem): CardDraft {
   const s = suggest(def, last, { deload });
   const w = defaultWeight(s, last);
   return {
-    weight: w === null ? '' : fmtKg(w),
+    weight: w === null ? '' : fmtWeight(w, sys),
     sets: Array.from({ length: setsFor(def, deload) }, () => ''),
     feeling: null,
     dropReps: '',
@@ -26,11 +27,11 @@ export function freshDraft(def: ExerciseDef, last: ExerciseLog | null, deload: b
   };
 }
 
-export function draftFromLog(def: ExerciseDef, log: ExerciseLog, deload: boolean): CardDraft {
+export function draftFromLog(def: ExerciseDef, log: ExerciseLog, deload: boolean, sys: UnitSystem): CardDraft {
   const n = setsFor(def, deload);
   const byIdx = new Map(log.sets.map((s) => [s.idx, s]));
   return {
-    weight: log.weight === null ? '' : fmtKg(log.weight),
+    weight: log.weight === null ? '' : fmtWeight(log.weight, sys),
     sets: Array.from({ length: n }, (_, i) => {
       const s = byIdx.get(i);
       const v = def.scheme === 'distance' ? s?.distance : s?.reps;
@@ -46,7 +47,7 @@ export function draftFromLog(def: ExerciseDef, log: ExerciseLog, deload: boolean
 export type BuildResult = { empty: true } | { empty: false; error: string } | { empty: false; error: null; body: SaveExerciseBody };
 
 /** Validates a card and turns it into the request body. Empty cards are skipped, not saved. */
-export function buildBody(def: ExerciseDef, d: CardDraft, deload: boolean): BuildResult {
+export function buildBody(def: ExerciseDef, d: CardDraft, deload: boolean, sys: UnitSystem): BuildResult {
   const n = setsFor(def, deload);
   const raw = d.sets.slice(0, n);
   const values = raw.map((t) => (t.trim() === '' ? null : def.scheme === 'distance' ? parseNumber(t) : parseInteger(t)));
@@ -64,7 +65,7 @@ export function buildBody(def: ExerciseDef, d: CardDraft, deload: boolean): Buil
     if (d.weight.trim() === '') {
       if (def.scheme !== 'distance') return { empty: false, error: t.errNoWeight };
     } else {
-      weight = parseNumber(d.weight);
+      weight = parseWeightKg(d.weight, sys);
       if (weight === null) return { empty: false, error: t.errWeight };
     }
   }
@@ -112,8 +113,8 @@ function Kg({ value }: { value: number }) {
   const t = useT();
   return (
     <>
-      {fmtKg(value)}
-      <i>{t.unit.kg}</i>
+      {t.fmt.weightNum(value)}
+      <i>{t.fmt.weightUnit}</i>
     </>
   );
 }
@@ -129,15 +130,18 @@ function WeightBox({
       </div>
     );
   }
+  // The step is in kilograms, so the stored weight stays clean; in imperial the same kg step is
+  // shown converted. Everything in the box is read and written in the active unit.
+  const sys = useUnits((s) => s.sys);
   const step = def.step || 1;
   const bump = (dir: 1 | -1) => {
-    const cur = parseNumber(value);
+    const cur = parseWeightKg(value, sys);
     const base = cur ?? (dir > 0 ? 0 : step);
-    onChange(fmtKg(Math.max(0, roundTo(base + dir * step, step))));
+    onChange(fmtWeight(Math.max(0, roundTo(base + dir * step, step)), sys));
   };
   return (
     <div className={clsx('wbox', invalid && 'invalid')}>
-      <button type="button" className="stp" aria-label={t.card.minus(fmtKg(step))} onClick={() => bump(-1)}>
+      <button type="button" className="stp" aria-label={t.card.minus(fmtWeight(step, sys), t.fmt.weightUnit)} onClick={() => bump(-1)}>
         <Icon name="minus" />
       </button>
       <label className="wv">
@@ -154,13 +158,13 @@ function WeightBox({
           aria-invalid={invalid || undefined}
           onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, '').slice(0, 6))}
           onBlur={() => {
-            const v = parseNumber(value);
-            if (v !== null) onChange(fmtKg(v));
+            const v = parseWeightKg(value, sys);
+            if (v !== null) onChange(fmtWeight(v, sys));
           }}
         />
         <span className="u">{unitOf(t, def)}</span>
       </label>
-      <button type="button" className="stp" aria-label={t.card.plus(fmtKg(step))} onClick={() => bump(1)}>
+      <button type="button" className="stp" aria-label={t.card.plus(fmtWeight(step, sys), t.fmt.weightUnit)} onClick={() => bump(1)}>
         <Icon name="plus" />
       </button>
     </div>
@@ -192,7 +196,7 @@ function ProgressLine({
       <div className="flag" aria-live="polite">
         <span className={up ? 'up' : 'down'}>
           <Icon name="up" />
-          {up ? t.card.weightUp : t.card.weightDown} · {fmtKg(lastWeight)} → {fmtKg(current)}
+          {up ? t.card.weightUp : t.card.weightDown} · {t.fmt.weightNum(lastWeight)} → {t.fmt.weightNum(current)}
         </span>
       </div>
     );
@@ -203,7 +207,7 @@ function ProgressLine({
       body = (
         <button type="button" className="hint" onClick={() => onApply(suggestion.weight)}>
           <Icon name="goup" />
-          {t.card.goUp} → {fmtKg(suggestion.weight)}
+          {t.card.goUp} → {t.fmt.weightNum(suggestion.weight)}
           <span className="why">
             {suggestion.why === 'both' ? t.card.whyBoth : suggestion.why === 'light' ? t.card.whyLight : t.card.whyTopped}
           </span>
@@ -214,7 +218,7 @@ function ProgressLine({
       body = (
         <button type="button" className="hint" onClick={() => onApply(suggestion.weight)}>
           <Icon name="low" />
-          {t.card.dropTo} {fmtKg(suggestion.weight)}
+          {t.card.dropTo} {t.fmt.weightNum(suggestion.weight)}
           <span className="why">{t.card.fellShort}</span>
         </button>
       );
@@ -230,7 +234,7 @@ function ProgressLine({
         <span className="note">
           {usesWeight(def)
             ? def.initialWeight !== null
-              ? t.card.firstProgram(fmtKg(def.initialWeight))
+              ? t.card.firstProgram(t.fmt.weightNum(def.initialWeight))
               : t.card.firstFind
             : t.card.first}
         </span>
@@ -318,9 +322,10 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
   const [copied, setCopied] = useState(false);
   const lastTap = useRef(0);
   const t = useT();
+  const sys = useUnits((s) => s.sys);
   const suggestion = suggest(def, last, { deload });
   const n = setsFor(def, deload);
-  const weight = parseNumber(draft.weight);
+  const weight = parseWeightKg(draft.weight, sys);
   const weights = setWeights(def, weight, deload);
   const weightInvalid = draft.weight.trim() !== '' && weight === null;
   const scheme = schemeText(t, def, deload);
@@ -401,7 +406,7 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
         lastWeight={last?.weight ?? null}
         current={weight}
         deload={deload}
-        onApply={(w) => onChange({ weight: fmtKg(w) })}
+        onApply={(w) => onChange({ weight: fmtWeight(w, sys) })}
       />
 
       {def.scheme === 'rpt' ? (

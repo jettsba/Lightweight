@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { create } from 'zustand';
-import { fmtKg } from '../../shared/format';
 import type { Achievement } from '../../shared/types';
 import { type Dict, en } from '../i18n/en';
 import { ru } from '../i18n/ru';
 import { ApiError } from './api';
+import { fmtLength, fmtWeight, type UnitSystem, useUnits } from './units';
 
 export type Lang = 'en' | 'ru';
-export const LANGS: { code: Lang; name: string }[] = [
-  { code: 'en', name: 'English' },
-  { code: 'ru', name: 'Русский' },
+export const LANGS: { code: Lang; name: string; short: string }[] = [
+  { code: 'en', name: 'English', short: 'EN' },
+  { code: 'ru', name: 'Русский', short: 'RU' },
 ];
 
 const KEY = 'lw.lang';
@@ -40,14 +40,21 @@ export const useLang = create<{ lang: Lang; setLang: (lang: Lang) => void }>((se
 }));
 document.documentElement.lang = useLang.getState().lang;
 
-/** Dates and loads in the words of one language. Numbers keep the dot either way: they are
- *  typed with it, and "77.5" reads the same in both. */
-function formatters(d: Dict) {
+/** Dates in the words of one language, weights and lengths in the numbers and words of one unit
+ *  system. Weights arrive and leave in kilograms, lengths in centimetres; the unit layer is the
+ *  only thing that converts. The decimal dot is kept either way: it is typed with it, and "77.5"
+ *  reads the same in both languages. */
+function formatters(d: Dict, sys: UnitSystem) {
   const date = (iso: string) => {
     const x = new Date(iso);
     return `${d.days[x.getDay()]} ${x.getDate()} ${d.months[x.getMonth()]}`;
   };
-  const loadUnit = (load: string) => (load === 'per_side' ? d.unit.perSide : d.unit.kg);
+  const imperial = sys === 'imperial';
+  const weightUnit = imperial ? d.unit.lb : d.unit.kg;
+  const lengthUnit = imperial ? d.unit.in : d.unit.cm;
+  const perSide = imperial ? d.unit.perSideLb : d.unit.perSide;
+  const loadUnit = (load: string) => (load === 'per_side' ? perSide : weightUnit);
+  const w = (kg: number) => fmtWeight(kg, sys);
   return {
     /** "Tue 29 Sep" · "Вт 29 сен" */
     date,
@@ -62,24 +69,31 @@ function formatters(d: Dict) {
       return `${x.getDate()} ${d.months[x.getMonth()]} ${x.getFullYear()}`;
     },
     weekday: (iso: string) => d.days[new Date(iso).getDay()] ?? '',
+    /** The bare unit word for the current system: kg/lb, cm/in. */
+    weightUnit,
+    lengthUnit,
+    /** A stored weight (kg) or length (cm) as the display number, no unit word. */
+    weightNum: w,
+    lengthNum: (cm: number) => fmtLength(cm, sys),
     loadUnit,
-    /** "77.5 kg", "20 kg / side", "+10 kg", "BW" */
-    load: (load: string, w: number) => {
-      if (load === 'added') return w === 0 ? d.unit.bodyweight : `+${fmtKg(w)} ${d.unit.kg}`;
-      return `${fmtKg(w)} ${loadUnit(load)}`;
+    /** "77.5 kg", "20 kg / side", "+10 kg", "BW" — converted to the current system. */
+    load: (load: string, kg: number) => {
+      if (load === 'added') return kg === 0 ? d.unit.bodyweight : `+${w(kg)} ${weightUnit}`;
+      return `${w(kg)} ${loadUnit(load)}`;
     },
-    /** "75 → 77.5 kg", "+10 → +15 kg" */
+    /** "75 → 77.5 kg", "+10 → +15 kg" — converted to the current system. */
     loadChange: (load: string, from: number, to: number) => {
-      if (load === 'added') return `+${fmtKg(from)} → +${fmtKg(to)} ${d.unit.kg}`;
-      return `${fmtKg(from)} → ${fmtKg(to)} ${loadUnit(load)}`;
+      if (load === 'added') return `+${w(from)} → +${w(to)} ${weightUnit}`;
+      return `${w(from)} → ${w(to)} ${loadUnit(load)}`;
     },
   };
 }
 
 export type T = Dict & { lang: Lang; fmt: ReturnType<typeof formatters> };
-const BUILT: Record<Lang, T> = {
-  en: { ...en, lang: 'en', fmt: formatters(en) },
-  ru: { ...ru, lang: 'ru', fmt: formatters(ru) },
+/** Language × unit system: four small objects, built once, swapped by the two device settings. */
+const BUILT: Record<Lang, Record<UnitSystem, T>> = {
+  en: { metric: { ...en, lang: 'en', fmt: formatters(en, 'metric') }, imperial: { ...en, lang: 'en', fmt: formatters(en, 'imperial') } },
+  ru: { metric: { ...ru, lang: 'ru', fmt: formatters(ru, 'metric') }, imperial: { ...ru, lang: 'ru', fmt: formatters(ru, 'imperial') } },
 };
 
 /** One random draw per visit to a screen. It is a position, not a line: re-renders keep it, a
@@ -94,14 +108,15 @@ export function drawFrom<V>(list: readonly V[], draw: number): V {
   return list[Math.floor(draw * list.length)]!;
 }
 
-/** The current language's strings and formatters; the component re-renders when it changes. */
+/** The current language and unit system's strings and formatters; the component re-renders when
+ *  either device setting changes. */
 export function useT(): T {
-  return BUILT[useLang((s) => s.lang)];
+  return BUILT[useLang((s) => s.lang)][useUnits((s) => s.sys)];
 }
 
 /** The same, outside a component: validation messages and toasts made in event handlers. */
 export function tNow(): T {
-  return BUILT[useLang.getState().lang];
+  return BUILT[useLang.getState().lang][useUnits.getState().sys];
 }
 
 /** What to tell the person about a failed request. In English the server's own sentence is

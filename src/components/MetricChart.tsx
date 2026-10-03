@@ -1,4 +1,3 @@
-import { fmtKg } from '../../shared/format';
 import { useT } from '../lib/i18n';
 
 export interface Point {
@@ -9,12 +8,12 @@ export interface Point {
 
 /** A plain SVG line for body numbers. Deliberately not recharts: this ships on the screens
  *  the gym opens, and the chart library stays behind the logs page. */
-export function MetricChart({ points, unit, height = 150 }: { points: Point[]; unit: string; height?: number }) {
+export function MetricChart({ points, unit, fmt, height = 150 }: { points: Point[]; unit: string; fmt: (n: number) => string; height?: number }) {
   const t = useT();
   if (points.length < 2) {
     return (
       <div className="chart-empty" style={{ minHeight: height }}>
-        <p>{points.length === 1 ? t.body.oneReading(`${fmtKg(points[0]!.value)} ${unit}`) : t.body.noReadings}</p>
+        <p>{points.length === 1 ? t.body.oneReading(`${fmt(points[0]!.value)} ${unit}`) : t.body.noReadings}</p>
       </div>
     );
   }
@@ -41,7 +40,7 @@ export function MetricChart({ points, unit, height = 150 }: { points: Point[]; u
   const lastVal = points[points.length - 1]!;
 
   return (
-    <svg className="mchart" viewBox={`0 0 ${W} ${H}`} style={{ height }} role="img" aria-label={t.body.chartAria(points.length, fmtKg(lo), fmtKg(hi), unit)}>
+    <svg className="mchart" viewBox={`0 0 ${W} ${H}`} style={{ height }} role="img" aria-label={t.body.chartAria(points.length, fmt(lo), fmt(hi), unit)}>
       <line className="grid" x1="0" y1={py(hi)} x2={W - padR} y2={py(hi)} />
       <line className="grid" x1="0" y1={py(lo)} x2={W - padR} y2={py(lo)} />
       <path className="fill" d={area} />
@@ -51,10 +50,10 @@ export function MetricChart({ points, unit, height = 150 }: { points: Point[]; u
       ))}
       <circle className="dot last" cx={px(Date.parse(lastVal.at))} cy={py(lastVal.value)} r="3.6" />
       <text className="ax" x={W - padR + 6} y={py(hi) + 4}>
-        {fmtKg(hi)}
+        {fmt(hi)}
       </text>
       <text className="ax" x={W - padR + 6} y={py(lo) + 4}>
-        {fmtKg(lo)}
+        {fmt(lo)}
       </text>
       <text className="ax" x="0" y={H - 2}>
         {t.fmt.shortDate(points[0]!.at)}

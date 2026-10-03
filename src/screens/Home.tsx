@@ -67,27 +67,22 @@ export function Home() {
 
   const until = daysUntilStart(plan.startDate, today);
   const titleOf = (code: string) => plan.days.find((d) => d.code === code)?.title ?? '';
+  // One line: what the last session was, as "Day A · Back + hinge". Before the first workout
+  // it says when the program starts, or that nothing is logged yet.
   const upnext = active ? (
     <p className="upnext">
       {t.home.inProgress(active.dayCode, new Date(active.startedAt).toTimeString().slice(0, 5))}
     </p>
   ) : (
-    // Two lines, one fact each: what is next, and what the last one was.
     <div className="upnext">
       <p>
-        <span>{t.home.upNext}</span> {suggested} — {titleOf(suggested)}
+        <span>{t.home.lastLogged}</span>{' '}
+        {boot.lastDone
+          ? t.home.dayLine(boot.lastDone.dayCode, titleOf(boot.lastDone.dayCode))
+          : until > 0
+            ? t.fmt.date(`${plan.startDate}T12:00:00`)
+            : t.home.nothingYet}
       </p>
-      {boot.lastDone ? (
-        <p>
-          <span>{t.home.lastLogged}</span> {boot.lastDone.dayCode} — {titleOf(boot.lastDone.dayCode)}{' '}
-          <em>[{t.fmt.weekday(boot.lastDone.finishedAt)}]</em>
-        </p>
-      ) : (
-        <p>
-          <span>{until > 0 ? t.home.starts : t.home.lastLogged}</span>{' '}
-          {until > 0 ? t.fmt.date(`${plan.startDate}T12:00:00`) : t.home.nothingYet}
-        </p>
-      )}
     </div>
   );
 

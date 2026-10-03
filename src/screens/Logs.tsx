@@ -6,12 +6,13 @@ import { topWeight } from '../../shared/achievements';
 import { fmtClock, fmtKg } from '../../shared/format';
 import { e1rm } from '../../shared/progression';
 import { workoutVolume } from '../../shared/stats';
-import type { ExerciseDef, History, HistoryWorkout } from '../../shared/types';
+import type { ExerciseDef, History, HistoryWorkout, SetEntry } from '../../shared/types';
 import { Header } from '../components/Header';
 import { Icon } from '../components/Icon';
 import { Tabs } from '../components/Tabs';
 import { api } from '../lib/api';
 import { errText, type T, useT } from '../lib/i18n';
+import { kgToLb, useUnits } from '../lib/units';
 import { Link } from '../lib/router';
 
 const AXIS = { fill: '#aaa294', fontSize: 12, fontFamily: 'Tektur Variable, sans-serif', letterSpacing: '0.05em' };
@@ -57,17 +58,27 @@ function download(name: string, type: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** What a set produced: reps for most lifts, metres for a loaded carry, one day seconds for a
+ *  hold. One column instead of a reps column and a distance column, so the export already has the
+ *  shape the plan editor is heading towards. Weights stay in kilograms — a data export is
+ *  canonical, not what the screen happens to show. */
+function setResult(s: SetEntry): string {
+  if (s.reps !== null) return String(s.reps);
+  if (s.distance !== null) return String(s.distance);
+  return '';
+}
+
 function toCsv(h: History): string {
   const defs = new Map(h.exercises.map((e) => [e.id, e]));
-  const rows = [['date', 'day', 'week', 'exercise', 'set', 'weight_kg', 'load', 'reps', 'distance_m', 'feeling', 'drop_weight', 'drop_reps']];
+  const rows = [['date', 'day', 'week', 'exercise', 'set', 'weight_kg', 'load', 'result', 'feeling', 'drop_weight', 'drop_reps']];
   for (const w of [...h.workouts].reverse()) {
     for (const l of w.logs) {
       const def = defs.get(l.exerciseId);
       for (const s of [...l.sets].sort((a, b) => a.idx - b.idx)) {
         rows.push([
           (w.finishedAt ?? w.startedAt).slice(0, 10), w.dayCode, String(w.week), def?.nameEn ?? l.exerciseId, String(s.idx + 1),
-          s.weight === null ? '' : String(s.weight), def?.load ?? '', s.reps === null ? '' : String(s.reps),
-          s.distance === null ? '' : String(s.distance), l.feeling ?? '', s.idx === 0 && l.dropWeight !== null ? String(l.dropWeight) : '',
+          s.weight === null ? '' : String(s.weight), def?.load ?? '', setResult(s),
+          l.feeling ?? '', s.idx === 0 && l.dropWeight !== null ? String(l.dropWeight) : '',
           s.idx === 0 && l.dropReps !== null ? String(l.dropReps) : '',
         ]);
       }
@@ -76,14 +87,30 @@ function toCsv(h: History): string {
   return rows.map((r) => r.map((c) => (/[",\n]/.test(c) ? `"${c.replaceAll('"', '""')}"` : c)).join(',')).join('\n');
 }
 
-function Tip({ active, payload, label, unit }: { active?: boolean; payload?: { name: string; value: number }[]; label?: string; unit: string }) {
+/** The JSON export, with each set folded to one `result` and the separate distance dropped — the
+ *  same move as the CSV. The live history keeps its reps/distance shape; only the download is
+ *  reshaped. */
+function toJsonExport(h: History) {
+  return {
+    ...h,
+    workouts: h.workouts.map((w) => ({
+      ...w,
+      logs: w.logs.map((l) => ({
+        ...l,
+        sets: l.sets.map((s) => ({ idx: s.idx, weight: s.weight, result: s.reps ?? s.distance })),
+      })),
+    })),
+  };
+}
+
+function Tip({ active, payload, label, unit, fmt }: { active?: boolean; payload?: { name: string; value: number }[]; label?: string; unit: string; fmt: (n: number) => string }) {
   if (!active || !payload?.length) return null;
   return (
     <div className="chart-tip">
       <span>{label}</span>
       {payload.map((p) => (
         <span key={p.name} style={{ display: 'block', marginTop: 4 }}>
-          {p.name} <b>{fmtKg(p.value)} {unit}</b>
+          {p.name} <b>{fmt(p.value)} {unit}</b>
         </span>
       ))}
     </div>
@@ -108,6 +135,10 @@ let cached: History | null = null;
 
 export function Logs() {
   const t = useT();
+  const sys = useUnits((s) => s.sys);
+  // Weights in the logs are stored in kg; charts, tables and tooltips show the active unit.
+  const toW = (kg: number) => (sys === 'imperial' ? kgToLb(kg) : kg);
+  const showW = (displayNum: number) => (sys === 'imperial' ? String(Math.round(displayNum * 10) / 10) : fmtKg(displayNum));
   const [h, setH] = useState<History | null>(cached);
   const [error, setError] = useState<string | null>(null);
   const [exId, setExId] = useState<string | null>(null);
@@ -156,18 +187,20 @@ export function Logs() {
         const top = topWeight(current, l);
         const first = [...l.sets].sort((a, b) => a.idx - b.idx)[0];
         if (top === null || !first?.reps) return [];
-        return [{ iso: w.finishedAt ?? w.startedAt, top, e1rm: e1rm(top, first.reps) }];
+        const conv = sys === 'imperial' ? kgToLb : (x: number) => x;
+        return [{ iso: w.finishedAt ?? w.startedAt, top: conv(top), e1rm: conv(e1rm(top, first.reps)) }];
       });
     const labels = axisLabels(t, rows.map((r) => r.iso));
     return rows.map((r, i) => ({ ...r, date: labels[i]! }));
-  }, [h, current, t]);
+  }, [h, current, t, sys]);
 
   const volumes = useMemo(() => {
     if (!h) return [];
-    const rows = [...h.workouts].reverse().map((w) => ({ iso: w.finishedAt ?? w.startedAt, day: w.dayCode, volume: workoutVolume(h, w, defs) }));
+    const conv = sys === 'imperial' ? kgToLb : (x: number) => x;
+    const rows = [...h.workouts].reverse().map((w) => ({ iso: w.finishedAt ?? w.startedAt, day: w.dayCode, volume: conv(workoutVolume(h, w, defs)) }));
     const labels = axisLabels(t, rows.map((r) => r.iso));
     return rows.map((r, i) => ({ ...r, date: labels[i]! }));
-  }, [h, defs, t]);
+  }, [h, defs, t, sys]);
 
   if (error) {
     return (
@@ -183,7 +216,8 @@ export function Logs() {
     );
   }
 
-  const unit = current?.load === 'per_side' ? t.unit.perSide : current?.load === 'added' ? t.unit.added : t.unit.kg;
+  const unit =
+    current?.load === 'per_side' ? t.fmt.loadUnit('per_side') : current?.load === 'added' ? (sys === 'imperial' ? t.unit.addedLb : t.unit.added) : t.fmt.weightUnit;
 
   return (
     <>
@@ -200,7 +234,7 @@ export function Logs() {
               type="button"
               className="btn-line"
               disabled={!h?.workouts.length}
-              onClick={() => h && download('lightweight-log.json', 'application/json', JSON.stringify(h, null, 2))}
+              onClick={() => h && download('lightweight-log.json', 'application/json', JSON.stringify(toJsonExport(h), null, 2))}
             >
               <Icon name="download" /> JSON
             </button>
@@ -236,7 +270,7 @@ export function Logs() {
                 </div>
                 {series.length < 2 ? (
                   <p className="muted">
-                    {t.logs.twoSessions} {series.length === 1 ? t.logs.firstOne(`${fmtKg(series[0]!.top)} ${unit}`) : ''}
+                    {t.logs.twoSessions} {series.length === 1 ? t.logs.firstOne(`${showW(series[0]!.top)} ${unit}`) : ''}
                   </p>
                 ) : (
                   <>
@@ -253,7 +287,7 @@ export function Logs() {
                             {...niceScale(series.flatMap((p) => [p.top, p.e1rm]))}
                             allowDecimals={false}
                           />
-                          <Tooltip content={<Tip unit={unit} />} cursor={{ stroke: MUTED, strokeWidth: 1 }} />
+                          <Tooltip content={<Tip unit={unit} fmt={showW} />} cursor={{ stroke: MUTED, strokeWidth: 1 }} />
                           <Line
                             type="linear" dataKey="e1rm" name={t.logs.e1rm} stroke={MUTED} strokeWidth={2} strokeDasharray="5 5" dot={false}
                             activeDot={{ r: 4, fill: MUTED, stroke: '#0b0a09', strokeWidth: 2 }} isAnimationActive={false}
@@ -263,7 +297,7 @@ export function Logs() {
                             type="linear" dataKey="top" name={t.logs.topSet} stroke={RED} strokeWidth={2}
                             dot={{ r: 4, fill: RED, stroke: '#0b0a09', strokeWidth: 2 }}
                             activeDot={{ r: 6, fill: RED, stroke: '#0b0a09', strokeWidth: 2 }} isAnimationActive={false}
-                            label={endLabel(series.length, fmtKg(series[series.length - 1]!.top), '#e9e1cd', 13, 900)}
+                            label={endLabel(series.length, showW(series[series.length - 1]!.top), '#e9e1cd', 13, 900)}
                           />
                         </LineChart>
                       </ResponsiveContainer>
@@ -301,7 +335,7 @@ export function Logs() {
                                 {t.logs.tipDay(String((payload[0].payload as { date: string }).date), String((payload[0].payload as { day: string }).day))}
                               </span>
                               <b>
-                                {fmtKg(Number(payload[0].value))} {t.unit.kg}
+                                {showW(Number(payload[0].value))} {t.fmt.weightUnit}
                               </b>
                             </div>
                           ) : null
@@ -348,7 +382,7 @@ export function Logs() {
                             <td className="num">{w.week}</td>
                             <td className="num">{w.finishedAt ? fmtClock((Date.parse(w.finishedAt) - Date.parse(w.startedAt)) / 1000) : '—'}</td>
                             <td className="num">{w.logs.length}</td>
-                            <td className="num">{fmtKg(workoutVolume(h, w, defs))}</td>
+                            <td className="num">{showW(toW(workoutVolume(h, w, defs)))}</td>
                           </tr>
                           {isOpen && (
                             <tr>
@@ -364,11 +398,11 @@ export function Logs() {
                                             {def?.slot} {def?.nameEn ?? l.exerciseId}
                                             {l.feeling !== 'normal' && <span className={l.feeling === 'heavy' ? 'red' : ''}> · {l.feeling === 'heavy' ? t.card.heavy : t.card.light}</span>}
                                             {l.prevWeight !== null && l.weight !== null && l.weight !== l.prevWeight && (
-                                              <span className={l.weight > l.prevWeight ? '' : 'red'}> · {fmtKg(l.prevWeight)} → {fmtKg(l.weight)}</span>
+                                              <span className={l.weight > l.prevWeight ? '' : 'red'}> · {t.fmt.weightNum(l.prevWeight)} → {t.fmt.weightNum(l.weight)}</span>
                                             )}
                                           </span>
                                           <span className="num">
-                                            {l.weight !== null ? `${fmtKg(l.weight)} ${t.unit.kg} · ` : ''}
+                                            {l.weight !== null ? `${t.fmt.weightNum(l.weight)} ${t.fmt.weightUnit} · ` : ''}
                                             {setsText(t, def, l)}
                                           </span>
                                         </li>
