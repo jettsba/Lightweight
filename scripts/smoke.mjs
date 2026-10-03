@@ -4,10 +4,13 @@
 //   node scripts/smoke.mjs [base-url] [dev-code]
 //
 // Signing in needs the server to be running with AUTH_DEV_CODE set — `npm run dev` does that
-// for you. It creates two workouts and leaves them in the log, so point it at a local server
+// for you, and claims the Batumi owner account as OWNER_EMAIL (owner@example.com) for the smoke
+// run to train on. It creates two workouts and leaves them in the log, so point it at a local server
 // rather than the one holding real training data.
 const BASE = (process.argv[2] ?? 'http://localhost:5173').replace(/\/$/, '');
 const DEV_CODE = process.argv[3] ?? process.env.AUTH_DEV_CODE ?? '000000';
+// The account that owns Batumi; `npm run dev` claims it under this address.
+const OWNER = process.env.OWNER_EMAIL ?? 'owner@example.com';
 
 let cookie = '';
 const headers = () => ({ 'content-type': 'application/json', ...(cookie ? { cookie } : {}) });
@@ -44,24 +47,38 @@ ok(locked.status === 401, `bootstrap is locked when signed out (got ${locked.sta
 const openHealth = await fetch(`${BASE}/api/health`);
 ok(openHealth.ok, 'health answers without a session');
 
-await signIn('smoke@example.com');
+// ---- a new account has no plan: a welcome screen, not an error, and nothing to start
+await signIn('fresh@example.com');
+const fresh = await call('GET', '/bootstrap');
+ok(fresh.plan === null, `a new account has no plan (got ${fresh.plan?.name})`);
+ok(Array.isArray(fresh.plans) && fresh.plans.length === 0, 'and no plans listed');
+const noPlan = await fetch(`${BASE}/api/workouts`, { method: 'POST', headers: headers(), body: JSON.stringify({ dayCode: 'A', week: 1 }) });
+ok(noPlan.status === 409, `starting without a plan is refused (got ${noPlan.status})`);
+
+// ---- the owner trains Batumi, split into two static plans
+await signIn(OWNER);
 const after = await fetch(`${BASE}/api/bootstrap`, { headers: headers() });
 ok(after.ok, `bootstrap opens once signed in (got ${after.status})`);
 
 const boot = await call('GET', '/bootstrap');
-ok(boot.plan.exercises.length === 43, `plan carries 43 exercises (got ${boot.plan.exercises.length})`);
+ok(boot.plan?.name === 'Batumi · Block 1', `the active plan is Block 1 (got ${boot.plan?.name})`);
+ok(boot.plan.exercises.length === 28, `Block 1 carries 28 exercises (got ${boot.plan.exercises.length})`);
 ok(boot.plan.days.length === 3, `plan has 3 days (got ${boot.plan.days.length})`);
+ok(boot.plans.map((p) => p.name).join(' | ') === 'Batumi · Block 1 | Batumi · Block 2', `both blocks are listed (got ${boot.plans.map((p) => p.name).join(' | ')})`);
 if (boot.active) await call('DELETE', `/workouts/${boot.active.id}`);
 
 // ---- a full day A, everything at the top of its range
-const d1 = await call('POST', '/workouts', { dayCode: 'A', week: 1 });
+const d1 = await call('POST', '/workouts', { dayCode: 'A', week: 1, date: '2026-10-05' });
 const id1 = d1.workout.id;
-ok(d1.exercises.length === 9, `day A week 1 has 9 exercises (got ${d1.exercises.length})`);
-ok(!d1.deload, 'week 1 is not a deload');
+ok(d1.exercises.length === 9, `day A has 9 exercises (got ${d1.exercises.length})`);
+ok(d1.workout.planName === 'Batumi · Block 1' && d1.workout.dayTitle === 'Press + quads', 'the workout keeps the plan and day names');
+const walk = d1.exercises.find((e) => e.measure === 'm');
+ok(walk && walk.ranges[0][1] === 40, 'the farmer\'s walk counts metres against 40');
 
 const expectedSets = d1.exercises.reduce((n, e) => n + e.sets, 0);
 for (const e of d1.exercises) {
   const w = e.initialWeight;
+  const top = (i) => (e.ranges[i] ?? e.ranges[0])[1];
   await call('PUT', `/workouts/${id1}/exercises/${e.id}`, {
     weight: w,
     feeling: null,
@@ -70,8 +87,9 @@ for (const e of d1.exercises) {
     sets: Array.from({ length: e.sets }, (_, i) => ({
       idx: i,
       weight: e.scheme === 'rpt' && w !== null ? Math.round(w * (1 - 0.1 * i) * 4) / 4 : w,
-      reps: e.scheme === 'distance' ? null : (e.ranges[i] ?? e.ranges[0])[1],
-      distance: e.scheme === 'distance' ? e.targetDistance : null,
+      reps: e.measure === 'reps' ? top(i) : null,
+      distance: e.measure === 'm' ? top(i) : null,
+      seconds: e.measure === 's' ? top(i) : null,
     })),
   });
 }
@@ -79,6 +97,7 @@ const saved = await call('GET', `/workouts/${id1}`);
 ok(Object.keys(saved.logs).length === 9, `all 9 exercises stored (got ${Object.keys(saved.logs).length})`);
 // Sent with no mark (null, as cached app versions do): stored as 'normal', never left empty.
 ok(Object.values(saved.logs).every((l) => l.feeling === 'normal'), 'no feeling marked is logged as normal');
+ok(Object.values(saved.logs).every((l) => l.snap && l.snap.name && l.snap.nameKey), 'every log carries a snapshot of the exercise');
 
 const sum1 = await call('POST', `/workouts/${id1}/finish`);
 ok(sum1.workout.status === 'done', 'workout finishes');
@@ -113,24 +132,12 @@ ok(
   'the weight change is in the log',
 );
 
-// ---- deload weeks thin the session out
-const d3 = await call('POST', '/workouts', { dayCode: 'A', week: 6 });
-ok(d3.deload, 'week 6 is a deload');
-await call('DELETE', `/workouts/${d3.workout.id}`);
-
-// ---- block 2 swaps the secondary lifts and keeps the anchors
-const d4 = await call('POST', '/workouts', { dayCode: 'A', week: 8 });
-const ids = d4.exercises.map((e) => e.id);
-ok(ids.includes('batumi.a1'), 'block 2 keeps the bench anchor');
-ok(ids.includes('batumi.a3b') && !ids.includes('batumi.a3'), 'block 2 swaps the chest-supported row');
-ok(d4.exercises.length === 9, `block 2 still has 9 exercises (got ${d4.exercises.length})`);
-await call('DELETE', `/workouts/${d4.workout.id}`);
-
 // ---- history and the shapes the logs screen reads
 const hist = await call('GET', '/history');
 ok(hist.workouts.length >= 2, `history lists ${hist.workouts.length} finished workouts`);
 ok(hist.workouts.every((w) => w.finishedAt), 'every listed workout is finished');
-ok(hist.exercises.length === 43, `history carries the whole program (got ${hist.exercises.length})`);
+const loggedIds = new Set(hist.workouts.flatMap((w) => w.logs.map((l) => l.exerciseId)));
+ok([...loggedIds].every((id) => hist.exercises.some((e) => e.id === id)), 'history carries every exercise its logs point at');
 
 // ---- the refusals the app depends on
 const finished = await fetch(`${BASE}/api/workouts/${id1}/exercises/batumi.a1`, {

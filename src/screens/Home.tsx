@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { fmtClock } from '../../shared/format';
-import { daysUntilStart, isDeload, nextDay, programWeek, weekOf } from '../../shared/program';
+import { localDate, nextDay, weekOf } from '../../shared/program';
+import type { Plan } from '../../shared/types';
 import { Header } from '../components/Header';
 import { api, ApiError } from '../lib/api';
 import { drawFrom, errText, useDraw, useT } from '../lib/i18n';
@@ -26,16 +27,65 @@ function useNow(ms: number) {
   return now;
 }
 
+function Hero() {
+  const m = { ['--m' as string]: `url(${lever})` };
+  return (
+    <div className="hero" aria-hidden="true">
+      <div className="frame main">
+        <div className="mask" style={m} />
+        <div className="speck tile" style={{ ['--m' as string]: `url(${speck})` }} />
+      </div>
+      <div className="frame crop c1">
+        <div className="mask" style={m} />
+      </div>
+      <div className="frame crop c2">
+        <div className="mask" style={m} />
+      </div>
+      <span className="reg r1">{REG}</span>
+      <span className="reg r2">{REG}</span>
+    </div>
+  );
+}
+
+/** No plan yet: where a new account lands, instead of an error. */
+function Welcome() {
+  const t = useT();
+  return (
+    <>
+      <Header />
+      <main className="screen">
+        <div className="home">
+          <Hero />
+          <h1 className="greet disp">{t.home.welcome}</h1>
+          <p className="sub">{t.home.welcomeText}</p>
+          <div className="spacer" />
+          <div className="home-actions">
+            <button type="button" className="btn-go disp" onClick={() => navigate('/plans')}>
+              {t.home.createPlan}
+            </button>
+            <button type="button" className="link" onClick={() => navigate('/plans')}>
+              {t.home.enterCode}
+            </button>
+          </div>
+        </div>
+      </main>
+    </>
+  );
+}
+
 export function Home() {
+  const plan = useApp((s) => s.boot!.plan);
+  return plan ? <PlanHome plan={plan} /> : <Welcome />;
+}
+
+function PlanHome({ plan }: { plan: Plan }) {
   const boot = useApp((s) => s.boot)!;
   const load = useApp((s) => s.load);
-  const plan = boot.plan;
   const today = new Date();
-  // The week counts up from the first session and never stops; the plan itself rotates.
-  const week = weekOf(plan.startDate, today);
-  const planWeek = programWeek(week, plan.weeks);
-  const deload = isDeload(plan, planWeek);
-  const suggested = nextDay(plan.days, boot.lastDone?.dayCode ?? null, today);
+  // Weeks count from the plan's first workout; until it happens this is week 1. A statistic only.
+  const week = boot.lastDone || boot.active ? weekOf(plan.startDate, today) : 1;
+  const complete = plan.weeks > 0 && week > plan.weeks;
+  const suggested = nextDay(plan.days, boot.lastDone?.dayCode ?? null);
   const [day, setDay] = useState(suggested);
   const [busy, setBusy] = useState(false);
   const now = useNow(1000);
@@ -52,7 +102,7 @@ export function Home() {
     }
     setBusy(true);
     try {
-      const d = await api.startWorkout(day, planWeek);
+      const d = await api.startWorkout(day, week, localDate(new Date()));
       await load();
       navigate(`/workout/${d.workout.id}`);
     } catch (e) {
@@ -65,10 +115,9 @@ export function Home() {
     }
   }
 
-  const until = daysUntilStart(plan.startDate, today);
   const titleOf = (code: string) => plan.days.find((d) => d.code === code)?.title ?? '';
-  // One line: what the last session was, as "Day A · Back + hinge". Before the first workout
-  // it says when the program starts, or that nothing is logged yet.
+  // One line: what the last session was, as "Day A · Back + hinge" — the day as it was called
+  // then, since a plan can change — or that nothing is logged yet.
   const upnext = active ? (
     <p className="upnext">
       {t.home.inProgress(active.dayCode, new Date(active.startedAt).toTimeString().slice(0, 5))}
@@ -78,42 +127,27 @@ export function Home() {
       <p>
         <span>{t.home.lastLogged}</span>{' '}
         {boot.lastDone
-          ? t.home.dayLine(boot.lastDone.dayCode, titleOf(boot.lastDone.dayCode))
-          : until > 0
-            ? t.fmt.date(`${plan.startDate}T12:00:00`)
-            : t.home.nothingYet}
+          ? t.home.dayLine(boot.lastDone.dayCode, boot.lastDone.dayTitle ?? titleOf(boot.lastDone.dayCode))
+          : t.home.nothingYet}
       </p>
     </div>
   );
 
   const name = boot.profile.name;
-  const m = { ['--m' as string]: `url(${lever})` };
+  const weekText = plan.weeks > 0 && !complete ? t.home.weekOf(week, plan.weeks) : t.home.week(week);
 
   return (
     <>
       <Header
         center={
-          <span className="hd-state disp" aria-label={t.home.week(week)}>
-            {t.home.week(week)}
+          <span className="hd-state disp" aria-label={weekText}>
+            {weekText}
           </span>
         }
       />
       <main className="screen">
         <div className="home">
-          <div className="hero" aria-hidden="true">
-            <div className="frame main">
-              <div className="mask" style={m} />
-              <div className="speck tile" style={{ ['--m' as string]: `url(${speck})` }} />
-            </div>
-            <div className="frame crop c1">
-              <div className="mask" style={m} />
-            </div>
-            <div className="frame crop c2">
-              <div className="mask" style={m} />
-            </div>
-            <span className="reg r1">{REG}</span>
-            <span className="reg r2">{REG}</span>
-          </div>
+          <Hero />
 
           {/* "Yeah buddy!" is Ronnie Coleman's: a quote, so it is never translated. */}
           <h1 className={name ? 'greet disp' : 'greet disp no-name'}>
@@ -121,7 +155,7 @@ export function Home() {
           </h1>
           <p className="sub">
             {plan.name}
-            {deload ? t.home.deloadWeek : ''}
+            {complete ? t.home.planComplete : ''}
           </p>
 
           <div className="days" role="radiogroup" aria-label={t.home.dayGroup}>

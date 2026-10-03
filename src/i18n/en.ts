@@ -90,10 +90,11 @@ export const en = {
 
   home: {
     week: (n: number) => `Week ${n}`,
+    weekOf: (n: number, of: number) => `Week ${n} of ${of}`,
+    planComplete: ' · plan complete',
     /** The greeting once a name is set, one drawn at random per visit; `{name}` is replaced.
      *  Without a name it is Coleman's "Yeah buddy!", which is a quote and never translated. */
     greetings: ['Let’s work, {name}.', 'Time to grow, {name}.', 'It’s time, {name}.'],
-    deloadWeek: ' · deload week',
     dayGroup: 'Workout day',
     inProgress: (day: string, time: string) => `In progress: day ${day} · started ${time}`,
     lastLogged: 'Last logged:',
@@ -103,6 +104,10 @@ export const en = {
     starting: 'Starting…',
     updateBody: 'Update body data',
     couldNotStart: 'Could not start the workout',
+    welcome: 'Welcome!',
+    welcomeText: 'Make your first training plan to get started — or add one someone shared with you.',
+    createPlan: 'Create a plan',
+    enterCode: 'Enter a code',
   },
 
   plans: {
@@ -118,7 +123,6 @@ export const en = {
     couldNotLoad: 'Could not load the workout',
     srTitle: (day: string, week: number) => `Day ${day}, week ${week}`,
     workout: 'Workout',
-    deloadWeek: 'Deload week',
     screenOf: (i: number, n: number) => `Screen ${i} of ${n}`,
     superset: 'Superset',
     fixField: 'Fix the marked field to save',
@@ -159,12 +163,10 @@ export const en = {
       isolation: 'Isolation',
       finisher: 'Finisher',
     },
-    deload: 'Deload',
     bodyweight: 'Bodyweight',
     minus: (step: string, unit: string) => `Minus ${step} ${unit}`,
     plus: (step: string, unit: string) => `Plus ${step} ${unit}`,
     weightAria: (name: string, unit: string) => `${name} weight, ${unit}`,
-    deloadNote: (hasDrop: boolean) => `Deload · 2 sets · about −10%${hasDrop ? ' · no drop set' : ''}`,
     weightUp: 'Weight up',
     weightDown: 'Weight down',
     goUp: 'Go up',
@@ -184,6 +186,8 @@ export const en = {
     setAria: (name: string, i: number, lo: number, hi: number, status: string) =>
       `${name} set ${i} reps, target ${lo} to ${hi}${status}`,
     walkAria: (name: string, i: number, hi: number, status: string) => `${name} walk ${i}, metres, target ${hi}${status}`,
+    timeAria: (name: string, i: number, lo: string, hi: string, status: string) =>
+      `${name} set ${i}, time, target ${lo} to ${hi}${status}`,
     light: 'Light',
     heavy: 'Heavy',
     feeling: 'Feeling',
@@ -194,6 +198,7 @@ export const en = {
     toFailure: ['reps to', 'failure'],
     dropAria: (name: string) => `${name} drop set, reps to failure`,
     errDistance: 'Distance must be a number of metres',
+    errTime: 'Time is seconds or minutes:seconds, like 90 or 1:30',
     errReps: 'Reps must be whole numbers',
     errDrop: 'Drop set reps must be a whole number',
     errNoWeight: 'Enter the weight you used',
@@ -252,7 +257,7 @@ export const en = {
     topSet: 'Top set',
     legendTop: (unit: string) => `Top set, ${unit}`,
     legendE1rm: 'Estimated 1RM (Epley)',
-    volumeTitle: 'Volume per workout, kg',
+    volumeTitle: (unit: string) => `Volume per workout, ${unit}`,
     volume: 'Volume',
     tipDay: (date: string, day: string) => `${date} · day ${day}`,
     volumeNote: 'Sets × reps × load. Lever machines count both sides; added-weight lifts include body weight when it is logged.',

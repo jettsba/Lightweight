@@ -1,13 +1,12 @@
 // Progression rules taken from the Batumi program itself (rules tab), plus the
 // author's feeling marks: Light (old 🟢) pushes the weight up, Heavy (old 🔴) holds it.
-import { rangeFor, setsFor } from './program.ts';
+import { rangeFor } from './program.ts';
 import type { ExerciseDef, ExerciseLog, SetEntry } from './types.ts';
 
 export type SetStatus = 'top' | 'in' | 'low';
 
 export type Suggestion =
   | { kind: 'first'; weight: number | null }
-  | { kind: 'deload'; weight: number | null }
   | { kind: 'go_up'; weight: number; from: number; why: 'all_top' | 'light' | 'both' }
   | { kind: 'too_heavy'; weight: number; from: number }
   | { kind: 'hold'; weight: number | null; why: 'heavy' | 'chase' }
@@ -23,22 +22,23 @@ export function usesWeight(def: ExerciseDef): boolean {
   return def.load !== 'bodyweight';
 }
 
-/** Per-set working weights. RPT back-offs come from the top set; every other scheme repeats one weight. */
-export function setWeights(def: ExerciseDef, weight: number | null, deload: boolean): (number | null)[] {
-  const n = setsFor(def, deload);
-  if (!usesWeight(def)) return Array.from({ length: n }, () => null);
-  if (weight === null) return Array.from({ length: n }, () => null);
-  if (def.scheme !== 'rpt') return Array.from({ length: n }, () => weight);
+/** Per-set working weights. RPT backs off from the top set by its rule; every other scheme repeats one weight. */
+export function setWeights(def: ExerciseDef, weight: number | null): (number | null)[] {
+  const n = def.sets;
+  if (!usesWeight(def) || weight === null) return Array.from({ length: n }, () => null);
+  if (def.scheme !== 'rpt' || !def.rpt) return Array.from({ length: n }, () => weight);
+  const { mode, value } = def.rpt;
   return Array.from({ length: n }, (_, i) => {
     if (i === 0) return weight;
-    if (def.rptRule === 'minus5') return Math.max(0, roundTo(weight - 5 * i, 0.5));
-    return Math.max(0, roundTo(weight * (1 - 0.1 * i), def.step));
+    if (mode === 'kg') return Math.max(0, roundTo(weight - value * i, 0.5));
+    return Math.max(0, roundTo(weight * (1 - (value / 100) * i), def.step));
   });
 }
 
-export function setValue(def: ExerciseDef, s: SetEntry | undefined): number | null {
+/** What the set counter holds for this exercise: reps, metres or seconds. */
+export function setValue(def: Pick<ExerciseDef, 'measure'>, s: SetEntry | undefined): number | null {
   if (!s) return null;
-  return def.scheme === 'distance' ? s.distance : s.reps;
+  return def.measure === 'm' ? s.distance : def.measure === 's' ? s.seconds : s.reps;
 }
 
 export function evaluateSet(def: ExerciseDef, idx: number, value: number | null): SetStatus | null {
@@ -75,12 +75,8 @@ export function dropWeight(def: ExerciseDef, weight: number | null): number | nu
  * `go_up` / `too_heavy`, where the default stays at the old weight and the
  * suggestion is offered as a one-tap change.
  */
-export function suggest(def: ExerciseDef, last: ExerciseLog | null, opts: { deload: boolean }): Suggestion {
+export function suggest(def: ExerciseDef, last: ExerciseLog | null): Suggestion {
   const lastWeight = last?.weight ?? null;
-  if (opts.deload) {
-    const base = lastWeight ?? def.initialWeight;
-    return { kind: 'deload', weight: base === null || !usesWeight(def) ? null : roundTo(base * 0.9, def.step || 0.5) };
-  }
   if (!last || last.sets.length === 0) return { kind: 'first', weight: usesWeight(def) ? (lastWeight ?? def.initialWeight) : null };
 
   const st = statuses(def, last);
@@ -101,7 +97,7 @@ export function suggest(def: ExerciseDef, last: ExerciseLog | null, opts: { delo
   }
   if (heavy) return { kind: 'hold', weight: lastWeight, why: 'heavy' };
 
-  // RPT reads the top set only; double progression and distance read every set.
+  // RPT reads the top set only; double progression reads every set, whatever it counts.
   const reached = def.scheme === 'rpt' ? st[0] === 'top' : top;
   if (reached || light) {
     // Always one step. Topping the range and feeling light is a stronger reason to go up,
@@ -144,8 +140,8 @@ export function effectiveLoad(def: ExerciseDef, weight: number | null, bodyWeigh
 }
 
 export function volumeOf(def: ExerciseDef, log: Pick<ExerciseLog, 'sets' | 'weight' | 'dropWeight' | 'dropReps'>, bodyWeight: number | null): number {
-  if (def.scheme === 'distance') return 0;
-  const weights = setWeights(def, log.weight, false);
+  if (def.measure !== 'reps') return 0;
+  const weights = setWeights(def, log.weight);
   let v = 0;
   for (const s of log.sets) v += (s.reps ?? 0) * effectiveLoad(def, s.weight ?? weights[s.idx] ?? log.weight, bodyWeight);
   if (log.dropReps && log.dropWeight !== null) v += log.dropReps * effectiveLoad(def, log.dropWeight, bodyWeight);

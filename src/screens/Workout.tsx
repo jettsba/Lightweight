@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { pagesOf, setsFor } from '../../shared/program';
+import { pagesOf } from '../../shared/program';
 import type { WorkoutDetail } from '../../shared/types';
 import { Clock, useElapsed } from '../components/Clock';
 import { ConfirmDialog } from '../components/Dialogs';
@@ -49,7 +49,7 @@ export function WorkoutScreen({ id }: { id: string }) {
         for (const def of d.exercises) {
           const l = local[def.id];
           const log = d.logs[def.id];
-          next[def.id] = l?.dirty ? l : log ? draftFromLog(def, log, d.deload, sys) : freshDraft(def, d.last[def.id] ?? null, d.deload, sys);
+          next[def.id] = l?.dirty ? l : log ? draftFromLog(def, log, sys) : freshDraft(def, d.last[def.id] ?? null, sys);
         }
         setDrafts(next);
         setDetail(d);
@@ -103,7 +103,7 @@ export function WorkoutScreen({ id }: { id: string }) {
             const d = drafts[def.id];
             if (!d) return [];
             if (!d.savedAt || d.dirty) return [{ def, page: p, empty: 0 }];
-            const empty = d.sets.slice(0, setsFor(def, detail.deload)).filter((v) => v.trim() === '').length;
+            const empty = d.sets.slice(0, def.sets).filter((v) => v.trim() === '').length;
             return empty > 0 ? [{ def, page: p, empty }] : [];
           }),
     );
@@ -140,7 +140,7 @@ export function WorkoutScreen({ id }: { id: string }) {
     for (const def of defs) {
       const d = drafts[def.id];
       if (!d) continue;
-      const r = buildBody(def, d, detail.deload, sys);
+      const r = buildBody(def, d, sys);
       if (r.empty) continue;
       if (r.error !== null) {
         errs[def.id] = r.error;
@@ -199,7 +199,7 @@ export function WorkoutScreen({ id }: { id: string }) {
     for (let i = 0; i < pages.length; i++) {
       const pending = (pages[i] ?? []).some((def) => {
         const d = drafts[def.id];
-        return d?.dirty && !buildBody(def, d, detail.deload, sys).empty;
+        return d?.dirty && !buildBody(def, d, sys).empty;
       });
       if (pending && !(await savePage(i))) {
         setPage(i);
@@ -272,7 +272,7 @@ export function WorkoutScreen({ id }: { id: string }) {
                 }}
               >
                 <span>
-                  {g.def.slot} {g.def.nameEn}
+                  {g.def.slot} {g.def.name}
                 </span>
                 <em>{g.empty ? t.workout.gapEmpty(g.empty) : t.workout.gapUnsaved}</em>
               </button>
@@ -312,7 +312,6 @@ export function WorkoutScreen({ id }: { id: string }) {
           </h1>
           <div className="wk-bar">
             <Clock seconds={elapsed} className="clock disp" />
-            {detail?.deload && <span className="tag">{t.workout.deloadWeek}</span>}
             <span className="num">
               {pages.length ? `${Math.min(page + 1, pages.length)} / ${pages.length}` : ''}
             </span>
@@ -349,7 +348,6 @@ export function WorkoutScreen({ id }: { id: string }) {
                       def={def}
                       draft={drafts[def.id]!}
                       last={detail.last[def.id] ?? null}
-                      deload={detail.deload}
                       variant={compact ? 'compact' : 'full'}
                       error={errors[def.id] ?? null}
                       onChange={(p) => patch(def.id, p)}

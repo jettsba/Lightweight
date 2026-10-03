@@ -158,10 +158,12 @@ function ProfileTab() {
           numeric
           onSave={(text) => save({ height: text === '' ? null : parseLengthCm(text, sys) })}
         />
-        <div className="erow static">
-          <span className="erow-l">{t.profile.started}</span>
-          <span className="erow-v disp">{t.fmt.fullDate(`${boot.plan.startDate}T12:00:00`)}</span>
-        </div>
+        {boot.plan && (
+          <div className="erow static">
+            <span className="erow-l">{t.profile.started}</span>
+            <span className="erow-v disp">{t.fmt.fullDate(`${boot.plan.startDate}T12:00:00`)}</span>
+          </div>
+        )}
       </div>
 
       <div className="kpis">

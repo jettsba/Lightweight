@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fmtClock } from '../shared/format';
+import { fmtClock, fmtDuration, parseDuration } from '../shared/format';
 
 describe('fmtClock', () => {
   it('counts minutes and seconds', () => {
@@ -20,5 +20,20 @@ describe('fmtClock', () => {
 
   it('never shows a negative clock', () => {
     expect(fmtClock(-30)).toBe('00:00');
+  });
+});
+
+describe('timed sets', () => {
+  it('reads seconds or minutes:seconds, with any separator the keypad has', () => {
+    expect(parseDuration('90')).toBe(90);
+    expect(parseDuration('1:30')).toBe(90);
+    expect(parseDuration('1.30')).toBe(90);
+    expect(parseDuration('1,05')).toBe(65);
+    expect(parseDuration('1:75')).toBeNull();
+    expect(parseDuration('')).toBeNull();
+  });
+  it('shows minutes and seconds', () => {
+    expect(fmtDuration(90)).toBe('1:30');
+    expect(fmtDuration(45)).toBe('0:45');
   });
 });

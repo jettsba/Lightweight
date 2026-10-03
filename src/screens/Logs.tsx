@@ -3,9 +3,9 @@ import {
   Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import { topWeight } from '../../shared/achievements';
-import { fmtClock, fmtKg } from '../../shared/format';
-import { e1rm } from '../../shared/progression';
-import { workoutVolume } from '../../shared/stats';
+import { fmtClock, fmtDuration, fmtKg } from '../../shared/format';
+import { e1rm, setValue } from '../../shared/progression';
+import { logDef, workoutVolume } from '../../shared/stats';
 import type { ExerciseDef, History, HistoryWorkout, SetEntry } from '../../shared/types';
 import { Header } from '../components/Header';
 import { Icon } from '../components/Icon';
@@ -20,10 +20,15 @@ const GRID = 'rgba(233,225,205,0.12)';
 const RED = '#ef4a3c';
 const MUTED = '#aaa294';
 
-function setsText(t: T, def: ExerciseDef | undefined, l: HistoryWorkout['logs'][number]): string {
+function setsText(t: T, def: ExerciseDef | null, l: HistoryWorkout['logs'][number]): string {
+  const measure = def?.measure ?? 'reps';
   const parts = [...l.sets]
     .sort((a, b) => a.idx - b.idx)
-    .map((s) => (def?.scheme === 'distance' ? `${s.distance ?? '—'} ${t.unit.m}` : String(s.reps ?? '—')));
+    .map((s) => {
+      const v = setValue({ measure }, s);
+      if (v === null) return '—';
+      return measure === 'm' ? `${v} ${t.unit.m}` : measure === 's' ? fmtDuration(v) : String(v);
+    });
   return parts.join(' · ') + (l.dropReps !== null ? t.logs.drop(l.dropReps) : '');
 }
 
@@ -49,6 +54,9 @@ function niceScale(values: number[]): { domain: [number, number]; ticks: number[
   return { domain: [from, to], ticks };
 }
 
+/** Charts follow an exercise by name and by how it is loaded — 20 kg a side is not 20 kg. */
+const keyOf = (d: Pick<ExerciseDef, 'nameKey' | 'load'>) => `${d.nameKey}|${d.load}`;
+
 function download(name: string, type: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement('a');
@@ -58,26 +66,24 @@ function download(name: string, type: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** What a set produced: reps for most lifts, metres for a loaded carry, one day seconds for a
- *  hold. One column instead of a reps column and a distance column, so the export already has the
- *  shape the plan editor is heading towards. Weights stay in kilograms — a data export is
+/** What a set produced: reps for most lifts, metres for a loaded carry, seconds for a hold —
+ *  one column, with the `measure` column saying which. Weights stay in kilograms: a data export is
  *  canonical, not what the screen happens to show. */
-function setResult(s: SetEntry): string {
-  if (s.reps !== null) return String(s.reps);
-  if (s.distance !== null) return String(s.distance);
-  return '';
+function setResult(s: SetEntry): number | null {
+  return s.reps ?? s.distance ?? s.seconds ?? null;
 }
 
 function toCsv(h: History): string {
   const defs = new Map(h.exercises.map((e) => [e.id, e]));
-  const rows = [['date', 'day', 'week', 'exercise', 'set', 'weight_kg', 'load', 'result', 'feeling', 'drop_weight', 'drop_reps']];
+  const rows = [['date', 'plan', 'day', 'week', 'exercise', 'set', 'weight_kg', 'load', 'result', 'measure', 'feeling', 'drop_weight', 'drop_reps']];
   for (const w of [...h.workouts].reverse()) {
     for (const l of w.logs) {
-      const def = defs.get(l.exerciseId);
+      const def = logDef(l, defs);
       for (const s of [...l.sets].sort((a, b) => a.idx - b.idx)) {
+        const result = setResult(s);
         rows.push([
-          (w.finishedAt ?? w.startedAt).slice(0, 10), w.dayCode, String(w.week), def?.nameEn ?? l.exerciseId, String(s.idx + 1),
-          s.weight === null ? '' : String(s.weight), def?.load ?? '', setResult(s),
+          (w.finishedAt ?? w.startedAt).slice(0, 10), w.planName ?? '', w.dayCode, String(w.week), def?.name ?? l.exerciseId, String(s.idx + 1),
+          s.weight === null ? '' : String(s.weight), def?.load ?? '', result === null ? '' : String(result), def?.measure ?? '',
           l.feeling ?? '', s.idx === 0 && l.dropWeight !== null ? String(l.dropWeight) : '',
           s.idx === 0 && l.dropReps !== null ? String(l.dropReps) : '',
         ]);
@@ -97,7 +103,7 @@ function toJsonExport(h: History) {
       ...w,
       logs: w.logs.map((l) => ({
         ...l,
-        sets: l.sets.map((s) => ({ idx: s.idx, weight: s.weight, result: s.reps ?? s.distance })),
+        sets: l.sets.map((s) => ({ idx: s.idx, weight: s.weight, result: setResult(s) })),
       })),
     })),
   };
@@ -141,7 +147,7 @@ export function Logs() {
   const showW = (displayNum: number) => (sys === 'imperial' ? String(Math.round(displayNum * 10) / 10) : fmtKg(displayNum));
   const [h, setH] = useState<History | null>(cached);
   const [error, setError] = useState<string | null>(null);
-  const [exId, setExId] = useState<string | null>(null);
+  const [exKey, setExKey] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   // Only content that arrived while the page waited develops in; a cached page is just there.
   const [develop] = useState(cached === null);
@@ -164,25 +170,36 @@ export function Logs() {
 
   const defs = useMemo(() => new Map((h?.exercises ?? []).map((e) => [e.id, e])), [h]);
 
-  // Exercises that have at least one weighted log, most-logged first; anchors lead on ties.
+  // One chart per exercise as named and loaded, across every plan it was trained in: weighted rep
+  // work only, most-logged first, anchors leading on ties. The newest log names it.
   const logged = useMemo(() => {
     if (!h) return [];
-    const count = new Map<string, number>();
-    for (const w of h.workouts) for (const l of w.logs) if (l.weight !== null) count.set(l.exerciseId, (count.get(l.exerciseId) ?? 0) + 1);
-    return [...count.entries()]
-      .map(([id, n]) => ({ def: defs.get(id), n }))
-      .filter((x): x is { def: ExerciseDef; n: number } => !!x.def && x.def.load !== 'bodyweight' && x.def.scheme !== 'distance')
-      .sort((a, b) => Number(b.def.role === 'anchor') - Number(a.def.role === 'anchor') || b.n - a.n);
+    const by = new Map<string, { def: ExerciseDef; n: number }>();
+    for (const w of h.workouts) {
+      for (const l of w.logs) {
+        const def = logDef(l, defs);
+        if (!def || l.weight === null || def.load === 'bodyweight' || def.measure !== 'reps') continue;
+        const k = keyOf(def);
+        const got = by.get(k);
+        if (got) got.n++;
+        else by.set(k, { def, n: 1 });
+      }
+    }
+    return [...by.values()].sort((a, b) => Number(b.def.role === 'anchor') - Number(a.def.role === 'anchor') || b.n - a.n);
   }, [h, defs]);
 
-  const current = exId ? defs.get(exId) : logged[0]?.def;
+  const current = (exKey ? logged.find((x) => keyOf(x.def) === exKey) : logged[0])?.def;
 
   const series = useMemo(() => {
     if (!h || !current) return [];
+    const k = keyOf(current);
     const rows = [...h.workouts]
       .reverse()
       .flatMap((w) => {
-        const l = w.logs.find((x) => x.exerciseId === current.id);
+        const l = w.logs.find((x) => {
+          const d = logDef(x, defs);
+          return d !== null && keyOf(d) === k;
+        });
         if (!l) return [];
         const top = topWeight(current, l);
         const first = [...l.sets].sort((a, b) => a.idx - b.idx)[0];
@@ -192,7 +209,7 @@ export function Logs() {
       });
     const labels = axisLabels(t, rows.map((r) => r.iso));
     return rows.map((r, i) => ({ ...r, date: labels[i]! }));
-  }, [h, current, t, sys]);
+  }, [h, current, defs, t, sys]);
 
   const volumes = useMemo(() => {
     if (!h) return [];
@@ -259,12 +276,12 @@ export function Logs() {
             <div className="logs-grid">
               <section className="panel" aria-labelledby="prog-h">
                 <h2 id="prog-h" className="disp">
-                  {t.logs.progress(current?.nameEn ?? '—')}
+                  {t.logs.progress(current?.name ?? '—')}
                 </h2>
                 <div className="ex-select" role="group" aria-label={t.logs.exercise}>
                   {logged.map(({ def }) => (
-                    <button key={def.id} type="button" aria-pressed={def.id === current?.id} onClick={() => setExId(def.id)}>
-                      {def.nameEn}
+                    <button key={keyOf(def)} type="button" aria-pressed={current !== undefined && keyOf(def) === keyOf(current)} onClick={() => setExKey(keyOf(def))}>
+                      {def.name}
                     </button>
                   ))}
                 </div>
@@ -318,7 +335,7 @@ export function Logs() {
 
               <section className="panel" aria-labelledby="vol-h">
                 <h2 id="vol-h" className="disp">
-                  {t.logs.volumeTitle}
+                  {t.logs.volumeTitle(t.fmt.weightUnit)}
                 </h2>
                 <div className="chart-box">
                   <ResponsiveContainer width="100%" height="100%">
@@ -389,13 +406,13 @@ export function Logs() {
                               <td colSpan={6} className="detail">
                                 <ul>
                                   {[...w.logs]
-                                    .sort((a, b) => (defs.get(a.exerciseId)?.position ?? 0) - (defs.get(b.exerciseId)?.position ?? 0))
+                                    .sort((a, b) => (logDef(a, defs)?.position ?? 0) - (logDef(b, defs)?.position ?? 0))
                                     .map((l) => {
-                                      const def = defs.get(l.exerciseId);
+                                      const def = logDef(l, defs);
                                       return (
                                         <li key={l.exerciseId}>
                                           <span>
-                                            {def?.slot} {def?.nameEn ?? l.exerciseId}
+                                            {def?.slot} {def?.name ?? l.exerciseId}
                                             {l.feeling !== 'normal' && <span className={l.feeling === 'heavy' ? 'red' : ''}> · {l.feeling === 'heavy' ? t.card.heavy : t.card.light}</span>}
                                             {l.prevWeight !== null && l.weight !== null && l.weight !== l.prevWeight && (
                                               <span className={l.weight > l.prevWeight ? '' : 'red'}> · {t.fmt.weightNum(l.prevWeight)} → {t.fmt.weightNum(l.weight)}</span>

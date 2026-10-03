@@ -1,4 +1,4 @@
-import type { ExerciseDef, Plan, PlanDay, Range } from './types.ts';
+import type { ExerciseDef, PlanDay, Range } from './types.ts';
 
 const DAY_MS = 86_400_000;
 
@@ -6,9 +6,8 @@ function utcDay(y: number, m: number, d: number): number {
   return Date.UTC(y, m - 1, d);
 }
 
-/** Calendar week of the plan for a local date. Before the start date it is week 1. */
-/** Weeks since the first day, counting up for as long as you keep training. There is no
- *  end date: a plan is a rotation, not a countdown. */
+/** Weeks since the plan's first day, counting up for as long as you keep training. A plan is
+ *  static: the number is a statistic, nothing in the program depends on it. */
 export function weekOf(startDate: string, today: Date): number {
   const [y, m, d] = startDate.split('-').map(Number) as [number, number, number];
   const days = Math.floor((utcDay(today.getFullYear(), today.getMonth() + 1, today.getDate()) - utcDay(y, m, d)) / DAY_MS);
@@ -16,26 +15,20 @@ export function weekOf(startDate: string, today: Date): number {
   return Math.floor(days / 7) + 1;
 }
 
-/** Which week of the plan that calendar week lands on. The plan starts over when it runs
- *  out, so week 13 of a twelve-week rotation is its week 1 again — deloads and block swaps
- *  keep working instead of leaving a day with no exercises. */
-export function programWeek(week: number, weeks: number): number {
-  return weeks > 0 ? ((week - 1) % weeks) + 1 : week;
+/** A local calendar day as YYYY-MM-DD. */
+export function localDate(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-export function daysUntilStart(startDate: string, today: Date): number {
-  const [y, m, d] = startDate.split('-').map(Number) as [number, number, number];
-  return Math.round((utcDay(y, m, d) - utcDay(today.getFullYear(), today.getMonth() + 1, today.getDate())) / DAY_MS);
+/** How an exercise name is matched across plans: case, spacing and ё/е do not make a new
+ *  exercise. Computed here, never in SQL — SQLite's lower() does not fold Cyrillic. */
+export function nameKey(name: string): string {
+  return name.normalize('NFKC').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
 }
 
-export function isDeload(plan: Pick<Plan, 'deloadWeeks'>, week: number): boolean {
-  return plan.deloadWeeks.includes(week);
-}
-
-export function exercisesFor(exercises: ExerciseDef[], dayCode: string, week: number): ExerciseDef[] {
-  return exercises
-    .filter((e) => e.dayCode === dayCode && e.weekFrom <= week && week <= e.weekTo)
-    .sort((a, b) => a.position - b.position);
+export function exercisesFor(exercises: ExerciseDef[], dayCode: string): ExerciseDef[] {
+  return exercises.filter((e) => e.dayCode === dayCode).sort((a, b) => a.position - b.position);
 }
 
 /** Supersets share a screen; everything else gets its own. Order follows the program. */
@@ -58,31 +51,16 @@ export function pagesOf(exercises: ExerciseDef[]): ExerciseDef[][] {
   return pages;
 }
 
-/** Next day in the A → B → C rotation; with no history, the program's weekday, else the first day. */
-export function nextDay(days: PlanDay[], lastDayCode: string | null, today: Date): string {
+/** The day after the last one logged, round the rotation; the first day when nothing is logged
+ *  on this plan yet. Home pre-selects it; the A/B/C picker is how you choose another. */
+export function nextDay(days: PlanDay[], lastDayCode: string | null): string {
   const ordered = [...days].sort((a, b) => a.position - b.position);
   const first = ordered[0]?.code ?? 'A';
-  if (lastDayCode) {
-    const i = ordered.findIndex((d) => d.code === lastDayCode);
-    if (i >= 0) return ordered[(i + 1) % ordered.length]?.code ?? first;
-  }
-  const byWeekday: Record<number, number> = { 2: 0, 4: 1, 6: 2 };
-  const idx = byWeekday[today.getDay()];
-  return idx !== undefined ? (ordered[idx]?.code ?? first) : first;
-}
-
-export function setsFor(def: ExerciseDef, deload: boolean): number {
-  return deload ? Math.min(2, def.sets) : def.sets;
+  if (!lastDayCode) return first;
+  const i = ordered.findIndex((d) => d.code === lastDayCode);
+  return i >= 0 ? (ordered[(i + 1) % ordered.length]?.code ?? first) : first;
 }
 
 export function rangeFor(def: ExerciseDef, idx: number): Range {
-  if (def.scheme === 'distance') {
-    const d = def.targetDistance ?? 0;
-    return [d, d];
-  }
   return def.ranges[idx] ?? def.ranges[def.ranges.length - 1] ?? [0, 0];
-}
-
-export function hasDropSet(def: ExerciseDef, deload: boolean): boolean {
-  return def.hasDrop && !deload;
 }

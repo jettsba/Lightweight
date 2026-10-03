@@ -1,7 +1,8 @@
 import { Dialog } from '@base-ui/react/dialog';
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
-import { fmtClock, fmtKg } from '../../shared/format';
+import { fmtClock, fmtDuration, fmtKg } from '../../shared/format';
+import { setValue } from '../../shared/progression';
 import type { AchievementKind, WorkoutDetail, WorkoutSummary } from '../../shared/types';
 import { QUOTES } from '../content/quotes';
 import { Header } from '../components/Header';
@@ -103,7 +104,7 @@ export function Done({ id }: { id: string }) {
             <ul className="changes" aria-label={t.done.changes}>
               {summary.changes.map((c) => (
                 <li key={c.exerciseId}>
-                  <span>{c.nameEn}</span>
+                  <span>{c.name}</span>
                   <span className={c.to > c.from ? 'num' : 'num red'}>{t.fmt.loadChange(c.load, c.from, c.to)}</span>
                 </li>
               ))}
@@ -115,19 +116,19 @@ export function Done({ id }: { id: string }) {
               {detail.exercises.flatMap((e) => {
                 const l = detail.logs[e.id];
                 if (!l) return [];
-                const done = [...l.sets].sort((a, b) => a.idx - b.idx).map((s) => (e.scheme === 'distance' ? s.distance : s.reps));
+                const done = [...l.sets].sort((a, b) => a.idx - b.idx).map((s) => setValue(e, s));
                 if (done.every((v) => v === null)) return [];
                 return [
                   <li key={e.id}>
                     <span className="n">{e.slot}</span>
                     <span>
-                      {e.nameEn}
+                      {e.name}
                       {l.feeling !== 'normal' && <span className={l.feeling === 'heavy' ? 'fl heavy' : 'fl'}> · {l.feeling === 'heavy' ? t.card.heavy : t.card.light}</span>}
                     </span>
                     <span className="v disp">
                       {l.weight !== null && `${t.fmt.load(e.load, l.weight)} · `}
-                      {done.map((v) => (v === null ? '—' : fmtKg(v))).join(' · ')}
-                      {e.scheme === 'distance' ? ` ${t.unit.m}` : ''}
+                      {done.map((v) => (v === null ? '—' : e.measure === 's' ? fmtDuration(v) : fmtKg(v))).join(' · ')}
+                      {e.measure === 'm' ? ` ${t.unit.m}` : ''}
                       {l.dropReps !== null && ` + ${l.dropReps}`}
                     </span>
                   </li>,
@@ -169,7 +170,7 @@ export function Done({ id }: { id: string }) {
                     </span>
                     <div>
                       <span className="kind">{t.done.kind[a.kind]}</span>
-                      <b className="disp">{a.nameEn}</b>
+                      <b className="disp">{a.name}</b>
                       <span className="det">{achievementText(t, a)}</span>
                     </div>
                   </li>

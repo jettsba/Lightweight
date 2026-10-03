@@ -31,6 +31,8 @@ run('api', process.execPath, ['server/main.ts'], {
   // Development only: any email signs in with this code, so `npm run smoke` works without a
   // mailbox. `server/main.ts` refuses to start with it set in production.
   AUTH_DEV_CODE: process.env.AUTH_DEV_CODE ?? '000000',
+  // The account that owns Batumi in a fresh database; `npm run smoke` trains on it.
+  OWNER_EMAIL: process.env.OWNER_EMAIL ?? 'owner@example.com',
 });
 run('vite', 'npx', ['vite', '--port', process.env.VITE_PORT ?? '5173', '--strictPort'], {
   API_ORIGIN: `http://127.0.0.1:${API_PORT}`,

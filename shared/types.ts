@@ -1,5 +1,13 @@
 export type Role = 'anchor' | 'base' | 'second' | 'isolation' | 'finisher';
-export type Scheme = 'rpt' | 'double' | 'distance';
+export type Scheme = 'rpt' | 'double';
+/** What the set counter counts: repetitions, metres (a loaded carry) or seconds (a hold). */
+export type Measure = 'reps' | 'm' | 's';
+export type Equipment = 'plates' | 'cable';
+/** RPT back-off from the top set: a percentage of it, or a fixed number of kilograms, per set. */
+export interface RptBackoff {
+  mode: 'pct' | 'kg';
+  value: number;
+}
 export type LoadMode = 'total' | 'per_side' | 'added' | 'bodyweight';
 /** How the exercise felt. 'normal' is what a log holds when neither Light nor Heavy was marked. */
 export type Feeling = 'light' | 'normal' | 'heavy';
@@ -14,21 +22,23 @@ export interface ExerciseDef {
   slot: string;
   group: string | null;
   role: Role;
-  nameEn: string;
-  nameRu: string;
+  name: string;
+  /** The second line under the name. */
+  subtitle: string;
+  /** `nameKey(name)`: how a log of this exercise is found from another plan. */
+  nameKey: string;
   scheme: Scheme;
+  measure: Measure;
   sets: number;
-  /** One range per set for RPT; a single range applies to every set otherwise. */
+  /** One range per set for RPT; a single range applies to every set otherwise. In the unit of `measure`. */
   ranges: Range[];
   load: LoadMode;
   step: number;
-  rptRule: 'pct' | 'minus5' | null;
+  rpt: RptBackoff | null;
   hasDrop: boolean;
   initialWeight: number | null;
-  targetDistance: number | null;
-  weekFrom: number;
-  weekTo: number;
-  replaces: string | null;
+  equipment: Equipment | null;
+  tips: string;
 }
 
 export interface PlanDay {
@@ -40,9 +50,11 @@ export interface PlanDay {
 export interface Plan {
   id: string;
   name: string;
+  description: string;
+  /** Week 1. Set when the plan is made and again when its first workout starts; nobody types it. */
   startDate: string;
+  /** Planned length in weeks, for display only; 0 = open-ended. */
   weeks: number;
-  deloadWeeks: number[];
   days: PlanDay[];
   exercises: ExerciseDef[];
 }
@@ -51,7 +63,21 @@ export interface SetEntry {
   idx: number;
   weight: number | null;
   reps: number | null;
+  /** Metres. */
   distance: number | null;
+  seconds: number | null;
+}
+
+/** What an exercise was when it was logged. A log keeps this, so renaming, changing or deleting
+ *  the plan never rewrites history. */
+export interface LogSnapshot {
+  name: string;
+  nameKey: string;
+  slot: string;
+  scheme: Scheme;
+  measure: Measure;
+  load: LoadMode;
+  ranges: Range[];
 }
 
 export interface ExerciseLog {
@@ -63,6 +89,8 @@ export interface ExerciseLog {
   dropReps: number | null;
   sets: SetEntry[];
   savedAt: string;
+  /** Null only for a log written by a server older than plan editing and never backfilled. */
+  snap: LogSnapshot | null;
 }
 
 /** A log from a finished workout, carried with the context progression needs. */
@@ -80,14 +108,17 @@ export interface Workout {
   startedAt: string;
   finishedAt: string | null;
   status: 'active' | 'done';
+  /** The plan's name and the day's title when the workout started. */
+  planName: string | null;
+  dayTitle: string | null;
 }
 
 export interface WorkoutDetail {
   workout: Workout;
-  deload: boolean;
   exercises: ExerciseDef[];
   logs: Record<string, ExerciseLog>;
-  /** The log the progression rules read: the latest finished one, skipping deload weeks when possible. */
+  /** The log the progression rules read (docs/EDITOR.md §3.2): this exercise's last one, else — when
+   *  the plan sets no start weight — the last one under the same name, load and measure. */
   last: Record<string, PastLog | null>;
 }
 
@@ -95,7 +126,7 @@ export type AchievementKind = 'pr' | 'new_weight' | 'rep_pr' | 'maxed';
 
 export interface Achievement {
   exerciseId: string;
-  nameEn: string;
+  name: string;
   kind: AchievementKind;
   /** The line under the badge, in English. Clients in other languages rebuild it from `data`. */
   detail: string;
@@ -104,7 +135,7 @@ export interface Achievement {
 
 export interface WeightChange {
   exerciseId: string;
-  nameEn: string;
+  name: string;
   load: LoadMode;
   from: number;
   to: number;
@@ -135,12 +166,23 @@ export interface BodyValue {
 
 export type BodySummary = Partial<Record<BodyField, BodyValue>>;
 
+export interface PlanSummary {
+  id: string;
+  name: string;
+  description: string;
+  days: number;
+  weeks: number;
+  active: boolean;
+}
+
 export interface Bootstrap {
   profile: Profile;
-  plans: { id: string; name: string; active: boolean }[];
-  plan: Plan;
+  plans: PlanSummary[];
+  /** Null until the person makes or adds a plan: Home shows the welcome screen. */
+  plan: Plan | null;
   active: Workout | null;
-  lastDone: { dayCode: string; finishedAt: string } | null;
+  /** The last finished workout on the active plan. */
+  lastDone: { dayCode: string; dayTitle: string | null; finishedAt: string } | null;
   doneCount: number;
   body: BodySummary;
 }
@@ -151,6 +193,7 @@ export interface HistoryWorkout extends Workout {
 
 export interface History {
   workouts: HistoryWorkout[];
+  /** Every plan exercise the logs point at, from any plan, archived ones included. */
   exercises: ExerciseDef[];
   bodyWeights: BodyValue[];
 }

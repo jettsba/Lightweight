@@ -1,25 +1,47 @@
 import clsx from 'clsx';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { parseInteger, parseNumber } from '../../shared/format';
-import { hasDropSet, rangeFor, setsFor } from '../../shared/program';
+import { fmtDuration, parseDuration, parseInteger, parseNumber } from '../../shared/format';
+import { rangeFor } from '../../shared/program';
 import {
-  defaultWeight, dropWeight, evaluateSet, roundTo, type SetStatus, setWeights, suggest, type Suggestion, usesWeight,
+  defaultWeight, dropWeight, evaluateSet, roundTo, type SetStatus, setValue, setWeights, suggest, type Suggestion, usesWeight,
 } from '../../shared/progression';
-import type { ExerciseDef, ExerciseLog, FeelingMark, SaveExerciseBody } from '../../shared/types';
+import type { ExerciseDef, ExerciseLog, FeelingMark, SaveExerciseBody, SetEntry } from '../../shared/types';
 import type { CardDraft } from '../lib/draft';
 import { fmtWeight, parseWeightKg, type UnitSystem, useUnits } from '../lib/units';
 import { type T, tNow, useT } from '../lib/i18n';
 import { Icon } from './Icon';
 
+// ---------------------------------------------------------------- what a set counts
+
+/** A typed set value: whole reps, metres, or time as seconds ("90") or minutes ("1:30"). */
+function parseSet(def: ExerciseDef, text: string): number | null {
+  if (def.measure === 's') return parseDuration(text);
+  return def.measure === 'm' ? parseNumber(text) : parseInteger(text);
+}
+
+/** A stored set value as the field shows it. */
+export function showSet(def: Pick<ExerciseDef, 'measure'>, v: number): string {
+  return def.measure === 's' ? fmtDuration(v) : String(v);
+}
+
+function entryOf(def: ExerciseDef, idx: number, weight: number | null, v: number | null): SetEntry {
+  return {
+    idx, weight,
+    reps: def.measure === 'reps' ? v : null,
+    distance: def.measure === 'm' ? v : null,
+    seconds: def.measure === 's' ? v : null,
+  };
+}
+
 // ---------------------------------------------------------------- draft <-> body
 
-export function freshDraft(def: ExerciseDef, last: ExerciseLog | null, deload: boolean, sys: UnitSystem): CardDraft {
-  const s = suggest(def, last, { deload });
+export function freshDraft(def: ExerciseDef, last: ExerciseLog | null, sys: UnitSystem): CardDraft {
+  const s = suggest(def, last);
   const w = defaultWeight(s, last);
   return {
     weight: w === null ? '' : fmtWeight(w, sys),
-    sets: Array.from({ length: setsFor(def, deload) }, () => ''),
+    sets: Array.from({ length: def.sets }, () => ''),
     feeling: null,
     dropReps: '',
     dirty: false,
@@ -27,15 +49,15 @@ export function freshDraft(def: ExerciseDef, last: ExerciseLog | null, deload: b
   };
 }
 
-export function draftFromLog(def: ExerciseDef, log: ExerciseLog, deload: boolean, sys: UnitSystem): CardDraft {
-  const n = setsFor(def, deload);
+export function draftFromLog(def: ExerciseDef, log: ExerciseLog, sys: UnitSystem): CardDraft {
+  const n = def.sets;
   const byIdx = new Map(log.sets.map((s) => [s.idx, s]));
   return {
     weight: log.weight === null ? '' : fmtWeight(log.weight, sys),
     sets: Array.from({ length: n }, (_, i) => {
       const s = byIdx.get(i);
-      const v = def.scheme === 'distance' ? s?.distance : s?.reps;
-      return v === null || v === undefined ? '' : String(v);
+      const v = setValue(def, s);
+      return v === null ? '' : showSet(def, v);
     }),
     feeling: log.feeling === 'normal' ? null : log.feeling,
     dropReps: log.dropReps === null ? '' : String(log.dropReps),
@@ -47,43 +69,38 @@ export function draftFromLog(def: ExerciseDef, log: ExerciseLog, deload: boolean
 export type BuildResult = { empty: true } | { empty: false; error: string } | { empty: false; error: null; body: SaveExerciseBody };
 
 /** Validates a card and turns it into the request body. Empty cards are skipped, not saved. */
-export function buildBody(def: ExerciseDef, d: CardDraft, deload: boolean, sys: UnitSystem): BuildResult {
-  const n = setsFor(def, deload);
-  const raw = d.sets.slice(0, n);
-  const values = raw.map((t) => (t.trim() === '' ? null : def.scheme === 'distance' ? parseNumber(t) : parseInteger(t)));
+export function buildBody(def: ExerciseDef, d: CardDraft, sys: UnitSystem): BuildResult {
+  const raw = d.sets.slice(0, def.sets);
+  const values = raw.map((t) => (t.trim() === '' ? null : parseSet(def, t)));
   const drop = d.dropReps.trim() === '' ? null : parseInteger(d.dropReps);
   // Built in a save handler, not a render: the language is read as it is right now.
   const t = tNow().card;
   if (!raw.some((t) => t.trim() !== '') && d.dropReps.trim() === '') return { empty: true };
   if (values.some((v, i) => v === null && (raw[i] ?? '').trim() !== '')) {
-    return { empty: false, error: def.scheme === 'distance' ? t.errDistance : t.errReps };
+    return { empty: false, error: def.measure === 'm' ? t.errDistance : def.measure === 's' ? t.errTime : t.errReps };
   }
   if (d.dropReps.trim() !== '' && drop === null) return { empty: false, error: t.errDrop };
 
   let weight: number | null = null;
   if (usesWeight(def)) {
     if (d.weight.trim() === '') {
-      if (def.scheme !== 'distance') return { empty: false, error: t.errNoWeight };
+      // A carry or a hold may be logged before the weight is: the distance or time is the point.
+      if (def.measure === 'reps') return { empty: false, error: t.errNoWeight };
     } else {
       weight = parseWeightKg(d.weight, sys);
       if (weight === null) return { empty: false, error: t.errWeight };
     }
   }
-  const weights = setWeights(def, weight, deload);
+  const weights = setWeights(def, weight);
   return {
     empty: false,
     error: null,
     body: {
       weight,
       feeling: d.feeling ?? 'normal',
-      dropReps: hasDropSet(def, deload) ? drop : null,
-      dropWeight: hasDropSet(def, deload) && drop !== null ? dropWeight(def, weight) : null,
-      sets: values.map((v, idx) => ({
-        idx,
-        weight: weights[idx] ?? null,
-        reps: def.scheme === 'distance' ? null : v,
-        distance: def.scheme === 'distance' ? v : null,
-      })),
+      dropReps: def.hasDrop ? drop : null,
+      dropWeight: def.hasDrop && drop !== null ? dropWeight(def, weight) : null,
+      sets: values.map((v, idx) => entryOf(def, idx, weights[idx] ?? null, v)),
     },
   };
 }
@@ -98,14 +115,15 @@ function unitOf(t: T, def: ExerciseDef): string {
 
 /** The prescription: how many sets of what. The sub-line names the kind of exercise —
  *  never the program's own arithmetic, which a sparse plan editor could not fill in. */
-function schemeText(t: T, def: ExerciseDef, deload: boolean): { main: string; sub: string } {
-  const n = setsFor(def, deload);
-  const sub = deload ? t.card.deload : t.card.role[def.role];
+function schemeText(t: T, def: ExerciseDef): { main: string; sub: string } {
+  const n = def.sets;
+  const sub = t.card.role[def.role];
   // The prescription itself is the program's, so "RPT" and the numbers stay as written.
   if (def.scheme === 'rpt') return { main: `${n} × RPT`, sub };
-  if (def.scheme === 'distance') return { main: `${n} × ${def.targetDistance ?? 40} ${t.unit.m}`, sub };
   const [lo, hi] = rangeFor(def, 0);
-  return { main: `${n} × ${lo}–${hi}`, sub };
+  if (def.measure === 's') return { main: lo === hi ? `${n} × ${fmtDuration(hi)}` : `${n} × ${fmtDuration(lo)}–${fmtDuration(hi)}`, sub };
+  const span = lo === hi ? `${hi}` : `${lo}–${hi}`;
+  return { main: def.measure === 'm' ? `${n} × ${span} ${t.unit.m}` : `${n} × ${span}`, sub };
 }
 
 /** A weight with the unit kept quiet, so the number reads at a glance. */
@@ -154,7 +172,7 @@ function WeightBox({
           // Only as wide as what is in it, so the number stays on the box's centre line.
           size={Math.max(2, value.length)}
           value={value}
-          aria-label={t.card.weightAria(def.nameEn, unitOf(t, def))}
+          aria-label={t.card.weightAria(def.name, unitOf(t, def))}
           aria-invalid={invalid || undefined}
           onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, '').slice(0, 6))}
           onBlur={() => {
@@ -173,23 +191,15 @@ function WeightBox({
 
 /** The progression line: what changed against last time, or what the program says to do next. */
 function ProgressLine({
-  def, suggestion, lastWeight, current, deload, onApply,
+  def, suggestion, lastWeight, current, onApply,
 }: {
   def: ExerciseDef;
   suggestion: Suggestion;
   lastWeight: number | null;
   current: number | null;
-  deload: boolean;
   onApply: (w: number) => void;
 }) {
   const t = useT();
-  if (deload) {
-    return (
-      <div className="flag">
-        <span className="note">{t.card.deloadNote(def.hasDrop)}</span>
-      </div>
-    );
-  }
   if (usesWeight(def) && lastWeight !== null && current !== null && current !== lastWeight) {
     const up = current > lastWeight;
     return (
@@ -263,23 +273,26 @@ function RepInput({
 }: { def: ExerciseDef; idx: number; value: string; onChange: (v: string) => void; className?: string }) {
   const t = useT();
   const [lo, hi] = rangeFor(def, idx);
-  const distance = def.scheme === 'distance';
-  const status = evaluateSet(def, idx, distance ? parseNumber(value) : parseInteger(value));
+  const status = evaluateSet(def, idx, parseSet(def, value));
+  const timed = def.measure === 's';
   return (
     <input
       className={clsx('rin', className)}
-      inputMode="numeric"
+      // A time needs a separator; the decimal pad has one, and "1.30" reads as 1:30.
+      inputMode={timed ? 'decimal' : 'numeric'}
       enterKeyHint="next"
       autoComplete="off"
-      maxLength={distance ? 4 : 3}
-      placeholder={String(hi)}
+      maxLength={timed ? 5 : def.measure === 'm' ? 4 : 3}
+      placeholder={showSet(def, hi)}
       value={value}
       aria-label={
-        distance
-          ? t.card.walkAria(def.nameEn, idx + 1, hi, statusText(t, status))
-          : t.card.setAria(def.nameEn, idx + 1, lo, hi, statusText(t, status))
+        def.measure === 'm'
+          ? t.card.walkAria(def.name, idx + 1, hi, statusText(t, status))
+          : timed
+            ? t.card.timeAria(def.name, idx + 1, fmtDuration(lo), fmtDuration(hi), statusText(t, status))
+            : t.card.setAria(def.name, idx + 1, lo, hi, statusText(t, status))
       }
-      onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
+      onChange={(e) => onChange(e.target.value.replace(timed ? /[^\d.,:]/g : /\D/g, ''))}
     />
   );
 }
@@ -312,27 +325,26 @@ export interface CardProps {
   def: ExerciseDef;
   draft: CardDraft;
   last: ExerciseLog | null;
-  deload: boolean;
   variant: 'full' | 'compact';
   error: string | null;
   onChange: (patch: Partial<CardDraft>) => void;
 }
 
-export function ExerciseCard({ def, draft, last, deload, variant, error, onChange }: CardProps) {
+export function ExerciseCard({ def, draft, last, variant, error, onChange }: CardProps) {
   const [copied, setCopied] = useState(false);
   const lastTap = useRef(0);
   const t = useT();
   const sys = useUnits((s) => s.sys);
-  const suggestion = suggest(def, last, { deload });
-  const n = setsFor(def, deload);
+  const suggestion = suggest(def, last);
+  const n = def.sets;
   const weight = parseWeightKg(draft.weight, sys);
-  const weights = setWeights(def, weight, deload);
+  const weights = setWeights(def, weight);
   const weightInvalid = draft.weight.trim() !== '' && weight === null;
-  const scheme = schemeText(t, def, deload);
-  const drop = hasDropSet(def, deload);
+  const scheme = schemeText(t, def);
+  const drop = def.hasDrop;
   const showWm = variant === 'full' && (def.role === 'anchor' || def.role === 'base');
 
-  const setValue = (i: number, v: string) => {
+  const setSet = (i: number, v: string) => {
     const sets = [...draft.sets];
     while (sets.length < n) sets.push('');
     sets[i] = v;
@@ -341,7 +353,7 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(def.nameEn);
+      await navigator.clipboard.writeText(def.name);
       setCopied(true);
       setTimeout(() => setCopied(false), 1200);
     } catch {
@@ -366,7 +378,7 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
   return (
     <article
       className={clsx('card', variant, `role-${def.role}`, showWm && 'has-wm', def.role === 'finisher' && 'finisher')}
-      aria-label={`${def.slot}. ${def.nameEn}`}
+      aria-label={`${def.slot}. ${def.name}`}
     >
       {showWm && (
         <span className="wm tile" aria-hidden="true">
@@ -377,13 +389,13 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
         <span className="c-no disp">{def.slot}</span>
         <div className="c-name" data-copied={copied || undefined} onPointerUp={tapName} title={t.card.tapToCopy}>
           <h2 className="c-en disp">
-            {def.nameEn}
+            {def.name}
             <i className="copied" aria-hidden="true">
               <Icon name="check" />
             </i>
           </h2>
-          <p className="c-ru" lang="ru">
-            {def.nameRu}
+          <p className="c-ru">
+            {def.subtitle}
           </p>
           <span className="sr-only" aria-live="polite">
             {copied ? t.card.copied : ''}
@@ -405,7 +417,6 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
         suggestion={suggestion}
         lastWeight={last?.weight ?? null}
         current={weight}
-        deload={deload}
         onApply={(w) => onChange({ weight: fmtWeight(w, sys) })}
       />
 
@@ -414,7 +425,7 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
           <ol className="sets">
             {Array.from({ length: n }, (_, i) => {
               const v = draft.sets[i] ?? '';
-              const status = evaluateSet(def, i, parseInteger(v));
+              const status = evaluateSet(def, i, parseSet(def, v));
               const [lo, hi] = rangeFor(def, i);
               const w = weights[i];
               return (
@@ -424,7 +435,7 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
                   <span className="sr num">
                     {lo}–{hi}
                   </span>
-                  <RepInput def={def} idx={i} value={v} onChange={(val) => setValue(i, val)} />
+                  <RepInput def={def} idx={i} value={v} onChange={(val) => setSet(i, val)} />
                   <Mark status={status} />
                 </li>
               );
@@ -438,10 +449,10 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
         <div className="cells" style={{ ['--n' as string]: n }}>
           {Array.from({ length: n }, (_, i) => {
             const v = draft.sets[i] ?? '';
-            const status = evaluateSet(def, i, def.scheme === 'distance' ? parseNumber(v) : parseInteger(v));
+            const status = evaluateSet(def, i, parseSet(def, v));
             return (
               <div key={i} className={clsx('cell', status)}>
-                <RepInput def={def} idx={i} value={v} onChange={(val) => setValue(i, val)} />
+                <RepInput def={def} idx={i} value={v} onChange={(val) => setSet(i, val)} />
                 <Mark status={status} />
               </div>
             );
@@ -456,12 +467,12 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
           <div className="cells no-feel" style={{ ['--n' as string]: n }}>
             {Array.from({ length: n }, (_, i) => {
               const v = draft.sets[i] ?? '';
-              const status = evaluateSet(def, i, def.scheme === 'distance' ? parseNumber(v) : parseInteger(v));
+              const status = evaluateSet(def, i, parseSet(def, v));
               return (
                 <div key={i} className={clsx('cell', status)}>
-                  <RepInput def={def} idx={i} value={v} onChange={(val) => setValue(i, val)} />
+                  <RepInput def={def} idx={i} value={v} onChange={(val) => setSet(i, val)} />
                   <Mark status={status} />
-                  {def.scheme === 'distance' && <span className="unit">{t.unit.m}</span>}
+                  {def.measure === 'm' && <span className="unit">{t.unit.m}</span>}
                 </div>
               );
             })}
@@ -493,7 +504,7 @@ export function ExerciseCard({ def, draft, last, deload, variant, error, onChang
             // What you managed last time, so the field says what it is asking for.
             placeholder={last?.dropReps === null || last?.dropReps === undefined ? '' : String(last.dropReps)}
             value={draft.dropReps}
-            aria-label={t.card.dropAria(def.nameEn)}
+            aria-label={t.card.dropAria(def.name)}
             onChange={(e) => onChange({ dropReps: e.target.value.replace(/\D/g, '') })}
           />
         </div>

@@ -6,7 +6,6 @@ import { useApp } from '../lib/store';
  *  profile icon, and the browser's back button does what you expect. */
 export function PlansScreen() {
   const boot = useApp((s) => s.boot)!;
-  const plan = boot.plan;
   const t = useT();
   return (
     <>
@@ -19,7 +18,7 @@ export function PlansScreen() {
               <button type="button" aria-current={p.active ? 'true' : undefined}>
                 <b className="disp">{p.name}</b>
                 <span>
-                  {p.active ? t.plans.active(plan.days.length, t.fmt.date(`${plan.startDate}T12:00:00`)) : t.plans.saved}
+                  {p.active && boot.plan ? t.plans.active(p.days, t.fmt.date(`${boot.plan.startDate}T12:00:00`)) : t.plans.saved}
                 </span>
               </button>
             </li>

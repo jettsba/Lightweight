@@ -1,4 +1,4 @@
-import type { Bootstrap, History, HistoryWorkout, Profile, SaveExerciseBody, SetEntry } from '../shared/types.ts';
+import type { Bootstrap, History, HistoryWorkout, PlanSummary, Profile, SaveExerciseBody, SetEntry } from '../shared/types.ts';
 import type { Db } from '../server/db.ts';
 import type { Mailer } from '../server/mail.ts';
 import {
@@ -6,7 +6,7 @@ import {
 } from './auth.ts';
 import { body, HttpError, json } from './http.ts';
 import {
-  activePlanId, BODY_FIELDS, bodySummary, getWorkout, historyOf, loadPlan, logsOfWorkout, nowIso, pickLast, summary, toWorkout, workoutDetail,
+  activePlanId, BODY_FIELDS, bodySummary, exercisesByIds, getWorkout, lastFor, loadPlan, logsOfWorkout, nowIso, summary, toWorkout, workoutDetail,
 } from './db.ts';
 
 export interface Env {
@@ -54,7 +54,10 @@ function parseSave(raw: unknown): SaveExerciseBody {
     const idx = optInt(o.idx, 9, 'set index');
     if (idx === null || seen.has(idx)) throw new HttpError(422, 'invalid', 'each set needs a unique index');
     seen.add(idx);
-    return { idx, weight: optNum(o.weight, 1000, 'set weight'), reps: optInt(o.reps, 200, 'reps'), distance: optNum(o.distance, 2000, 'distance') };
+    return {
+      idx, weight: optNum(o.weight, 1000, 'set weight'), reps: optInt(o.reps, 200, 'reps'), distance: optNum(o.distance, 2000, 'distance'),
+      seconds: optInt(o.seconds, 86_400, 'seconds'),
+    };
   });
   return {
     weight: optNum(b.weight, 1000, 'weight'),
@@ -77,25 +80,34 @@ route('DELETE', '/api/auth/account', async ({ req, env, userId }) => deleteAccou
 
 route('GET', '/api/bootstrap', async ({ env, userId }) => {
   const db = env.DB;
-  const planId = await activePlanId(db);
-  if (!planId) throw new HttpError(500, 'no_plan', 'No active plan in the database. Run the migrations.');
+  const planId = await activePlanId(db, userId);
   const [plan, profile, plans, active, lastDone, done, body] = await Promise.all([
-    loadPlan(db, planId),
+    planId ? loadPlan(db, planId) : null,
     db.prepare('SELECT name, age, height FROM users WHERE id = ?').bind(userId).first<{ name: string | null; age: number | null; height: number | null }>(),
-    db.prepare('SELECT id, name, is_active FROM plans ORDER BY created_at').all<{ id: string; name: string; is_active: number }>(),
+    db
+      .prepare(`SELECT p.id, p.name, p.description, p.weeks,
+                  (SELECT count(*) FROM plan_days d WHERE d.plan_id = p.id AND d.archived_at IS NULL) AS days
+                FROM plans p WHERE p.user_id = ? AND p.archived_at IS NULL ORDER BY p.created_at, p.id`)
+      .bind(userId)
+      .all<{ id: string; name: string; description: string; weeks: number; days: number }>(),
     db.prepare("SELECT * FROM workouts WHERE user_id = ? AND status = 'active' LIMIT 1").bind(userId).first<Record<string, unknown>>(),
-    db.prepare("SELECT day_code, finished_at FROM workouts WHERE user_id = ? AND status = 'done' AND plan_id = ? ORDER BY finished_at DESC LIMIT 1")
-      .bind(userId, planId).first<{ day_code: string; finished_at: string }>(),
+    planId
+      ? db
+          .prepare("SELECT day_code, day_title, finished_at FROM workouts WHERE user_id = ? AND status = 'done' AND plan_id = ? ORDER BY finished_at DESC LIMIT 1")
+          .bind(userId, planId)
+          .first<{ day_code: string; day_title: string | null; finished_at: string }>()
+      : null,
     db.prepare("SELECT count(*) AS n FROM workouts WHERE user_id = ? AND status = 'done'").bind(userId).first<{ n: number }>(),
     bodySummary(db, userId),
   ]);
-  if (!plan) throw new HttpError(500, 'no_plan');
   const out: Bootstrap = {
     profile: { name: profile?.name ?? null, age: profile?.age ?? null, height: profile?.height ?? null },
-    plans: plans.results.map((p) => ({ id: p.id, name: p.name, active: p.is_active === 1 })),
+    plans: plans.results.map(
+      (p): PlanSummary => ({ id: p.id, name: p.name, description: p.description, days: Number(p.days), weeks: Number(p.weeks), active: p.id === planId }),
+    ),
     plan,
     active: active ? toWorkout(active) : null,
-    lastDone: lastDone ? { dayCode: lastDone.day_code, finishedAt: lastDone.finished_at } : null,
+    lastDone: lastDone ? { dayCode: lastDone.day_code, dayTitle: lastDone.day_title, finishedAt: lastDone.finished_at } : null,
     doneCount: Number(done?.n ?? 0),
     body,
   };
@@ -104,20 +116,28 @@ route('GET', '/api/bootstrap', async ({ env, userId }) => {
 
 route('POST', '/api/workouts', async ({ req, env, userId }) => {
   const db = env.DB;
-  const b = await body<{ dayCode?: unknown; week?: unknown }>(req);
-  const planId = await activePlanId(db);
+  const b = await body<{ dayCode?: unknown; week?: unknown; date?: unknown }>(req);
+  const planId = await activePlanId(db, userId);
   const plan = planId ? await loadPlan(db, planId) : null;
-  if (!plan) throw new HttpError(500, 'no_plan');
-  if (typeof b.dayCode !== 'string' || !plan.days.some((d) => d.code === b.dayCode)) throw new HttpError(422, 'invalid', 'Unknown day');
-  if (typeof b.week !== 'number' || !Number.isInteger(b.week) || b.week < 1 || b.week > plan.weeks) throw new HttpError(422, 'invalid', 'Week out of range');
+  if (!plan) throw new HttpError(409, 'no_plan', 'Make or add a plan first');
+  const day = plan.days.find((d) => d.code === b.dayCode);
+  if (!day) throw new HttpError(422, 'invalid', 'Unknown day');
+  if (typeof b.week !== 'number' || !Number.isInteger(b.week) || b.week < 1 || b.week > 520) throw new HttpError(422, 'invalid', 'Week out of range');
 
   const existing = await db.prepare("SELECT * FROM workouts WHERE user_id = ? AND status = 'active' LIMIT 1").bind(userId).first<Record<string, unknown>>();
   if (existing) return json({ error: 'active_exists', message: 'A workout is already in progress', workoutId: existing.id }, 409);
 
+  // Week 1 is the day the plan is first trained, not the day it was made: the first workout moves
+  // the start date to today (the phone's calendar day) and is week 1 whatever the phone counted.
+  const first = !(await db.prepare('SELECT 1 FROM workouts WHERE plan_id = ? LIMIT 1').bind(plan.id).first());
+  const today = typeof b.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : nowIso().slice(0, 10);
+  if (first) await db.prepare('UPDATE plans SET start_date = ? WHERE id = ?').bind(today, plan.id).run();
+
   const id = crypto.randomUUID();
   await db
-    .prepare("INSERT INTO workouts (id, plan_id, day_code, week, started_at, status, user_id) VALUES (?, ?, ?, ?, ?, 'active', ?)")
-    .bind(id, plan.id, b.dayCode, b.week, nowIso(), userId)
+    .prepare(`INSERT INTO workouts (id, plan_id, day_code, week, started_at, status, user_id, plan_name, day_title)
+              VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?)`)
+    .bind(id, plan.id, day.code, first ? 1 : b.week, nowIso(), userId, plan.name, day.title)
     .run();
   const w = await getWorkout(db, id, userId);
   return json(await workoutDetail(db, w!, userId), 201);
@@ -144,16 +164,23 @@ route('PUT', '/api/workouts/:id/exercises/:exerciseId', async ({ req, env, param
   const logRef = '(SELECT id FROM exercise_logs WHERE workout_id = ?1 AND exercise_id = ?2)';
   await db.batch([
     db
-      .prepare(`INSERT INTO exercise_logs (id, workout_id, exercise_id, weight, prev_weight, feeling, drop_weight, drop_reps, saved_at)
-                VALUES (?3, ?1, ?2, ?4, ?5, ?6, ?7, ?8, ?9)
+      // The log keeps a copy of what the exercise was, so the plan can change without rewriting it.
+      .prepare(`INSERT INTO exercise_logs (id, workout_id, exercise_id, weight, prev_weight, feeling, drop_weight, drop_reps, saved_at,
+                  name, name_key, slot, scheme, measure, load_mode, rep_ranges)
+                VALUES (?3, ?1, ?2, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
                 ON CONFLICT (workout_id, exercise_id) DO UPDATE SET weight = excluded.weight, prev_weight = excluded.prev_weight,
-                  feeling = excluded.feeling, drop_weight = excluded.drop_weight, drop_reps = excluded.drop_reps, saved_at = excluded.saved_at`)
-      .bind(w.id, def.id, crypto.randomUUID(), b.weight, prev, b.feeling, b.dropWeight, b.dropReps, now),
+                  feeling = excluded.feeling, drop_weight = excluded.drop_weight, drop_reps = excluded.drop_reps, saved_at = excluded.saved_at,
+                  name = excluded.name, name_key = excluded.name_key, slot = excluded.slot, scheme = excluded.scheme,
+                  measure = excluded.measure, load_mode = excluded.load_mode, rep_ranges = excluded.rep_ranges`)
+      .bind(
+        w.id, def.id, crypto.randomUUID(), b.weight, prev, b.feeling, b.dropWeight, b.dropReps, now,
+        def.name, def.nameKey, def.slot, def.scheme, def.measure, def.load, JSON.stringify(def.ranges),
+      ),
     db.prepare(`DELETE FROM set_logs WHERE exercise_log_id = ${logRef}`).bind(w.id, def.id),
     ...b.sets.map((s) =>
       db
-        .prepare(`INSERT INTO set_logs (exercise_log_id, idx, weight, reps, distance_m) VALUES (${logRef}, ?3, ?4, ?5, ?6)`)
-        .bind(w.id, def.id, s.idx, s.weight, s.reps, s.distance),
+        .prepare(`INSERT INTO set_logs (exercise_log_id, idx, weight, reps, distance_m, seconds) VALUES (${logRef}, ?3, ?4, ?5, ?6, ?7)`)
+        .bind(w.id, def.id, s.idx, s.weight, s.reps, s.distance, s.seconds),
     ),
   ]);
   // Read back what the database now holds; the client marks the card saved from this, not from its own request.
@@ -189,8 +216,6 @@ route('DELETE', '/api/workouts/:id', async ({ env, params, userId }) => {
 
 route('GET', '/api/history', async ({ env, userId }) => {
   const db = env.DB;
-  const planId = await activePlanId(db);
-  const plan = planId ? await loadPlan(db, planId) : null;
   const rows = (await db.prepare("SELECT * FROM workouts WHERE user_id = ? AND status = 'done' ORDER BY finished_at DESC").bind(userId).all<Record<string, unknown>>()).results;
   const workouts: HistoryWorkout[] = [];
   for (const r of rows) {
@@ -203,7 +228,8 @@ route('GET', '/api/history', async ({ env, userId }) => {
     .all<{ body_weight: number; measured_at: string }>();
   const out: History = {
     workouts,
-    exercises: plan?.exercises ?? [],
+    // What the logs point at, not the active plan: history outlives the plan it was trained on.
+    exercises: await exercisesByIds(db, workouts.flatMap((w) => w.logs.map((l) => l.exerciseId))),
     bodyWeights: bw.results.map((b) => ({ value: b.body_weight, measuredAt: b.measured_at })),
   };
   return json(out);
@@ -211,10 +237,9 @@ route('GET', '/api/history', async ({ env, userId }) => {
 
 route('GET', '/api/last/:exerciseId', async ({ env, params, userId }) => {
   // Small helper for debugging progression from the browser.
-  const planId = await activePlanId(env.DB);
-  const plan = planId ? await loadPlan(env.DB, planId) : null;
-  const hist = await historyOf(env.DB, [params.exerciseId!], null, userId);
-  return json({ last: pickLast(hist[params.exerciseId!], plan?.deloadWeeks ?? [], false), count: hist[params.exerciseId!]?.length ?? 0 });
+  const [def] = await exercisesByIds(env.DB, [params.exerciseId!]);
+  if (!def) throw new HttpError(404, 'not_found', 'No such exercise');
+  return json({ last: (await lastFor(env.DB, [def], null, userId))[def.id] ?? null });
 });
 
 route('PUT', '/api/profile', async ({ req, env, userId }) => {

@@ -30,7 +30,7 @@ async function req<T>(method: string, path: string, body?: unknown): Promise<T> 
 
 export const api = {
   bootstrap: () => req<Bootstrap>('GET', '/api/bootstrap'),
-  startWorkout: (dayCode: string, week: number) => req<WorkoutDetail>('POST', '/api/workouts', { dayCode, week }),
+  startWorkout: (dayCode: string, week: number, date: string) => req<WorkoutDetail>('POST', '/api/workouts', { dayCode, week, date }),
   workout: (id: string) => req<WorkoutDetail>('GET', `/api/workouts/${encodeURIComponent(id)}`),
   saveExercise: (id: string, exerciseId: string, body: SaveExerciseBody) =>
     req<{ log: ExerciseLog | null }>('PUT', `/api/workouts/${encodeURIComponent(id)}/exercises/${encodeURIComponent(exerciseId)}`, body),

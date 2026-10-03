@@ -1,8 +1,10 @@
 import type { Db, Row } from '../server/db.ts';
 import { computeAchievements } from '../shared/achievements.ts';
-import { exercisesFor, isDeload } from '../shared/program.ts';
+import { exercisesFor, nameKey } from '../shared/program.ts';
+import { logDef } from '../shared/stats.ts';
 import type {
-  BodyField, BodySummary, ExerciseDef, ExerciseLog, Feeling, PastLog, Plan, SetEntry, Workout, WorkoutDetail, WorkoutSummary,
+  BodyField, BodySummary, Equipment, ExerciseDef, ExerciseLog, Feeling, LoadMode, Measure, PastLog, Plan, SetEntry, Workout, WorkoutDetail,
+  WorkoutSummary,
 } from '../shared/types.ts';
 
 const str = (v: unknown) => (v === null || v === undefined ? null : String(v));
@@ -15,41 +17,65 @@ export function nowIso(): string {
 }
 
 function toExercise(r: Row): ExerciseDef {
+  const scheme = r.scheme === 'rpt' ? 'rpt' : 'double';
   return {
-    id: String(r.id), dayCode: String(r.day_code), position: Number(r.position), slot: String(r.slot), group: str(r.superset_group),
-    role: r.role as ExerciseDef['role'], nameEn: String(r.name_en), nameRu: String(r.name_ru), scheme: r.scheme as ExerciseDef['scheme'],
+    id: String(r.id), dayCode: String(r.day_code ?? ''), position: Number(r.position), slot: String(r.slot), group: str(r.superset_group),
+    role: r.role as ExerciseDef['role'], name: String(r.name_en), subtitle: String(r.name_ru ?? ''),
+    nameKey: str(r.name_key) ?? nameKey(String(r.name_en)), scheme, measure: (str(r.measure) ?? 'reps') as Measure,
     sets: Number(r.sets), ranges: JSON.parse(String(r.rep_ranges)), load: r.load_mode as ExerciseDef['load'], step: Number(r.step),
-    rptRule: (str(r.rpt_rule) as ExerciseDef['rptRule']) ?? null, hasDrop: Number(r.has_drop) === 1, initialWeight: num(r.initial_weight),
-    targetDistance: num(r.target_distance), weekFrom: Number(r.week_from), weekTo: Number(r.week_to), replaces: str(r.replaces),
+    rpt: scheme === 'rpt' ? { mode: r.rpt_mode === 'kg' ? 'kg' : 'pct', value: num(r.rpt_value) ?? 10 } : null,
+    hasDrop: Number(r.has_drop) === 1, initialWeight: num(r.initial_weight),
+    equipment: (str(r.equipment) as Equipment | null) ?? null, tips: String(r.tips ?? ''),
   };
 }
 
 export function toWorkout(r: Row): Workout {
   return {
     id: String(r.id), planId: String(r.plan_id), dayCode: String(r.day_code), week: Number(r.week), startedAt: String(r.started_at),
-    finishedAt: str(r.finished_at), status: r.status as Workout['status'],
+    finishedAt: str(r.finished_at), status: r.status as Workout['status'], planName: str(r.plan_name), dayTitle: str(r.day_title),
   };
 }
 
+/** A plan as it trains now: archived days and exercises are history's, not the program's. */
 export async function loadPlan(db: Db, planId: string): Promise<Plan | null> {
   const [p, days, exs] = await db.batch([
     db.prepare('SELECT * FROM plans WHERE id = ?').bind(planId),
-    db.prepare('SELECT code, title, position FROM plan_days WHERE plan_id = ? ORDER BY position').bind(planId),
+    db.prepare('SELECT code, title, position FROM plan_days WHERE plan_id = ? AND archived_at IS NULL ORDER BY position').bind(planId),
     db.prepare(`SELECT e.*, d.code AS day_code FROM plan_exercises e JOIN plan_days d ON d.id = e.day_id
-                WHERE d.plan_id = ? ORDER BY d.position, e.position`).bind(planId),
+                WHERE d.plan_id = ? AND d.archived_at IS NULL AND e.archived_at IS NULL ORDER BY d.position, e.position`).bind(planId),
   ]);
   const row = p?.results[0] as Row | undefined;
   if (!row) return null;
   return {
-    id: String(row.id), name: String(row.name), startDate: String(row.start_date), weeks: Number(row.weeks),
-    deloadWeeks: JSON.parse(String(row.deload_weeks)),
+    id: String(row.id), name: String(row.name), description: String(row.description ?? ''), startDate: String(row.start_date),
+    weeks: Number(row.weeks),
     days: (days?.results ?? []).map((d) => ({ code: String((d as Row).code), title: String((d as Row).title), position: Number((d as Row).position) })),
     exercises: (exs?.results ?? []).map((r) => toExercise(r as Row)),
   };
 }
 
-export async function activePlanId(db: Db): Promise<string | null> {
-  const r = await db.prepare('SELECT id FROM plans WHERE is_active = 1 ORDER BY created_at LIMIT 1').first<{ id: string }>();
+/** Plan exercises by id from any plan, archived ones included: what old logs point at. */
+export async function exercisesByIds(db: Db, ids: string[]): Promise<ExerciseDef[]> {
+  const out: ExerciseDef[] = [];
+  const uniq = [...new Set(ids)];
+  for (let i = 0; i < uniq.length; i += 90) {
+    const chunk = uniq.slice(i, i + 90);
+    const rows = await db
+      .prepare(`SELECT e.*, d.code AS day_code FROM plan_exercises e JOIN plan_days d ON d.id = e.day_id
+                WHERE e.id IN (${chunk.map(() => '?').join(',')}) ORDER BY d.position, e.position`)
+      .bind(...chunk)
+      .all<Row>();
+    out.push(...rows.results.map(toExercise));
+  }
+  return out;
+}
+
+/** The person's active plan, if they have one that is not archived. */
+export async function activePlanId(db: Db, userId: string): Promise<string | null> {
+  const r = await db
+    .prepare('SELECT p.id FROM users u JOIN plans p ON p.id = u.active_plan_id WHERE u.id = ? AND p.archived_at IS NULL')
+    .bind(userId)
+    .first<{ id: string }>();
   return r?.id ?? null;
 }
 
@@ -66,7 +92,7 @@ async function attachSets(db: Db, rows: Row[]): Promise<Map<string, SetEntry[]>>
       .all<Row>();
     for (const s of res.results) {
       const list = out.get(String(s.exercise_log_id)) ?? [];
-      list.push({ idx: Number(s.idx), weight: num(s.weight), reps: num(s.reps), distance: num(s.distance_m) });
+      list.push({ idx: Number(s.idx), weight: num(s.weight), reps: num(s.reps), distance: num(s.distance_m), seconds: num(s.seconds) });
       out.set(String(s.exercise_log_id), list);
     }
   }
@@ -77,6 +103,13 @@ function toLog(r: Row, sets: SetEntry[]): ExerciseLog {
   return {
     exerciseId: String(r.exercise_id), weight: num(r.weight), prevWeight: num(r.prev_weight), feeling: (str(r.feeling) as Feeling | null) ?? 'normal',
     dropWeight: num(r.drop_weight), dropReps: num(r.drop_reps), sets, savedAt: String(r.saved_at),
+    snap: r.name === null || r.name === undefined
+      ? null
+      : {
+          name: String(r.name), nameKey: String(r.name_key), slot: String(r.slot ?? ''), scheme: r.scheme === 'rpt' ? 'rpt' : 'double',
+          measure: (str(r.measure) ?? 'reps') as Measure, load: (str(r.load_mode) ?? 'total') as LoadMode,
+          ranges: r.rep_ranges ? JSON.parse(String(r.rep_ranges)) : [],
+        },
   };
 }
 
@@ -106,24 +139,50 @@ export async function historyOf(db: Db, exerciseIds: string[], excludeWorkoutId:
   return out;
 }
 
-/** The log progression reads: the newest one, skipping deload weeks unless today is a deload too. */
-export function pickLast(hist: PastLog[] | undefined, deloadWeeks: number[], todayIsDeload: boolean): PastLog | null {
-  if (!hist || hist.length === 0) return null;
-  if (todayIsDeload) return hist[0] ?? null;
-  return hist.find((h) => !deloadWeeks.includes(h.week)) ?? hist[0] ?? null;
+/** Earlier finished logs of the same name, load and measure, from any plan, newest first. */
+async function lastByName(db: Db, defs: ExerciseDef[], excludeWorkoutId: string | null, userId: string): Promise<Record<string, PastLog>> {
+  const keys = [...new Set(defs.map((d) => d.nameKey))];
+  if (keys.length === 0) return {};
+  const rows = (
+    await db
+      .prepare(`SELECT el.*, w.finished_at, w.week FROM exercise_logs el JOIN workouts w ON w.id = el.workout_id
+                WHERE w.user_id = ? AND w.status = 'done' AND w.id != ? AND el.name_key IN (${keys.map(() => '?').join(',')})
+                ORDER BY w.finished_at DESC`)
+      .bind(userId, excludeWorkoutId ?? '', ...keys)
+      .all<Row>()
+  ).results;
+  const picked = defs.flatMap((d) => {
+    const r = rows.find((x) => x.name_key === d.nameKey && x.load_mode === d.load && (x.measure ?? 'reps') === d.measure);
+    return r ? [[d.id, r] as const] : [];
+  });
+  const sets = await attachSets(db, picked.map(([, r]) => r));
+  const out: Record<string, PastLog> = {};
+  for (const [id, r] of picked) {
+    out[id] = { ...toLog(r, sets.get(String(r.id)) ?? []), workoutId: String(r.workout_id), finishedAt: String(r.finished_at), week: Number(r.week) };
+  }
+  return out;
+}
+
+/**
+ * The log each card's progression reads (docs/EDITOR.md §3.2), in order: this plan exercise's
+ * last log; else, when the plan sets a start weight, nothing (the plan's number wins); else the
+ * last log under the same name, load and measure from anywhere; else nothing.
+ */
+export async function lastFor(
+  db: Db, exercises: ExerciseDef[], excludeWorkoutId: string | null, userId: string, own?: Record<string, PastLog[]>,
+): Promise<Record<string, PastLog | null>> {
+  const mine = own ?? (await historyOf(db, exercises.map((e) => e.id), excludeWorkoutId, userId));
+  const orphans = exercises.filter((e) => !mine[e.id]?.length && e.initialWeight === null);
+  const byName = await lastByName(db, orphans, excludeWorkoutId, userId);
+  return Object.fromEntries(exercises.map((e) => [e.id, mine[e.id]?.[0] ?? byName[e.id] ?? null]));
 }
 
 export async function workoutDetail(db: Db, workout: Workout, userId: string): Promise<WorkoutDetail | null> {
   const plan = await loadPlan(db, workout.planId);
   if (!plan) return null;
-  const deload = isDeload(plan, workout.week);
-  const exercises = exercisesFor(plan.exercises, workout.dayCode, workout.week);
-  const [logs, history] = await Promise.all([
-    logsOfWorkout(db, workout.id),
-    historyOf(db, exercises.map((e) => e.id), workout.id, userId),
-  ]);
-  const last = Object.fromEntries(exercises.map((e) => [e.id, pickLast(history[e.id], plan.deloadWeeks, deload)]));
-  return { workout, deload, exercises, logs, last };
+  const exercises = exercisesFor(plan.exercises, workout.dayCode);
+  const [logs, last] = await Promise.all([logsOfWorkout(db, workout.id), lastFor(db, exercises, workout.id, userId)]);
+  return { workout, exercises, logs, last };
 }
 
 /** Scoped by owner on purpose: a workout that belongs to someone else must read as missing,
@@ -134,17 +193,19 @@ export async function getWorkout(db: Db, id: string, userId: string): Promise<Wo
 }
 
 export async function summary(db: Db, workout: Workout, userId: string): Promise<WorkoutSummary | null> {
-  const plan = await loadPlan(db, workout.planId);
-  if (!plan) return null;
-  const deload = isDeload(plan, workout.week);
-  const exercises = exercisesFor(plan.exercises, workout.dayCode, workout.week);
-  const [logs, history, counts] = await Promise.all([
-    logsOfWorkout(db, workout.id),
+  // Judged by what was logged, as it was logged: the plan may have changed since.
+  const logs = await logsOfWorkout(db, workout.id);
+  const defs = new Map((await exercisesByIds(db, Object.keys(logs))).map((e) => [e.id, e]));
+  const exercises = Object.values(logs)
+    .map((l) => logDef(l, defs))
+    .filter((e): e is ExerciseDef => e !== null)
+    .sort((a, b) => a.position - b.position);
+  const [history, counts] = await Promise.all([
     historyOf(db, exercises.map((e) => e.id), workout.id, userId),
     db
       .prepare(`SELECT (SELECT count(*) FROM exercise_logs WHERE workout_id = ?1) AS ex,
                        (SELECT count(*) FROM set_logs s JOIN exercise_logs e ON e.id = s.exercise_log_id
-                          WHERE e.workout_id = ?1 AND (s.reps IS NOT NULL OR s.distance_m IS NOT NULL)) AS sets`)
+                          WHERE e.workout_id = ?1 AND (s.reps IS NOT NULL OR s.distance_m IS NOT NULL OR s.seconds IS NOT NULL)) AS sets`)
       .bind(workout.id)
       .first<{ ex: number; sets: number }>(),
   ]);
@@ -153,14 +214,14 @@ export async function summary(db: Db, workout: Workout, userId: string): Promise
   const changes = exercises.flatMap((e) => {
     const l = logs[e.id];
     return l && l.prevWeight !== null && l.weight !== null && l.weight !== l.prevWeight
-      ? [{ exerciseId: e.id, nameEn: e.nameEn, load: e.load, from: l.prevWeight, to: l.weight }]
+      ? [{ exerciseId: e.id, name: e.name, load: e.load, from: l.prevWeight, to: l.weight }]
       : [];
   });
   const end = workout.finishedAt ? Date.parse(workout.finishedAt) : Date.now();
   return {
     workout,
     durationSec: Math.max(0, Math.round((end - Date.parse(workout.startedAt)) / 1000)),
-    achievements: computeAchievements(exercises, logs, earlier, deload),
+    achievements: computeAchievements(exercises, logs, earlier),
     changes,
     verification: { exercises: Number(counts?.ex ?? 0), sets: Number(counts?.sets ?? 0) },
   };

@@ -166,8 +166,19 @@ export async function deleteAccount(req: Request, env: AuthEnv, userId: string):
     throw new HttpError(422, 'confirm', 'Type your email address to confirm');
   }
   // Workouts and body metrics reference the user; the cascades take the rest with them.
+  await env.DB.prepare('UPDATE users SET active_plan_id = NULL WHERE id = ?').bind(userId).run();
   await env.DB.prepare('DELETE FROM workouts WHERE user_id = ?').bind(userId).run();
   await env.DB.prepare('DELETE FROM body_metrics WHERE user_id = ?').bind(userId).run();
+  // Plans go with the account. One that another account still has workouts on (only Batumi, from
+  // before plans had owners) is orphaned and archived instead: deleting it would break their log.
+  // A plan's logged exercises can only be logged by its owner now, so after the workouts above
+  // nothing else of this person's holds a delete back.
+  await env.DB
+    .prepare(`UPDATE plans SET user_id = NULL, archived_at = ? WHERE user_id = ?
+              AND EXISTS (SELECT 1 FROM workouts w WHERE w.plan_id = plans.id)`)
+    .bind(new Date().toISOString(), userId)
+    .run();
+  await env.DB.prepare('DELETE FROM plans WHERE user_id = ?').bind(userId).run();
   await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(userId).run();
   return noContent({ 'set-cookie': clearedCookie() });
 }

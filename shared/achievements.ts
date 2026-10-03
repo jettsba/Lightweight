@@ -26,9 +26,7 @@ export function computeAchievements(
   defs: ExerciseDef[],
   today: Record<string, ExerciseLog>,
   history: Record<string, PastLog[]>,
-  deload: boolean,
 ): Achievement[] {
-  if (deload) return [];
   const out: Achievement[] = [];
   for (const def of defs) {
     const log = today[def.id];
@@ -36,7 +34,7 @@ export function computeAchievements(
     if (!log || hist.length === 0 || log.sets.every((s) => setValue(def, s) === null)) continue;
     const candidates: Achievement[] = [];
     const add = (kind: AchievementKind, detail: string, data: Omit<NonNullable<Achievement['data']>, 'load'> = {}) =>
-      candidates.push({ exerciseId: def.id, nameEn: def.nameEn, kind, detail, data: { load: def.load, ...data } });
+      candidates.push({ exerciseId: def.id, name: def.name, kind, detail, data: { load: def.load, ...data } });
 
     const cur = topWeight(def, log);
     const held = firstSetHeld(def, log);
@@ -47,7 +45,7 @@ export function computeAchievements(
       else if (prev !== null && cur > prev) add('new_weight', fmtLoadChange(def.load, prev, cur), { from: prev, to: cur });
     }
 
-    if (def.scheme !== 'distance') {
+    if (def.measure === 'reps') {
       const same = hist.filter((h) => topWeight(def, h) === cur);
       const reps = totalReps(log);
       if (same.length > 0 && reps > Math.max(...same.map(totalReps))) {

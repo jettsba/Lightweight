@@ -50,6 +50,20 @@ export function parseInteger(text: string): number | null {
   return Number(t);
 }
 
+/** A timed set as typed: "90", "1:30" or "1.30" are all ninety seconds. */
+export function parseDuration(text: string): number | null {
+  const t = text.trim().replace(/[.,]/, ':');
+  if (/^\d+$/.test(t)) return Number(t);
+  const m = /^(\d+):([0-5]\d)$/.exec(t);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+/** 90 → "1:30", 45 → "0:45". */
+export function fmtDuration(sec: number): string {
+  const s = Math.max(0, Math.round(sec));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
 /** "75 → 77.5 kg", "20 → 22.5 kg / side", "+10 → +15 kg": the unit follows how the machine is loaded. */
 export function fmtLoadChange(load: string, from: number, to: number): string {
   if (load === 'added') return `+${fmtKg(from)} → +${fmtKg(to)} kg`;
