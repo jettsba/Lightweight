@@ -8,7 +8,7 @@ import { readDoc, type PlanDoc, validatePlan } from '../shared/plan.ts';
 import { body, HttpError, json } from './http.ts';
 import { allow, LIMITS } from '../server/ratelimit.ts';
 import {
-  createPlan, deletePlan, duplicatePlan, exerciseNames, importShared, loadDoc, ownPlan, publishPlan, savePlan, sharedPlan, unpublishPlan,
+  createPlan, deletePlan, duplicatePlan, exerciseNames, importShared, loadDoc, ownPlan, publishPlan, saveInfo, savePlan, sharedPlan, unpublishPlan,
 } from './plans.ts';
 import {
   activePlanId, BODY_FIELDS, bodySummary, exercisesByIds, getWorkout, lastFor, loadPlan, logsOfWorkout, nowIso, summary, toWorkout, workoutDetail,
@@ -260,6 +260,10 @@ route('GET', '/api/media/:id', async ({ env, params }) => {
     },
   });
 });
+
+route('PUT', '/api/exercises/:id/info', async ({ req, env, params, userId }) =>
+  json(await saveInfo(env.DB, userId, params.id!, await body<{ tips?: unknown; photoId?: unknown }>(req))),
+);
 
 route('GET', '/api/exercise-names', async ({ env, userId }) => json({ names: await exerciseNames(env.DB, userId) }));
 

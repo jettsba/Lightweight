@@ -1,6 +1,6 @@
 // Plans as documents: create, read, save (one transaction), duplicate, delete. docs/EDITOR.md §5–6.
 import type { Db, PreparedStatement, Row } from '../server/db.ts';
-import { docFromPlan, type ExerciseDoc, LETTERS, type PlanDoc, slotsOf, tidyGroups } from '../shared/plan.ts';
+import { docFromPlan, type ExerciseDoc, LETTERS, LIMITS, type PlanDoc, slotsOf, tidyGroups } from '../shared/plan.ts';
 import { localDate, nameKey } from '../shared/program.ts';
 import { loadPlan, nowIso } from './db.ts';
 import { HttpError } from './http.ts';
@@ -209,6 +209,35 @@ export async function deletePlan(db: Db, userId: string, planId: string): Promis
       : db.prepare('DELETE FROM plans WHERE id = ?').bind(planId),
     collectMedia(db),
   ]);
+}
+
+/** An exercise's tips and photo, changed from its info sheet — mid-workout too. Nothing else about
+ *  the exercise moves, so the plan, the workout and its log stay as they are. */
+export async function saveInfo(
+  db: Db,
+  userId: string,
+  exerciseId: string,
+  input: { tips?: unknown; photoId?: unknown },
+): Promise<{ planId: string; tips: string; photoId: string | null }> {
+  const row = await db
+    .prepare(`SELECT d.plan_id AS plan_id FROM plan_exercises e JOIN plan_days d ON d.id = e.day_id JOIN plans p ON p.id = d.plan_id
+              WHERE e.id = ? AND p.user_id = ? AND p.archived_at IS NULL AND e.archived_at IS NULL`)
+    .bind(exerciseId, userId)
+    .first<{ plan_id: string }>();
+  if (!row) throw new HttpError(404, 'not_found', 'Exercise not found');
+  if (typeof input.tips !== 'string') throw new HttpError(422, 'invalid', 'Tips must be text');
+  const tips = input.tips.trim();
+  if (tips.length > LIMITS.tips) throw new HttpError(422, 'too_long', 'Tips are too long');
+  let photoId: string | null = null;
+  if (typeof input.photoId === 'string' && /^[0-9a-f]{64}$/.test(input.photoId)) {
+    const known = await db.prepare('SELECT 1 FROM media WHERE id = ?').bind(input.photoId).first();
+    if (known) photoId = input.photoId;
+  }
+  await db.batch([
+    db.prepare('UPDATE plan_exercises SET tips = ?, photo_id = ? WHERE id = ?').bind(tips, photoId, exerciseId),
+    collectMedia(db),
+  ]);
+  return { planId: row.plan_id, tips, photoId };
 }
 
 /** Every exercise name this person has used, in plans or logs, for the editor's suggestions. */

@@ -1,6 +1,5 @@
 import clsx from 'clsx';
 import { useRef, useState } from 'react';
-import { toast } from 'sonner';
 import { parseDuration, parseInteger, parseNumber } from '../../shared/format';
 import { rangeFor } from '../../shared/program';
 import {
@@ -11,8 +10,8 @@ import type { CardDraft } from '../lib/draft';
 import { fmtWeight, parseWeightKg, parseWeightNear, type UnitSystem, useUnits } from '../lib/units';
 import { type T, tNow, useT } from '../lib/i18n';
 import { Icon } from './Icon';
-import { InfoSheet } from './InfoSheet';
-import { showPill } from './Pill';
+import { type InfoPatch, InfoSheet } from './InfoSheet';
+import { showPill, toast } from './Pill';
 import cableFill from '../assets/equip/cable-fill.png';
 import cableLines from '../assets/equip/cable-lines.png';
 import plateFill from '../assets/equip/plate-fill.png';
@@ -354,9 +353,11 @@ export interface CardProps {
   variant: 'full' | 'compact';
   error: string | null;
   onChange: (patch: Partial<CardDraft>) => void;
+  /** The tips and the photo changed from the info sheet. */
+  onInfo?: (info: InfoPatch) => void;
 }
 
-export function ExerciseCard({ def, draft, last, variant, error, onChange }: CardProps) {
+export function ExerciseCard({ def, draft, last, variant, error, onChange, onInfo }: CardProps) {
   const [info, setInfo] = useState(false);
   const lastTap = useRef(0);
   const t = useT();
@@ -429,7 +430,7 @@ export function ExerciseCard({ def, draft, last, variant, error, onChange }: Car
           {def.subtitle && <p className="c-ru">{def.subtitle}</p>}
         </div>
       </header>
-      {info && <InfoSheet def={def} onClose={() => setInfo(false)} />}
+      {info && <InfoSheet def={def} onClose={() => setInfo(false)} onSaved={onInfo} />}
 
       <div className="load">
         <WeightBox def={def} value={draft.weight} invalid={weightInvalid} onChange={(v) => onChange({ weight: v })} />

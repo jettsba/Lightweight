@@ -1,9 +1,7 @@
 import clsx from 'clsx';
 import { lazy, Suspense, useEffect } from 'react';
-import { Toaster } from 'sonner';
 import { Header } from './components/Header';
 import { Pill } from './components/Pill';
-import { Stage } from './components/Stage';
 import { match, navigate, usePath } from './lib/router';
 import { useT } from './lib/i18n';
 import { useApp } from './lib/store';
@@ -16,14 +14,6 @@ import { SharedPlanScreen } from './screens/SharedPlan';
 import { PlansScreen } from './screens/Plans';
 import { AccountScreen, ProfileScreen } from './screens/Profile';
 import { WorkoutScreen } from './screens/Workout';
-
-/** Clear of the status bar and the notch; level with the content column on the sides. */
-const TOAST_INSET = {
-  top: 'calc(var(--safe-top) + 66px)',
-  left: 'var(--gutter)',
-  right: 'var(--gutter)',
-  bottom: 'calc(var(--safe-bottom) + 16px)',
-};
 
 // Charts only live on the logs screen: keep recharts out of the bundle the gym opens.
 // After a deploy, an open app may ask for a chunk hash that no longer exists: reload once to pick up the new build.
@@ -132,26 +122,11 @@ export function App() {
   const fixed = path.startsWith('/workout/') || path === '/profile/body';
   return (
     <div className={clsx('app', (path === '/profile/data' || path === '/logs') && 'wide', fixed && 'fixed-height')}>
-      {/* On a laptop: the stage on the left, the app as a column on the right. On a phone the
-          column is `display: contents` and the stage is not shown, so nothing changes there. */}
-      <Stage />
-      <div className="col">
-        <Screen path={path} />
-      </div>
+      <Screen path={path} />
       {/* Lets a tap raise the keyboard before the field that needs it exists (components/ValueSheet).
           Editable, or iOS raises nothing; parked at the top, or iOS pans the page to show it. */}
       <input id="kb-prime" className="kb-prime" inputMode="decimal" autoComplete="off" tabIndex={-1} aria-hidden="true" />
-      {/* Clear of the status bar and the notch: the exact inset comes from the device.
-          The width matches the content column so a toast reads as part of the app. */}
       <Pill />
-      <Toaster
-        position="top-center"
-        // Per side, or the top inset is applied left and right too and squeezes the toast.
-        offset={TOAST_INSET}
-        mobileOffset={TOAST_INSET}
-        style={{ ['--width' as string]: 'min(calc(100vw - 2 * var(--gutter)), var(--col))' }}
-        toastOptions={{ className: 'toast', duration: 3500 }}
-      />
     </div>
   );
 }

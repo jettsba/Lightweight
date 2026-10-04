@@ -5,7 +5,7 @@ import { parseDuration, parseInteger, parseNumber } from '../../shared/format';
 import { type ExerciseDoc, type Issue, LIMITS, rptRanges, validateExercise } from '../../shared/plan';
 import { nameKey } from '../../shared/program';
 import type { Equipment, LoadMode, Measure, Role, Scheme } from '../../shared/types';
-import { toast } from 'sonner';
+import { toast } from './Pill';
 import { api } from '../lib/api';
 import { errText, useT } from '../lib/i18n';
 import { mediaUrl, squarePhoto } from '../lib/photo';

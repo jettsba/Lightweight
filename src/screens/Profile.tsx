@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '../components/Pill';
 import { fmtClock, parseNumber } from '../../shared/format';
 import { totalsOf } from '../../shared/stats';
 import type { History, Profile } from '../../shared/types';
@@ -127,12 +127,13 @@ function ProfileTab() {
   const p = boot.profile;
 
   return (
-    <section>
-      <div className="head-row">
-        <h1 className="section-h disp">{t.profile.you}</h1>
-        <button type="button" className="btn-line" onClick={() => navigate('/profile/account')}>
-          {t.profile.manage}
-        </button>
+    <section className="profile-tab">
+      <div className="pt-main">
+        <div className="head-row">
+          <h1 className="section-h disp">{t.profile.you}</h1>
+          <button type="button" className="btn-line" onClick={() => navigate('/profile/account')}>
+            {t.profile.manage}
+          </button>
       </div>
       <div className="erows">
         <EditRow
@@ -165,6 +166,7 @@ function ProfileTab() {
             <span className="erow-v disp">{t.fmt.fullDate(`${boot.plan.startDate}T12:00:00`)}</span>
           </div>
         )}
+      </div>
       </div>
 
       <div className="kpis">
@@ -230,7 +232,7 @@ function SettingsTab() {
   }
 
   return (
-    <section>
+    <section className="narrow">
       <h1 className="section-h disp">{t.settings.title}</h1>
       <ul className="list-rows">
         <li>
@@ -330,65 +332,67 @@ export function AccountScreen() {
     <>
       <Header />
       <main className="screen">
-        <button type="button" className="link back" onClick={() => navigate('/profile')}>
-          {t.account.back}
-        </button>
-        <h1 className="section-h disp">{t.account.title}</h1>
-        <ul className="list-rows">
-          <li>
-            <span>{t.account.email}</span>
-            <span>{me?.email ?? '…'}</span>
-          </li>
-          <li>
-            <span>{t.account.signIn}</span>
-            <span>{t.account.codeByEmail}</span>
-          </li>
-          <li>
-            <span>{t.account.memberSince}</span>
-            <span>{me?.createdAt ? t.fmt.fullDate(me.createdAt) : '…'}</span>
-          </li>
-          <li>
-            <span>{t.account.signedInOn}</span>
-            <span className="num">{me ? t.account.devices(me.sessions) : '…'}</span>
-          </li>
-        </ul>
-
-        <button
-          type="button"
-          className="btn-line"
-          style={{ width: '100%', marginTop: 18 }}
-          disabled={busy || (me?.sessions ?? 0) < 2}
-          onClick={() => void act('others')}
-        >
-          {t.account.signOutOthers}
-        </button>
-        <p className="hint-text" style={{ marginTop: 10 }}>
-          {t.account.othersHint}
-        </p>
-
-        <h2 className="section-h disp" style={{ fontSize: 30, marginTop: 34 }}>
-          {t.account.deleteTitle}
-        </h2>
-        <p className="hint-text">{t.account.deleteHint}</p>
-        {arm ? (
-          <form
-            className="field"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void act('delete');
-            }}
-          >
-            <label htmlFor="confirm">{t.account.typeToConfirm(me?.email ?? t.account.yourEmail)}</label>
-            <input id="confirm" autoComplete="off" autoCapitalize="off" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-            <button type="submit" className="btn-line danger" disabled={busy || !confirm.trim()}>
-              {busy ? t.account.deleting : t.account.deleteAll}
-            </button>
-          </form>
-        ) : (
-          <button type="button" className="btn-line danger" style={{ width: '100%' }} onClick={() => setArm(true)}>
-            {t.account.deleteTitle}
+        <div className="narrow">
+          <button type="button" className="link back" onClick={() => navigate('/profile')}>
+            {t.account.back}
           </button>
-        )}
+          <h1 className="section-h disp">{t.account.title}</h1>
+          <ul className="list-rows">
+            <li>
+              <span>{t.account.email}</span>
+              <span>{me?.email ?? '…'}</span>
+            </li>
+            <li>
+              <span>{t.account.signIn}</span>
+              <span>{t.account.codeByEmail}</span>
+            </li>
+            <li>
+              <span>{t.account.memberSince}</span>
+              <span>{me?.createdAt ? t.fmt.fullDate(me.createdAt) : '…'}</span>
+            </li>
+            <li>
+              <span>{t.account.signedInOn}</span>
+              <span className="num">{me ? t.account.devices(me.sessions) : '…'}</span>
+            </li>
+          </ul>
+
+          <button
+            type="button"
+            className="btn-line"
+            style={{ width: '100%', marginTop: 18 }}
+            disabled={busy || (me?.sessions ?? 0) < 2}
+            onClick={() => void act('others')}
+          >
+            {t.account.signOutOthers}
+          </button>
+          <p className="hint-text" style={{ marginTop: 10 }}>
+            {t.account.othersHint}
+          </p>
+
+          <h2 className="section-h disp" style={{ fontSize: 30, marginTop: 34 }}>
+            {t.account.deleteTitle}
+          </h2>
+          <p className="hint-text">{t.account.deleteHint}</p>
+          {arm ? (
+            <form
+              className="field"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void act('delete');
+              }}
+            >
+              <label htmlFor="confirm">{t.account.typeToConfirm(me?.email ?? t.account.yourEmail)}</label>
+              <input id="confirm" autoComplete="off" autoCapitalize="off" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+              <button type="submit" className="btn-line danger" disabled={busy || !confirm.trim()}>
+                {busy ? t.account.deleting : t.account.deleteAll}
+              </button>
+            </form>
+          ) : (
+            <button type="button" className="btn-line danger" style={{ width: '100%' }} onClick={() => setArm(true)}>
+              {t.account.deleteTitle}
+            </button>
+          )}
+        </div>
       </main>
     </>
   );

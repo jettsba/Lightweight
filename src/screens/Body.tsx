@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '../components/Pill';
 
 import type { BodyField } from '../../shared/types';
 import { Header } from '../components/Header';
@@ -99,7 +99,7 @@ export function BodyScreen() {
   return (
     <>
       <Header />
-      <main className="screen">
+      <main className="screen body-screen">
         <Tabs tab="body" />
         <section className="data-tab">
           <h1 className="sr-only">{t.body.sr}</h1>
@@ -198,7 +198,7 @@ export function BodyHistoryScreen() {
   return (
     <>
       <Header />
-      <main className="screen">
+      <main className="screen narrow-screen">
         <button type="button" className="link back" onClick={() => navigate('/profile/body')}>
           {t.body.back}
         </button>

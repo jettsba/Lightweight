@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  createPlan, deletePlan, duplicatePlan, importShared, loadDoc, publishPlan, savePlan, sharedPlan, unpublishPlan,
+  createPlan, deletePlan, duplicatePlan, importShared, loadDoc, publishPlan, saveInfo, savePlan, sharedPlan, unpublishPlan,
 } from '../api/plans';
 import { type Db, openDatabase } from '../server/db';
 import { migrate } from '../server/migrate';
@@ -231,5 +231,22 @@ describe('photos', () => {
     expect(left).toContain(used);
     expect(left).toContain(fresh);
     expect(left).not.toContain(orphan);
+  });
+
+  it('edits only the tips and the photo of an exercise, mid-workout, and only for its owner', async () => {
+    const photo = 'e'.repeat(64);
+    await put(photo, 0);
+    await db.prepare("INSERT OR IGNORE INTO users (id, email, created_at) VALUES ('them', 'them@example.com', '2026-10-01T00:00:00Z')").run();
+    const id = await createPlan(db, 'me', doc());
+    const before = (await loadDoc(db, id))!;
+    const bench = before.days[0]!.items[0]!;
+    await train(id, 'A', bench.id!, 'active');
+    const r = await saveInfo(db, 'me', bench.id!, { tips: '  Pause at the chest  ', photoId: photo });
+    expect(r).toEqual({ planId: id, tips: 'Pause at the chest', photoId: photo });
+    const after = (await loadDoc(db, id))!;
+    expect(after.days[0]!.items[0]).toEqual({ ...bench, tips: 'Pause at the chest', photoId: photo });
+    expect((await saveInfo(db, 'me', bench.id!, { tips: '', photoId: 'f'.repeat(64) })).photoId).toBeNull();
+    await expect(saveInfo(db, 'them', bench.id!, { tips: 'x', photoId: null })).rejects.toMatchObject({ status: 404 });
+    await expect(saveInfo(db, 'me', bench.id!, { tips: 'x'.repeat(501), photoId: null })).rejects.toMatchObject({ status: 422 });
   });
 });

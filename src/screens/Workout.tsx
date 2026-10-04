@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '../components/Pill';
 import { pagesOf } from '../../shared/program';
 import type { WorkoutDetail } from '../../shared/types';
 import { Clock, useElapsed } from '../components/Clock';
@@ -351,6 +351,9 @@ export function WorkoutScreen({ id }: { id: string }) {
                       variant={compact ? 'compact' : 'full'}
                       error={errors[def.id] ?? null}
                       onChange={(p) => patch(def.id, p)}
+                      onInfo={(info) =>
+                        setDetail((d) => d && { ...d, exercises: d.exercises.map((e) => (e.id === def.id ? { ...e, ...info } : e)) })
+                      }
                     />
                   ))}
                   <p className={anyError ? 'page-state error' : allSaved ? 'page-state saved' : 'page-state'}>
@@ -383,6 +386,36 @@ export function WorkoutScreen({ id }: { id: string }) {
               <Icon name="next" />
             </button>
           </div>
+
+          {/* The whole day at a glance, beside the card — a desktop has the room a phone does not.
+              Each line goes to its screen; hidden on a phone, where STOP lists what is left. */}
+          {detail && (
+            <aside className="wk-rail" aria-label={t.workout.today}>
+              <p className="wk-rail-h disp">
+                <b>{detail.workout.dayCode}</b> {detail.workout.dayTitle}
+              </p>
+              <ol>
+                {pages.map((defs, i) => (
+                  <li key={defs.map((d) => d.id).join('+')}>
+                    <button type="button" aria-current={i === page ? 'step' : undefined} onClick={() => goTo(i)}>
+                      {defs.map((d) => {
+                        const saved = !!drafts[d.id]?.savedAt && !drafts[d.id]?.dirty;
+                        const gap = i !== page && gaps.some((g) => g.def.id === d.id);
+                        return (
+                          <span key={d.id} className={saved && !gap ? 'wk-rail-ex saved' : gap ? 'wk-rail-ex gap' : 'wk-rail-ex'}>
+                            <b className="disp">{d.slot}</b>
+                            <span>{d.name}</span>
+                            {saved && !gap ? <Icon name="check" /> : gap ? <em>{t.workout.gapUnsaved}</em> : null}
+                          </span>
+                        );
+                      })}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <p className="wk-rail-k">{t.workout.savedOf(savedCount, detail.exercises.length)}</p>
+            </aside>
+          )}
         </div>
       </main>
 

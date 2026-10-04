@@ -1867,7 +1867,8 @@ input::placeholder {
 }
 .kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  /* Always two by two: auto-fit gave three and a lonely fourth at in-between widths. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   border-top: 1.5px solid var(--line);
   border-bottom: 1.5px solid var(--line);
   margin-bottom: 26px;
@@ -1875,9 +1876,12 @@ input::placeholder {
 .kpis > div {
   padding: 14px 14px 14px 0;
 }
-.kpis > div + div {
+.kpis > div:nth-child(even) {
   padding-left: 14px;
   border-left: 1.5px solid var(--line-2);
+}
+.kpis > div:nth-child(n + 3) {
+  border-top: 1.5px solid var(--line-2);
 }
 .kpis b {
   display: block;
@@ -1886,15 +1890,6 @@ input::placeholder {
 }
 .kpis span {
   color: var(--muted);
-}
-@media (max-width: 640px) {
-  .kpis > div:nth-child(odd) {
-    border-left: 0;
-    padding-left: 0;
-  }
-  .kpis > div:nth-child(n + 3) {
-    border-top: 1.5px solid var(--line-2);
-  }
 }
 .logs-grid {
   display: grid;
@@ -2024,21 +2019,6 @@ table.log tr.row {
 }
 
 /* toasts */
-.toast {
-  font: 500 13px/1.4 var(--font) !important;
-  letter-spacing: 0.05em !important;
-  text-transform: uppercase;
-  background: var(--ground) !important;
-  color: var(--fg) !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: inset 0 0 0 2px var(--fg) !important;
-}
-.toast[data-type='error'] {
-  color: var(--red-t) !important;
-  box-shadow: inset 0 0 0 2px var(--red-t) !important;
-}
-
 /* short screens and an open keyboard */
 @media (max-height: 740px) {
   .hero {
@@ -2916,6 +2896,10 @@ table.log tr.row {
   font-size: 30px;
   line-height: 1;
 }
+.xs-hd-acts {
+  display: flex;
+  gap: 4px;
+}
 .xs-x {
   width: 44px;
   height: 44px;
@@ -3148,6 +3132,20 @@ table.log tr.row {
   white-space: pre-line;
   text-transform: none;
 }
+.info-photo-acts {
+  margin-top: 12px;
+}
+.info-note {
+  margin: 10px 0 0;
+}
+.info-ta {
+  min-height: 140px;
+}
+.info-ft {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 10px;
+}
 .info-go {
   text-decoration: none;
   font-size: 28px;
@@ -3313,19 +3311,31 @@ table.log .mid {
   top: calc(var(--safe-top) + 66px);
   left: 50%;
   translate: -50% -8px;
-  padding: 12px 18px;
+  /* As wide as its words and a little air; a long error wraps inside the screen's gutters. */
+  width: max-content;
+  max-width: min(calc(100vw - 2 * var(--gutter)), 520px);
+  padding: 12px 30px;
+  text-align: center;
+  text-wrap: balance;
   background: var(--ground);
   box-shadow: inset 0 0 0 2px var(--fg);
-  white-space: nowrap;
   opacity: 0;
   pointer-events: none;
+  /* Leaving: the same lift in reverse, a beat slower than it came, so it fades rather than blinks. */
   transition:
-    opacity 160ms var(--ease-out),
-    translate 220ms var(--ease-out);
+    opacity 340ms linear,
+    translate 340ms ease-in;
 }
 .pill[data-on] {
   opacity: 1;
   translate: -50% 0;
+  transition:
+    opacity 160ms var(--ease-out),
+    translate 220ms var(--ease-out);
+}
+.pill[data-kind='error'] {
+  color: var(--red-t);
+  box-shadow: inset 0 0 0 2px var(--red-t);
 }
 .sw {
   display: grid;
@@ -3418,85 +3428,349 @@ table.log .mid {
   cursor: default;
 }
 
-/* ---------------------------------------------------------------- desktop: stage + column */
+/* ---------------------------------------------------------------- desktop */
 
-/* On a phone the column is invisible to layout and the stage does not exist. */
-.col {
+/* Wrappers that only a desktop lays out; on a phone they are not there as far as layout goes. */
+.pe-meta,
+.pe-body {
   display: contents;
 }
-.stage {
+.wk-rail {
   display: none;
 }
 
-/* A laptop or a desktop with a mouse. The app stays the column it was designed as — its controls
-   are built for a thumb and a phone's line length — set dead centre where the eye already is, on
-   its own ink, framed by a hairline. Behind it the whole screen is the gym photograph, dimmed far
-   down and fading to black towards the column: atmosphere, not content, so nothing competes with
-   the app. The data page is a dashboard and keeps the full width. */
+/* A laptop or a desktop with a mouse: the app uses the width instead of being a phone in the
+   middle of a monitor. One wide frame (the header and every screen share it), and each screen
+   splits it its own way — Home puts the photograph beside the choice of day, the workout puts the
+   whole day beside the card, the editor puts the plan beside its days, profile puts the numbers
+   beside the fields. Screens that are a form or a figure keep a readable measure instead. */
 @media (min-width: 1024px) and (pointer: fine) {
   :root {
-    --colw: 600px;
-    --gutter: 32px;
+    --col: 1120px;
+    --gutter: 40px;
   }
-  .app:not(.wide) .col {
-    position: relative;
-    z-index: 1;
+  /* Settings, the account, body and data share one centred measure under the full-width tabs. */
+  .narrow {
+    width: 100%;
+    max-width: 760px;
+    margin-inline: auto;
+  }
+  .narrow-screen,
+  .done-screen,
+  .signin {
+    max-width: calc(760px + 2 * var(--gutter));
+  }
+  /* Body keeps the tab bar as wide as on the other profile tabs, so switching tabs does not make
+     it jump; only the figure below takes a narrower measure. */
+  .body-screen > .data-tab {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  /* Home: the photograph on the left, everything you do on the right, Start at the bottom. */
+  .home-screen {
+    padding-bottom: 40px;
+  }
+  .home {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(380px, 1fr);
+    grid-template-rows: auto auto auto auto minmax(24px, 1fr) auto;
+    column-gap: 72px;
+  }
+  .home > * {
+    grid-column: 2;
+  }
+  .home .hero {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    height: auto;
+    min-height: 460px;
+    margin: 20px 0 0;
+  }
+  /* The two detail crops scale with the screen, so on a small laptop they do not crowd the main
+     frame and on a big monitor they do not shrink to stamps. */
+  .home .hero {
+    --crop: clamp(92px, 10.8vw, 156px);
+  }
+  .hero .main {
+    inset: 0 calc(var(--crop) + 20px) 0 0;
+  }
+  .hero .crop {
+    width: var(--crop);
+    height: calc(var(--crop) * 1.1);
+  }
+  .hero .c1 {
+    top: 44px;
+  }
+  .hero .c2 {
+    top: calc(64px + var(--crop) * 1.1);
+  }
+  .hero .reg.r2 {
+    right: calc(var(--crop) + 11px);
+  }
+  .home .greet {
+    margin-top: 28px;
+    font-size: 76px;
+  }
+
+  /* Workout: the whole day on the left, the card on the right where the eye ends up. */
+  .app.fixed-height .screen {
+    padding-bottom: 32px;
+  }
+  .wk {
+    display: grid;
+    grid-template-columns: minmax(260px, 340px) minmax(0, 620px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'rail bar'
+      'rail page'
+      'rail actions';
+    justify-content: center;
+    column-gap: 64px;
+  }
+  .wk-bar {
+    grid-area: bar;
+  }
+  .wk .page {
+    grid-area: page;
+  }
+  .wk-actions {
+    grid-area: actions;
+  }
+  .wk-rail {
+    grid-area: rail;
     display: flex;
     flex-direction: column;
-    width: var(--colw);
-    min-height: 100dvh;
-    margin: 0 auto;
-    background: var(--ground);
-    box-shadow:
-      -1.5px 0 0 var(--line-2),
-      1.5px 0 0 var(--line-2);
-  }
-  /* Fixed screens (workout, body) are laid out to the window height inside the column instead
-     of pinning the whole app to the viewport. */
-  .app.fixed-height:not(.wide) {
-    position: static;
-    height: 100dvh;
-    overflow: hidden;
-  }
-  .app.fixed-height:not(.wide) .col {
-    height: 100dvh;
     min-height: 0;
+    padding-top: 36px;
   }
-  .app.fixed-height:not(.wide) .screen,
-  .home-screen,
+  .wk-rail-h {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0 0 12px;
+    font-size: 24px;
+    line-height: 1;
+  }
+  .wk-rail-h b {
+    font-size: 34px;
+    color: var(--red-t);
+  }
+  .wk-rail ol {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1.5px solid var(--line);
+  }
+  .wk-rail li button {
+    display: grid;
+    gap: 6px;
+    width: 100%;
+    padding: 12px 12px 12px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--line-2);
+    color: var(--muted);
+  }
+  .wk-rail li button:hover {
+    color: var(--fg);
+  }
+  .wk-rail li button[aria-current='step'] {
+    color: var(--fg);
+    box-shadow: inset 3px 0 0 var(--fg);
+  }
+  .wk-rail-ex {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+  .wk-rail-ex b {
+    font-size: 20px;
+  }
+  .wk-rail-ex > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .wk-rail-ex .i {
+    width: 16px;
+    height: 16px;
+    color: var(--fg);
+  }
+  .wk-rail-ex em {
+    font-style: normal;
+    font-size: 11px;
+    color: var(--red-t);
+  }
+  .wk-rail-k {
+    margin: 12px 0 0;
+    color: var(--muted);
+  }
+
+  /* Plans: two to a row. */
+  .plan-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 56px;
+    border-top: 0;
+  }
+  .plan-list li {
+    border-top: 1.5px solid var(--line);
+    border-bottom: 0;
+    padding: 20px 0 24px;
+  }
+  /* The two plan actions sit on the title's row, as a desktop puts them; pinned to the bottom
+     is a thumb's place, and on a monitor it left them stranded in a corner. */
   .plans-screen {
-    /* No home indicator here, but the last button still wants air under it. */
-    padding-bottom: 28px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    align-items: center;
+    column-gap: 24px;
+    padding-bottom: 40px;
   }
-  .app:not(.wide) .stage {
+  .plans-screen > :not(.section-h, .pl-new) {
+    grid-column: 1 / -1;
+  }
+  .plans-screen .spacer {
+    display: none;
+  }
+  .plans-screen .pl-new {
+    grid-row: 1;
+    grid-column: 2;
+    grid-template-columns: auto auto;
+    gap: 12px;
+  }
+  .plans-screen .pl-new .btn-line {
+    min-height: 44px;
+    padding-inline: 22px;
+  }
+
+  /* Profile: the heading across, then the fields and the numbers side by side as one block,
+     their top and bottom rules on the same lines. */
+  .profile-tab {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    column-gap: 64px;
+    align-items: stretch;
+  }
+  .profile-tab .pt-main {
+    display: contents;
+  }
+  .profile-tab .head-row {
+    grid-column: 1 / -1;
+  }
+  .profile-tab .erows {
+    grid-column: 1;
+    margin: 0;
+    border-bottom: 1.5px solid var(--line);
+  }
+  .profile-tab .erow:last-child {
+    border-bottom: 0;
+  }
+  .profile-tab .kpis {
+    grid-column: 2;
+    grid-row: 2;
+    grid-template-rows: 1fr 1fr;
+    margin: 0;
+  }
+  .profile-tab .kpis > div {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    padding-left: 20px;
+  }
+  .profile-tab .kpis > div:nth-child(odd) {
+    padding-left: 0;
+  }
+  .profile-tab .kpis b {
+    font-size: 56px;
+  }
+
+  /* Plan editor: the plan on the left and sticky, its days on the right. */
+  .pe-editor {
+    display: grid;
+    grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+    column-gap: 72px;
+    align-items: start;
+  }
+  .pe-editor .pe-meta {
     display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    color: var(--red);
-    pointer-events: none;
+    position: sticky;
+    top: 72px;
   }
-  .stage-art {
-    position: absolute;
-    inset: 0;
+  .pe-editor .pe-body {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 72px);
+    padding-top: 40px;
   }
-  .stage-art .mask {
-    position: absolute;
-    inset: 0;
-    --mp: 50% 40%;
-    opacity: 0.2;
-    /* Bright at the edges of the screen, gone towards the middle where the column stands. */
-    -webkit-mask-image: var(--m), radial-gradient(ellipse 70% 90% at 50% 50%, transparent 30%, #000 85%);
-    mask-image: var(--m), radial-gradient(ellipse 70% 90% at 50% 50%, transparent 30%, #000 85%);
-    -webkit-mask-composite: source-in;
-    mask-composite: intersect;
-    -webkit-mask-size: cover, 100% 100%;
-    mask-size: cover, 100% 100%;
+  .pe-editor .pe-danger {
+    grid-template-columns: repeat(2, max-content);
   }
-  /* Sheets open over the column, not across the screen. */
-  .xs-layer,
-  .v-layer {
-    left: calc(50% - var(--colw) / 2);
-    width: var(--colw);
+
+  /* A shared plan: its days side by side. */
+  .sp-days {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    column-gap: 40px;
+  }
+
+  /* Sheets slide in from the right as a drawer the width of a phone, not across the monitor. */
+  .xs-layer {
+    left: auto;
+    width: 560px;
+    box-shadow: -1.5px 0 0 var(--line);
+    animation-name: xs-side-in;
+  }
+  .xs-layer[data-phase='out'] {
+    animation-name: xs-side-out;
+  }
+  /* One number is a small centred dialog on a monitor, not a strip along the bottom. */
+  .v-sheet,
+  .v-layer[data-phase='out'] .v-sheet {
+    top: 50%;
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    width: 440px;
+    max-width: calc(100vw - 32px);
+    padding: 26px 24px 24px;
+    translate: -50% -50%;
+    transition: none;
+    box-shadow: inset 0 0 0 2px var(--fg);
+    animation: v-pop 200ms var(--ease-out) both;
+  }
+  .v-layer[data-phase='out'] .v-sheet {
+    animation: v-unpop 160ms var(--ease-out) both;
+  }
+}
+
+@keyframes v-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes v-unpop {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes xs-side-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes xs-side-out {
+  to {
+    transform: translateX(100%);
   }
 }

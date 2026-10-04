@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '../components/Pill';
 import { LETTERS, type PlanDoc, slotsOf } from '../../shared/plan';
 import { prescription } from '../components/ExerciseSheet';
 import { Header } from '../components/Header';
@@ -89,25 +89,27 @@ export function SharedPlanScreen({ code, signedIn }: { code: string; signedIn: b
           .filter(Boolean)
           .join(' · ')}
       </p>
-      {plan.doc.days.map((d, di) => {
-        const slots = slotsOf(d.items);
-        return (
-          <section key={di} className="sp-day">
-            <h2 className="disp">
-              <b>{LETTERS[di]}</b> {d.title}
-            </h2>
-            <ol>
-              {d.items.map((e, i) => (
-                <li key={i}>
-                  <span className="sp-slot disp">{slots[i]}</span>
-                  <span className="sp-ex">{e.name}</span>
-                  <span className="sp-rx">{prescription(e, t.unit.m, t.unit.s)}</span>
-                </li>
-              ))}
-            </ol>
-          </section>
-        );
-      })}
+      <div className="sp-days">
+        {plan.doc.days.map((d, di) => {
+          const slots = slotsOf(d.items);
+          return (
+            <section key={di} className="sp-day">
+              <h2 className="disp">
+                <b>{LETTERS[di]}</b> {d.title}
+              </h2>
+              <ol>
+                {d.items.map((e, i) => (
+                  <li key={i}>
+                    <span className="sp-slot disp">{slots[i]}</span>
+                    <span className="sp-ex">{e.name}</span>
+                    <span className="sp-rx">{prescription(e, t.unit.m, t.unit.s)}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          );
+        })}
+      </div>
       <div className="pe-save">
         {conflict ? (
           <div className="sp-conflict">

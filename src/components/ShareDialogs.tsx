@@ -1,13 +1,12 @@
 import { Dialog } from '@base-ui/react/dialog';
 import { type FormEvent, useState } from 'react';
-import { toast } from 'sonner';
 import type { PlanSummary } from '../../shared/types';
 import { api } from '../lib/api';
 import { errText, useT } from '../lib/i18n';
 import { navigate } from '../lib/router';
 import { useApp } from '../lib/store';
 import { Icon } from './Icon';
-import { showPill } from './Pill';
+import { showPill, toast } from './Pill';
 
 export const shareUrl = (code: string) => `${location.origin}/p/${code}`;
 

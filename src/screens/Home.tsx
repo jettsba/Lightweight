@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '../components/Pill';
 import { fmtClock } from '../../shared/format';
 import { localDate, nextDay, weekOf } from '../../shared/program';
 import type { Plan } from '../../shared/types';

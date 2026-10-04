@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react';
-import { toast } from 'sonner';
 import { Header } from '../components/Header';
 import { Icon } from '../components/Icon';
-import { showPill } from '../components/Pill';
+import { showPill, toast } from '../components/Pill';
 import { CodeDialog, ShareDialog } from '../components/ShareDialogs';
 import { api } from '../lib/api';
 import { errText, useT } from '../lib/i18n';

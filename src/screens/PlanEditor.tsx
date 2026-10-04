@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '../components/Pill';
 import { blankExercise, type ExerciseDoc, type Issue, LETTERS, LIMITS, type PlanDoc, slotsOf, validatePlan } from '../../shared/plan';
 import { ExerciseSheet, prescription } from '../components/ExerciseSheet';
 import { Header } from '../components/Header';
@@ -228,20 +228,23 @@ export function PlanEditor({ id }: { id: string | null }) {
   return (
     <>
       <Header />
-      <main className="screen pe">
-        <div ref={topRef} className="pe-top">
-          <button type="button" className="link back" onClick={() => navigate('/plans')}>
-            {t.editor.back}
-          </button>
-          <h1 className="section-h disp">{id ? t.editor.editTitle : t.editor.newTitle}</h1>
-          {restored && (
-            <p className="pe-restored">
-              {t.editor.restored}{' '}
-              <button type="button" className="link" onClick={discard}>
-                {t.editor.discard}
-              </button>
-            </p>
-          )}
+      <main className="screen pe pe-editor">
+        {/* Two halves on a desktop — the plan on the left, its days on the right; on a phone both
+            wrappers are display: contents and the page reads top to bottom as before. */}
+        <div className="pe-meta">
+          <div ref={topRef} className="pe-top">
+            <button type="button" className="link back" onClick={() => navigate('/plans')}>
+              {t.editor.back}
+            </button>
+            <h1 className="section-h disp">{id ? t.editor.editTitle : t.editor.newTitle}</h1>
+            {restored && (
+              <p className="pe-restored">
+                {t.editor.restored}{' '}
+                <button type="button" className="link" onClick={discard}>
+                  {t.editor.discard}
+                </button>
+              </p>
+            )}
         </div>
 
         <div className={clsx('xs-f', bad('name') && 'bad')} data-path="name">
@@ -275,28 +278,30 @@ export function PlanEditor({ id }: { id: string | null }) {
           {bad('weeks') && <span className="xs-err">{msg('weeks')}</span>}
         </div>
 
-        <div className="pe-days" role="tablist" aria-label={t.editor.days} data-path="days">
-          {doc.days.map((dd, i) => (
-            <span key={i} className={clsx('pe-tab', i === d && 'on', bad(`days.${i}`) && 'bad')}>
-              <button type="button" role="tab" aria-selected={i === d} className="disp" onClick={() => setDay(i)}>
-                {LETTERS[i]}
+        </div>
+        <div className="pe-body">
+          <div className="pe-days" role="tablist" aria-label={t.editor.days} data-path="days">
+            {doc.days.map((dd, i) => (
+              <span key={i} className={clsx('pe-tab', i === d && 'on', bad(`days.${i}`) && 'bad')}>
+                <button type="button" role="tab" aria-selected={i === d} className="disp" onClick={() => setDay(i)}>
+                  {LETTERS[i]}
+                </button>
+                <button
+                  type="button"
+                  className={clsx('pe-tab-x', armDay === i && 'armed')}
+                  aria-label={armDay === i ? t.editor.tapRemoveDay(LETTERS[i]!) : t.editor.removeDay(LETTERS[i]!)}
+                  onClick={() => removeDay(i)}
+                >
+                  <Icon name="close" />
+                </button>
+                {dd.items.length === 0 && i !== d && <span className="sr-only">{t.editor.emptyDay}</span>}
+              </span>
+            ))}
+            {doc.days.length < LIMITS.days && (
+              <button type="button" className="pe-tab-add" aria-label={t.editor.addDay} onClick={addDay}>
+                <Icon name="plus" />
               </button>
-              <button
-                type="button"
-                className={clsx('pe-tab-x', armDay === i && 'armed')}
-                aria-label={armDay === i ? t.editor.tapRemoveDay(LETTERS[i]!) : t.editor.removeDay(LETTERS[i]!)}
-                onClick={() => removeDay(i)}
-              >
-                <Icon name="close" />
-              </button>
-              {dd.items.length === 0 && i !== d && <span className="sr-only">{t.editor.emptyDay}</span>}
-            </span>
-          ))}
-          {doc.days.length < LIMITS.days && (
-            <button type="button" className="pe-tab-add" aria-label={t.editor.addDay} onClick={addDay}>
-              <Icon name="plus" />
-            </button>
-          )}
+            )}
         </div>
 
         <div className={clsx('xs-f', bad(`days.${d}.title`) && 'bad')} data-path={`days.${d}.title`}>
@@ -379,6 +384,7 @@ export function PlanEditor({ id }: { id: string | null }) {
           <button type="button" className={clsx('btn-go disp', issues.length > 0 && 'dim')} disabled={busy} onClick={() => void save()}>
             {busy ? t.editor.saving : id ? t.editor.save : t.editor.create}
           </button>
+        </div>
         </div>
       </main>
 

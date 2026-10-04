@@ -233,7 +233,12 @@ export const en = {
   info: {
     tips: 'Tips',
     noTips: 'No tips for this exercise yet. They are added in the plan editor.',
+    noTipsEdit: 'No tips for this exercise yet. Tap the pencil to add them, or a photo.',
     technique: 'How to do it',
+    edit: 'Edit tips and photo',
+    cancel: 'Cancel',
+    saved: 'Info saved',
+    couldNotSave: 'Could not save the info',
   },
 
   ex: {
@@ -297,6 +302,8 @@ export const en = {
     workout: 'Workout',
     screenOf: (i: number, n: number) => `Screen ${i} of ${n}`,
     superset: 'Superset',
+    today: 'Today’s exercises',
+    savedOf: (n: number, of: number) => `${n} of ${of} saved`,
     fixField: 'Fix the marked field to save',
     notSavedRetry: 'Not saved — tap Save again',
     saved: 'Saved',

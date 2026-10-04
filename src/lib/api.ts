@@ -52,6 +52,9 @@ export const api = {
   importShared: (code: string, replace = false) =>
     req<{ id: string; replaced: boolean }>('POST', `/api/shared/${encodeURIComponent(code)}/import`, { replace }),
   uploadPhoto: (photo: Blob) => req<{ id: string }>('POST', '/api/media', photo),
+  /** Only the tips and the photo: what the info sheet edits, mid-workout too. */
+  saveInfo: (exerciseId: string, info: { tips: string; photoId: string | null }) =>
+    req<{ planId: string; tips: string; photoId: string | null }>('PUT', `/api/exercises/${encodeURIComponent(exerciseId)}/info`, info),
   exerciseNames: () => req<{ names: string[] }>('GET', '/api/exercise-names'),
   /** One field at a time: the profile screen unlocks and saves a single row. */
   saveProfile: (patch: Partial<Profile>) => req<Profile>('PUT', '/api/profile', patch),

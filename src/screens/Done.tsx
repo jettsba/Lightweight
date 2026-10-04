@@ -64,7 +64,7 @@ export function Done({ id }: { id: string }) {
   return (
     <>
       <Header />
-      <main className="screen">
+      <main className="screen done-screen">
         <div className="done">
           <h1 className="disp">{headline}</h1>
 
