@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ExerciseDef } from '../../shared/types';
 import { useT } from '../lib/i18n';
+import { mediaUrl } from '../lib/photo';
 import { prescription } from './ExerciseSheet';
 import { Icon } from './Icon';
 
@@ -41,6 +42,7 @@ export function InfoSheet({ def, onClose }: { def: ExerciseDef; onClose: () => v
           </button>
         </div>
         <div className="xs-body info-body">
+          {def.photoId && <img className="info-photo" src={mediaUrl(def.photoId)} alt={t.ex.photoAlt(def.name)} />}
           {def.subtitle && <p className="info-sub">{def.subtitle}</p>}
           <p className="info-rx disp">
             {prescription(def, t.unit.m)}

@@ -25,7 +25,7 @@ function toExercise(r: Row): ExerciseDef {
     sets: Number(r.sets), ranges: JSON.parse(String(r.rep_ranges)), load: r.load_mode as ExerciseDef['load'], step: Number(r.step),
     rpt: scheme === 'rpt' ? { mode: r.rpt_mode === 'kg' ? 'kg' : 'pct', value: num(r.rpt_value) ?? 10 } : null,
     hasDrop: Number(r.has_drop) === 1, initialWeight: num(r.initial_weight),
-    equipment: (str(r.equipment) as Equipment | null) ?? null, tips: String(r.tips ?? ''),
+    equipment: (str(r.equipment) as Equipment | null) ?? null, tips: String(r.tips ?? ''), photoId: str(r.photo_id),
   };
 }
 

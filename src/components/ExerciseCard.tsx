@@ -12,15 +12,18 @@ import { fmtWeight, parseWeightKg, parseWeightNear, type UnitSystem, useUnits } 
 import { type T, tNow, useT } from '../lib/i18n';
 import { Icon } from './Icon';
 import { InfoSheet } from './InfoSheet';
-import cableDot from '../assets/equip/cable-dot.png';
-import cableGrain from '../assets/equip/cable-grain.png';
-import plateDot from '../assets/equip/plate-dot.png';
-import plateGrain from '../assets/equip/plate-grain.png';
+import cableFill from '../assets/equip/cable-fill.png';
+import cableLines from '../assets/equip/cable-lines.png';
+import plateFill from '../assets/equip/plate-fill.png';
+import plateLines from '../assets/equip/plate-lines.png';
 
-/** Both treatments ride along until the owner picks one (html[data-equip] switches). */
+const lead = (name: string) => name.slice(0, name.lastIndexOf(' ') + 1);
+const tail = (name: string) => name.slice(name.lastIndexOf(' ') + 1);
+
+/** Each drawing as two masks — its body and its linework — so both inks come from tokens. */
 const EQUIP = {
-  plates: { ['--equip-grain' as string]: `url(${plateGrain})`, ['--equip-dot' as string]: `url(${plateDot})` },
-  cable: { ['--equip-grain' as string]: `url(${cableGrain})`, ['--equip-dot' as string]: `url(${cableDot})` },
+  plates: { ['--equip-fill' as string]: `url(${plateFill})`, ['--equip-lines' as string]: `url(${plateLines})` },
+  cable: { ['--equip-fill' as string]: `url(${cableFill})`, ['--equip-lines' as string]: `url(${cableLines})` },
 } as const;
 
 // ---------------------------------------------------------------- what a set counts
@@ -403,8 +406,11 @@ export function ExerciseCard({ def, draft, last, variant, error, onChange }: Car
         <span className="c-no disp">{def.slot}</span>
         <div className="c-name" onPointerUp={tapName} title={t.card.tapToCopy}>
           <h2 className="c-en disp">
-            {def.name}
-            <button
+            {/* The (i) rides with the last word, never alone on a line of its own. */}
+            {lead(def.name)}
+            <span className="c-last">
+              {tail(def.name)}
+              <button
               type="button"
               className="c-info"
               aria-label={t.card.about(def.name)}
@@ -412,8 +418,9 @@ export function ExerciseCard({ def, draft, last, variant, error, onChange }: Car
               onPointerUp={(e) => e.stopPropagation()}
               onClick={() => setInfo(true)}
             >
-              <Icon name="info" />
-            </button>
+                <span aria-hidden="true">i</span>
+              </button>
+            </span>
           </h2>
           {def.subtitle && <p className="c-ru">{def.subtitle}</p>}
         </div>

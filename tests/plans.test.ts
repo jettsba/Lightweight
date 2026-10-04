@@ -2,7 +2,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createPlan, deletePlan, duplicatePlan, loadDoc, savePlan } from '../api/plans';
+import {
+  createPlan, deletePlan, duplicatePlan, importShared, loadDoc, publishPlan, savePlan, sharedPlan, unpublishPlan,
+} from '../api/plans';
 import { type Db, openDatabase } from '../server/db';
 import { migrate } from '../server/migrate';
 import { canLink, link, move, removeAt, unlink } from '../src/lib/planEdit';
@@ -164,5 +166,70 @@ describe('editor moves', () => {
     const split = unlink(three, 1);
     expect(names(split)).toMatch(/^A B C\*(\w+) D\*\1$/);
     expect(names(removeAt(day(), 1))).toBe('A C D');
+  });
+});
+
+describe('sharing', () => {
+  it('publishes under a 7-digit code that survives unpublishing, and hides private plans', async () => {
+    const id = await createPlan(db, 'me', doc());
+    const code = await publishPlan(db, 'me', id, false);
+    expect(code).toMatch(/^\d{7}$/);
+    const seen = await sharedPlan(db, code);
+    expect(seen.doc.days[1]!.items[0]!.initialWeight).toBeNull(); // start weights stay home
+    expect(JSON.stringify(seen.doc)).not.toContain(id);
+    await unpublishPlan(db, 'me', id);
+    await expect(sharedPlan(db, code)).rejects.toMatchObject({ status: 404 });
+    await expect(sharedPlan(db, '0000000')).rejects.toMatchObject({ status: 404 });
+    expect(await publishPlan(db, 'me', id, true)).toBe(code);
+    expect((await sharedPlan(db, code)).doc.days[1]!.items[0]!.initialWeight).toBe(100);
+  });
+
+  it('imports a copy, refuses a second one, and updates the copy in place on request', async () => {
+    await db.prepare("INSERT INTO users (id, email, created_at) VALUES ('friend', 'friend@example.com', '2026-10-01T00:00:00Z')").run();
+    const id = await createPlan(db, 'me', doc());
+    const code = await publishPlan(db, 'me', id, false);
+    await expect(importShared(db, 'me', code, false)).rejects.toMatchObject({ status: 409, code: 'own_plan' });
+
+    const first = await importShared(db, 'friend', code, false);
+    const copy = (await loadDoc(db, first.id))!;
+    expect(copy.name).toBe('Upper / lower');
+    await expect(importShared(db, 'friend', code, false)).rejects.toMatchObject({ status: 409, code: 'already_imported', data: { planId: first.id } });
+
+    const original = (await loadDoc(db, id))!;
+    original.days[0]!.items.push(ex('Dips'));
+    await savePlan(db, 'me', id, original);
+    const again = await importShared(db, 'friend', code, true);
+    expect(again).toEqual({ id: first.id, replaced: true });
+    const updated = (await loadDoc(db, first.id))!;
+    expect(updated.days[0]!.items.map((e) => e.name)).toEqual(['Bench press', 'Row', 'Dips']);
+    expect(updated.days[0]!.items[0]!.id).toBe(copy.days[0]!.items[0]!.id); // bench keeps its history
+  });
+});
+
+describe('photos', () => {
+  const put = (id: string, hoursAgo: number) =>
+    db
+      .prepare("INSERT INTO media (id, user_id, mime, bytes, data, created_at) VALUES (?, 'me', 'image/jpeg', 3, ?, ?)")
+      .bind(id, new Uint8Array([0xff, 0xd8, 0xff]), new Date(Date.now() - hoursAgo * 3_600_000).toISOString())
+      .run();
+
+  it('keeps photos a plan points at, drops unknown ids, and collects old orphans on save', async () => {
+    const used = 'a'.repeat(64);
+    const orphan = 'b'.repeat(64);
+    const fresh = 'c'.repeat(64);
+    await put(used, 5);
+    await put(orphan, 5);
+    await put(fresh, 0); // just uploaded, its plan not saved yet
+    const d = doc();
+    d.days[0]!.items[0]!.photoId = used;
+    d.days[0]!.items[1]!.photoId = 'd'.repeat(64); // never uploaded
+    const id = await createPlan(db, 'me', d);
+    const back = (await loadDoc(db, id))!;
+    expect(back.days[0]!.items.map((e) => e.photoId)).toEqual([used, null]);
+    await savePlan(db, 'me', id, back);
+    const left = (await db.prepare('SELECT id FROM media ORDER BY id').all<{ id: string }>()).results.map((r) => r.id);
+    expect(left).toContain(used);
+    expect(left).toContain(fresh);
+    expect(left).not.toContain(orphan);
   });
 });

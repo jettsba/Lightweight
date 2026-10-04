@@ -14,11 +14,12 @@ export class ApiError extends Error {
 
 async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers['content-type'] = 'application/json';
+  const raw = body instanceof Blob;
+  if (body !== undefined) headers['content-type'] = raw ? body.type : 'application/json';
   let res: Response;
   try {
     // The session is an HttpOnly cookie, so nothing here ever handles a credential.
-    res = await fetch(path, { method, headers, credentials: 'same-origin', body: body === undefined ? undefined : JSON.stringify(body) });
+    res = await fetch(path, { method, headers, credentials: 'same-origin', body: body === undefined ? undefined : raw ? body : JSON.stringify(body) });
   } catch {
     throw new ApiError(0, 'offline', "Can't reach the server. Check the connection and try again.");
   }
@@ -45,6 +46,12 @@ export const api = {
   savePlan: (id: string, doc: PlanDoc) => req<{ ok: true }>('PUT', `/api/plans/${encodeURIComponent(id)}`, doc),
   duplicatePlan: (id: string, name: string) => req<{ id: string }>('POST', `/api/plans/${encodeURIComponent(id)}/duplicate`, { name }),
   deletePlan: (id: string) => req<{ ok: true }>('DELETE', `/api/plans/${encodeURIComponent(id)}`),
+  publishPlan: (id: string, weights: boolean) => req<{ code: string }>('POST', `/api/plans/${encodeURIComponent(id)}/publish`, { weights }),
+  unpublishPlan: (id: string) => req<{ ok: true }>('POST', `/api/plans/${encodeURIComponent(id)}/unpublish`),
+  shared: (code: string) => req<{ doc: PlanDoc; author: string | null; weights: boolean }>('GET', `/api/shared/${encodeURIComponent(code)}`),
+  importShared: (code: string, replace = false) =>
+    req<{ id: string; replaced: boolean }>('POST', `/api/shared/${encodeURIComponent(code)}/import`, { replace }),
+  uploadPhoto: (photo: Blob) => req<{ id: string }>('POST', '/api/media', photo),
   exerciseNames: () => req<{ names: string[] }>('GET', '/api/exercise-names'),
   /** One field at a time: the profile screen unlocks and saves a single row. */
   saveProfile: (patch: Partial<Profile>) => req<Profile>('PUT', '/api/profile', patch),

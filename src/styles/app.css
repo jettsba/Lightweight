@@ -769,46 +769,46 @@ input::placeholder {
   isolation: isolate; /* keeps the z-index:-1 watermark above the body background */
 }
 .card.compact {
-  gap: 7px;
-  padding-top: 7px;
+  gap: 12px;
+  padding-top: 16px;
   border-top: 1.5px solid var(--line);
 }
 .card.finisher {
   padding-top: 14px;
   border-top: 1.5px dashed var(--red);
 }
-/* Equipment marker: the author's drawing of plates or a cable stack, in the card's top-right
-   corner behind the name, which may run over it. Painted through a mask so the colour is a token
-   and the strength one variable. `html[data-equip]` picks the treatment while the owner chooses. */
+/* Equipment marker: the author's drawing of a plate or a weight stack, in the card's top-right
+   corner behind the name, which may run over it. Two inks, each a mask painted with a token —
+   the body and the linework — so a theme recolours it exactly, with no filters. */
 .c-equip {
   position: absolute;
   top: 0;
-  right: -10px;
-  width: 116px;
-  height: 84px;
-  background: var(--equip-ink, var(--red));
-  opacity: var(--equip-o, 0.42);
-  -webkit-mask: var(--equip-grain) right top / contain no-repeat;
-  mask: var(--equip-grain) right top / contain no-repeat;
+  right: -4px;
+  width: 92px;
+  height: 92px;
+  opacity: var(--equip-o, 0.5);
   pointer-events: none;
   z-index: -1;
 }
-/* One-bit dots carry half the ink of the grain, so they need more of it to read the same. */
-html[data-equip~='dot'] .c-equip {
-  -webkit-mask-image: var(--equip-dot);
-  mask-image: var(--equip-dot);
-  --equip-o: 0.72;
+.c-equip::before,
+.c-equip::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
-html[data-equip~='bone'] .c-equip {
-  --equip-ink: var(--fg);
-  --equip-o: 0.2;
+.c-equip::before {
+  background: var(--equip-body, var(--raise));
+  -webkit-mask: var(--equip-fill) right top / contain no-repeat;
+  mask: var(--equip-fill) right top / contain no-repeat;
 }
-html[data-equip~='dot'][data-equip~='bone'] .c-equip {
-  --equip-o: 0.34;
+.c-equip::after {
+  background: var(--equip-ink, var(--red));
+  -webkit-mask: var(--equip-lines) right top / contain no-repeat;
+  mask: var(--equip-lines) right top / contain no-repeat;
 }
 .compact .c-equip {
-  width: 92px;
-  height: 66px;
+  width: 72px;
+  height: 72px;
 }
 .c-hd {
   position: relative;
@@ -824,20 +824,21 @@ html[data-equip~='dot'][data-equip~='bone'] .c-equip {
   user-select: none;
   -webkit-user-select: none;
 }
-/* (i) after the last word of the name: small to look at, 44 px to hit. */
+/* (i) after the last word of the name: a lowercase i in a square, small to look at and 44 px
+   to hit. A drawn glyph at this size read as a bare line. */
 .c-info {
   position: relative;
   display: inline-grid;
   place-items: center;
-  width: 0.5em;
-  height: 0.5em;
-  margin-left: 0.22em;
-  vertical-align: 0.12em;
+  width: max(0.48em, 18px);
+  height: max(0.48em, 18px);
+  margin-left: 0.2em;
+  vertical-align: 0.1em;
+  box-shadow: inset 0 0 0 1.5px currentColor;
   color: var(--muted);
-}
-.c-info .i {
-  width: 100%;
-  height: 100%;
+  font: 700 max(0.32em, 12px) / 1 var(--font);
+  font-stretch: 100%;
+  text-transform: none;
 }
 .c-info::after {
   content: '';
@@ -852,7 +853,7 @@ html[data-equip~='dot'][data-equip~='bone'] .c-equip {
   color: var(--red-t);
 }
 .compact .c-no {
-  font-size: 44px;
+  font-size: 50px;
 }
 .c-en {
   margin: 0;
@@ -861,7 +862,7 @@ html[data-equip~='dot'][data-equip~='bone'] .c-equip {
   overflow-wrap: anywhere;
 }
 .compact .c-en {
-  font-size: 26px;
+  font-size: 30px;
   line-height: 0.9;
 }
 .c-ru {
@@ -940,7 +941,7 @@ html[data-equip~='dot'][data-equip~='bone'] .c-equip {
   color: var(--muted);
 }
 .compact .w-in {
-  font-size: 36px;
+  font-size: 38px;
 }
 .u {
   font-size: 12px;
@@ -967,33 +968,20 @@ html[data-equip~='dot'][data-equip~='bone'] .c-equip {
   white-space: nowrap;
 }
 .compact .sch {
-  font-size: 22px;
+  font-size: 24px;
 }
-/* A superset puts two cards on one screen, and the screen is what it has to fit in:
-   every row gives up a few pixels so nothing is left below the fold. */
-.compact .flag,
-.compact .flag > * {
-  min-height: 32px;
-}
+/* A superset keeps its feeling buttons beside the sets, but nothing else is squeezed: two
+   cards that scroll read better than two cards crushed to fit one screen. */
 .compact .wbox,
 .compact .stp {
-  min-height: 54px;
-}
-.compact .wv {
-  padding: 2px 0 6px;
+  min-height: 62px;
 }
 .compact .cells .rin {
-  height: 46px;
-  font-size: 27px;
+  height: 52px;
+  font-size: 29px;
 }
 .compact .cells .f {
-  min-height: 46px;
-}
-.compact .dropset {
-  height: 46px;
-}
-.compact .dropset .rin {
-  height: 46px;
+  min-height: 52px;
 }
 .sbox span {
   font-size: 12px;
@@ -1341,6 +1329,17 @@ html[data-equip~='dot'][data-equip~='bone'] .c-equip {
   display: grid;
   gap: 8px;
 }
+/* Never taller than the screen: a long list scrolls inside it, the buttons stay in reach. */
+.dlg {
+  max-height: calc(var(--app-h, 100dvh) - var(--safe-top) - var(--safe-bottom) - 48px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.gaps ul {
+  max-height: min(38dvh, 300px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 /* The unfinished exercises in the stop and finish dialogs, each one a way back to it. */
 .gaps p {
   margin: 0 0 6px;
@@ -1408,6 +1407,7 @@ html[data-equip~='dot'][data-equip~='bone'] .c-equip {
 }
 .plan-list .pl-acts {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: 4px;
 }
@@ -2053,10 +2053,10 @@ table.log tr.row {
     font-size: 34px;
   }
   .compact .c-no {
-    font-size: 34px;
+    font-size: 42px;
   }
   .compact .c-en {
-    font-size: 23px;
+    font-size: 27px;
   }
   .btn-next {
     height: 56px;
@@ -3131,4 +3131,137 @@ table.log tr.row {
 .info-go .i {
   width: 26px;
   height: 26px;
+}
+
+/* Recharts makes the chart focusable for keyboard reading; a tap must not leave a ring on it. */
+.chart-box :is(.recharts-wrapper, .recharts-surface):focus:not(:focus-visible) {
+  outline: none;
+}
+.page:has(> .card.compact) {
+  gap: 16px;
+}
+.c-last {
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- sharing */
+
+.sh-code {
+  display: grid;
+  gap: 6px;
+  padding: 14px 0;
+  border-top: 1.5px solid var(--line);
+  border-bottom: 1.5px solid var(--line);
+}
+.sh-code span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.sh-code b {
+  font-size: 56px;
+  line-height: 0.9;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.sh-code .sh-url {
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+.sh-in {
+  height: 64px;
+  text-align: center;
+  font-size: 40px;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+}
+.dlg .xs-check {
+  margin-bottom: 0;
+}
+.sp-top {
+  height: calc(var(--safe-top) + 24px);
+}
+.sp-name {
+  overflow-wrap: anywhere;
+}
+.sp-by,
+.sp-meta {
+  margin: 0 0 8px;
+  color: var(--muted);
+}
+.sp-desc {
+  margin: 0 0 8px;
+}
+.sp-day {
+  margin-top: 22px;
+}
+.sp-day h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-size: 26px;
+  line-height: 1;
+}
+.sp-day h2 b {
+  font-size: 34px;
+  color: var(--red-t);
+}
+.sp-day ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1.5px solid var(--line);
+}
+.sp-day li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line-2);
+}
+.sp-slot {
+  font-size: 22px;
+}
+.sp-rx {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.sp-conflict {
+  display: grid;
+  gap: 8px;
+}
+.sp-conflict p {
+  margin: 0;
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------- photos */
+
+.xs-photo,
+.info-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: var(--raise);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.xs-photo {
+  max-width: 220px;
+}
+.info-photo {
+  margin-top: 16px;
+}
+.xs-photo-acts {
+  display: flex;
+  gap: 10px;
+}
+.xs-photo-acts .btn-line {
+  flex: 1;
+}
+.xs-note {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
 }

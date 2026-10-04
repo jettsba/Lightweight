@@ -21,6 +21,7 @@ export interface ExerciseDoc {
   rpt: RptBackoff | null;
   hasDrop: boolean;
   tips: string;
+  photoId: string | null;
   /** Superset id, local to the document: consecutive items with the same one share a screen. */
   group: string | null;
 }
@@ -83,7 +84,7 @@ export interface Issue {
 export function blankExercise(): ExerciseDoc {
   return {
     name: '', subtitle: '', scheme: 'double', measure: 'reps', role: 'base', sets: 3, ranges: [[8, 12]],
-    initialWeight: null, load: 'total', equipment: null, step: 2.5, rpt: null, hasDrop: false, tips: '', group: null,
+    initialWeight: null, load: 'total', equipment: null, step: 2.5, rpt: null, hasDrop: false, tips: '', photoId: null, group: null,
   };
 }
 
@@ -193,7 +194,7 @@ export function docFromPlan(plan: Plan, dayIds: Record<string, string>): PlanDoc
         .map((e) => ({
           id: e.id, name: e.name, subtitle: e.subtitle, scheme: e.scheme, measure: e.measure, role: e.role, sets: e.sets,
           ranges: e.ranges.map((r) => [r[0], r[1]] as [number, number]), initialWeight: e.initialWeight, load: e.load,
-          equipment: e.equipment, step: e.step, rpt: e.rpt, hasDrop: e.hasDrop, tips: e.tips, group: e.group,
+          equipment: e.equipment, step: e.step, rpt: e.rpt, hasDrop: e.hasDrop, tips: e.tips, photoId: e.photoId, group: e.group,
         })),
     })),
   };
@@ -252,6 +253,7 @@ export function readDoc(raw: unknown): PlanDoc {
             rpt: scheme === 'rpt' && rpt ? { mode: rpt.mode === 'kg' ? 'kg' : 'pct', value: numOr(rpt.value, 0) } : null,
             hasDrop: x.hasDrop === true,
             tips: str(x.tips, LIMITS.tips),
+            photoId: typeof x.photoId === 'string' && /^[0-9a-f]{64}$/.test(x.photoId) ? x.photoId : null,
             group: typeof x.group === 'string' && x.group ? x.group.slice(0, 80) : null,
           } satisfies ExerciseDoc;
         }),

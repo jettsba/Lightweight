@@ -23,7 +23,7 @@ export function loadPlan(): Plan {
         scheme: e.scheme === 'rpt' ? 'rpt' : 'double', measure: e.scheme === 'distance' ? 'm' : 'reps',
         sets: e.sets, ranges: e.scheme === 'distance' ? [[e.distance ?? 0, e.distance ?? 0]] : e.ranges, load: e.load, step: e.step,
         rpt: e.rpt === 'minus5' ? { mode: 'kg', value: 5 } : e.rpt === 'pct' ? { mode: 'pct', value: 10 } : null,
-        hasDrop: !!e.drop, initialWeight: e.initial, equipment: null, tips: '',
+        hasDrop: !!e.drop, initialWeight: e.initial, equipment: null, tips: '', photoId: null,
       }))),
   };
 }

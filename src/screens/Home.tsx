@@ -4,6 +4,7 @@ import { fmtClock } from '../../shared/format';
 import { localDate, nextDay, weekOf } from '../../shared/program';
 import type { Plan } from '../../shared/types';
 import { Header } from '../components/Header';
+import { CodeDialog } from '../components/ShareDialogs';
 import { api, ApiError } from '../lib/api';
 import { drawFrom, errText, useDraw, useT } from '../lib/i18n';
 import { Link, navigate } from '../lib/router';
@@ -50,6 +51,7 @@ function Hero() {
 /** No plan yet: where a new account lands, instead of an error. */
 function Welcome() {
   const t = useT();
+  const [entering, setEntering] = useState(false);
   return (
     <>
       <Header />
@@ -63,12 +65,13 @@ function Welcome() {
             <button type="button" className="btn-go disp" onClick={() => navigate('/plans/new')}>
               {t.home.createPlan}
             </button>
-            <button type="button" className="link" onClick={() => navigate('/plans')}>
+            <button type="button" className="link" onClick={() => setEntering(true)}>
               {t.home.enterCode}
             </button>
           </div>
         </div>
       </main>
+      {entering && <CodeDialog onClose={() => setEntering(false)} />}
     </>
   );
 }

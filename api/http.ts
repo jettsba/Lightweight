@@ -4,11 +4,14 @@
 export class HttpError extends Error {
   readonly status: number;
   readonly code: string;
+  /** Extra fields for the client, sent beside `error` and `message` (an id to go to, say). */
+  readonly data?: Record<string, unknown>;
 
-  constructor(status: number, code: string, message?: string) {
+  constructor(status: number, code: string, message?: string, data?: Record<string, unknown>) {
     super(message ?? code);
     this.status = status;
     this.code = code;
+    this.data = data;
   }
 }
 

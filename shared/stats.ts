@@ -12,7 +12,7 @@ export function logDef(l: ExerciseLog, defs: Map<string, ExerciseDef>): Exercise
     id: l.exerciseId, dayCode: d?.dayCode ?? '', position: d?.position ?? 0, group: d?.group ?? null, role: d?.role ?? 'base',
     subtitle: d?.subtitle ?? '', sets: d?.sets ?? Math.max(1, s.ranges.length), step: d?.step ?? 2.5,
     rpt: d?.rpt ?? (s.scheme === 'rpt' ? { mode: 'pct', value: 10 } : null), hasDrop: d?.hasDrop ?? false,
-    initialWeight: d?.initialWeight ?? null, equipment: d?.equipment ?? null, tips: d?.tips ?? '',
+    initialWeight: d?.initialWeight ?? null, equipment: d?.equipment ?? null, tips: d?.tips ?? '', photoId: d?.photoId ?? null,
     name: s.name, nameKey: s.nameKey, slot: s.slot, scheme: s.scheme, measure: s.measure, load: s.load, ranges: s.ranges,
   };
 }

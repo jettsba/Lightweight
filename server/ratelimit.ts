@@ -19,6 +19,10 @@ export const LIMITS = {
   verifyPerEmail: { max: 10, windowSec: 15 * 60 },
   /** The whole point: one person cannot burn the quota for everyone. */
   sendPerDay: { max: 200, windowSec: 24 * 60 * 60 },
+  /** Looking up shared plans by code: plenty for a person, slow for anyone walking the codes. */
+  sharedPerIp: { max: 30, windowSec: 10 * 60 },
+  /** Photo uploads per account: a plan's worth, not a backup service. */
+  mediaPerUser: { max: 60, windowSec: 60 * 60 },
 } satisfies Record<string, Limit>;
 
 /** Records a hit and says whether it was within the limit. Call once per attempt. */

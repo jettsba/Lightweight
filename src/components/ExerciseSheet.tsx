@@ -5,7 +5,10 @@ import { fmtDuration, parseDuration, parseInteger, parseNumber } from '../../sha
 import { type ExerciseDoc, type Issue, LIMITS, rptRanges, validateExercise } from '../../shared/plan';
 import { nameKey } from '../../shared/program';
 import type { Equipment, LoadMode, Measure, Role, Scheme } from '../../shared/types';
-import { useT } from '../lib/i18n';
+import { toast } from 'sonner';
+import { api } from '../lib/api';
+import { errText, useT } from '../lib/i18n';
+import { mediaUrl, squarePhoto } from '../lib/photo';
 import { fmtWeight, parseWeightKg, useUnits } from '../lib/units';
 import { Icon } from './Icon';
 
@@ -26,6 +29,7 @@ interface Form {
   rptValue: string;
   hasDrop: boolean;
   tips: string;
+  photoId: string | null;
 }
 
 const ROLES: Role[] = ['anchor', 'base', 'second', 'isolation', 'finisher'];
@@ -94,7 +98,10 @@ export function ExerciseSheet({
     rptValue: initial.rpt ? (initial.rpt.mode === 'kg' ? showW(initial.rpt.value) : String(initial.rpt.value)) : '10',
     hasDrop: initial.hasDrop,
     tips: initial.tips,
+    photoId: initial.photoId,
   }));
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [shown, setShown] = useState(!!showFirst);
   const [armed, setArmed] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -142,6 +149,7 @@ export function ExerciseSheet({
       rpt: f.scheme === 'rpt' ? { mode: f.rptMode, value: f.rptMode === 'kg' ? weight(f.rptValue) : (parseNumber(f.rptValue) ?? NaN) } : null,
       hasDrop: f.hasDrop,
       tips: f.tips.trim(),
+      photoId: f.photoId,
     };
   }, [f, initial, sys]);
 
@@ -173,6 +181,18 @@ export function ExerciseSheet({
       return;
     }
     close(() => onDone(doc));
+  }
+
+  async function upload(file: File) {
+    setUploading(true);
+    try {
+      const { id } = await api.uploadPhoto(await squarePhoto(file));
+      set({ photoId: id });
+    } catch (e) {
+      toast.error(errText(t, e, t.ex.couldNotUpload));
+    } finally {
+      setUploading(false);
+    }
   }
 
   function setSets(n: number) {
@@ -392,6 +412,31 @@ export function ExerciseSheet({
           </button>
 
           <h3 className="xs-h">{t.ex.info}</h3>
+          <Field label={t.ex.photo} note={t.editor.optional} field="photo">
+            {f.photoId && <img className="xs-photo" src={mediaUrl(f.photoId)} alt={t.ex.photoAlt(f.name || t.ex.editTitle)} />}
+            <span className="xs-photo-acts">
+              <button type="button" className="btn-line" disabled={uploading} onClick={() => fileRef.current?.click()}>
+                {uploading ? t.ex.uploading : f.photoId ? t.ex.replacePhoto : t.ex.addPhoto}
+              </button>
+              {f.photoId && !uploading && (
+                <button type="button" className="btn-line" onClick={() => set({ photoId: null })}>
+                  {t.ex.removePhoto}
+                </button>
+              )}
+            </span>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) void upload(file);
+              }}
+            />
+            <span className="xs-note">{t.ex.photoHint}</span>
+          </Field>
           <Field label={t.ex.tips} note={t.editor.optional} bad={bad('tips')} msg={msg('tips')} field="tips">
             <textarea className="xs-in xs-ta" rows={3} maxLength={LIMITS.tips} value={f.tips} placeholder={t.ex.tipsPh} onChange={(e) => set({ tips: e.target.value })} />
           </Field>

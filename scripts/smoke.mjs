@@ -62,7 +62,20 @@ const smokePlan = { name: 'Smoke plan', description: '', weeks: null, days: [{ t
   { name: 'Plank', subtitle: '', scheme: 'double', measure: 's', role: 'finisher', sets: 2, ranges: [[30, 60]], initialWeight: null,
     load: 'bodyweight', equipment: null, step: 0, rpt: null, hasDrop: false, tips: '', group: null },
 ] }] };
+// A photo: the server only stores what starts like a JPEG or WebP, and serves it back as such.
+const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 0xff, 0xd9]);
+const up = await fetch(`${BASE}/api/media`, { method: 'POST', headers: { ...headers(), 'content-type': 'image/jpeg' }, body: jpeg });
+const photo = await up.json();
+ok(up.status === 201 && /^[0-9a-f]{64}$/.test(photo.id), `a photo uploads (got ${up.status})`);
+const notImage = await fetch(`${BASE}/api/media`, { method: 'POST', headers: { ...headers(), 'content-type': 'image/jpeg' }, body: '<svg/>' });
+ok(notImage.status === 415, `anything that is not a JPEG or WebP is refused (got ${notImage.status})`);
+smokePlan.days[0].items[0].photoId = photo.id;
+smokePlan.days[0].items[1].photoId = 'f'.repeat(64); // never uploaded: dropped, not an error
 const created = await call('POST', '/plans', smokePlan);
+const back = await call('GET', `/plans/${created.id}`);
+ok(back.days[0].items[0].photoId === photo.id && back.days[0].items[1].photoId === null, 'the plan keeps its photo and drops an unknown one');
+const served = await fetch(`${BASE}/api/media/${photo.id}`, { headers: headers() });
+ok(served.ok && served.headers.get('content-type') === 'image/jpeg' && served.headers.get('x-content-type-options') === 'nosniff', 'the photo is served as a JPEG, sniff-proof');
 const withPlan = await call('GET', '/bootstrap');
 ok(withPlan.plan?.id === created.id && withPlan.plan.exercises.length === 2, 'a new plan is created and becomes the active one');
 const asDoc = await call('GET', `/plans/${created.id}`);
@@ -176,6 +189,28 @@ ok(busySwitch.status === 409, `switching plans mid-workout is refused (got ${bus
 await call('DELETE', `/workouts/${d5.workout.id}`);
 await call('POST', `/plans/${boot.plan.id}/activate`);
 ok((await call('GET', '/bootstrap')).plan.id === boot.plan.id, 'and back to Block 1');
+
+// ---- sharing: a public plan opens for anyone by code, a private one for no one
+const { code } = await call('POST', `/plans/${boot.plan.id}/publish`, { weights: false });
+ok(/^\d{7}$/.test(code), `publishing gives a 7-digit code (got ${code})`);
+const anon = await fetch(`${BASE}/api/shared/${code}`);
+const anonBody = await anon.json();
+ok(anon.ok && anonBody.doc.days.length === 3, `a signed-out browser can read the shared plan (got ${anon.status})`);
+ok(anonBody.doc.days.every((d) => d.items.every((e) => e.initialWeight === null && !e.id)), 'the preview carries no ids and no start weights');
+const ownImport = await fetch(`${BASE}/api/shared/${code}/import`, { method: 'POST', headers: headers(), body: '{}' });
+ok(ownImport.status === 409, `importing your own plan is refused (got ${ownImport.status})`);
+const ownerCookie = cookie;
+await signIn('importer@example.com');
+const imported = await fetch(`${BASE}/api/shared/${code}/import`, { method: 'POST', headers: headers(), body: '{}' });
+const importedBody = await imported.json();
+ok(imported.status === 201 || imported.status === 409, `another account adds it (got ${imported.status})`);
+const twice = await fetch(`${BASE}/api/shared/${code}/import`, { method: 'POST', headers: headers(), body: '{}' });
+ok(twice.status === 409 && (await twice.json()).planId, 'adding it twice offers the existing copy');
+ok(importedBody.id || importedBody.planId, 'the copy is on the importer\'s account');
+cookie = ownerCookie;
+await call('POST', `/plans/${boot.plan.id}/unpublish`);
+const gone = await fetch(`${BASE}/api/shared/${code}`);
+ok(gone.status === 404, `an unpublished plan is not found (got ${gone.status})`);
 
 // ---- the refusals the app depends on
 const finished = await fetch(`${BASE}/api/workouts/${id1}/exercises/batumi.a1`, {

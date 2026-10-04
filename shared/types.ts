@@ -39,6 +39,8 @@ export interface ExerciseDef {
   initialWeight: number | null;
   equipment: Equipment | null;
   tips: string;
+  /** A square photo of the machine or the set-up; `/api/media/:id`. */
+  photoId: string | null;
 }
 
 export interface PlanDay {
@@ -173,6 +175,11 @@ export interface PlanSummary {
   days: number;
   weeks: number;
   active: boolean;
+  /** Anyone with the code can see and add it. */
+  isPublic: boolean;
+  /** Kept once made, even while private, so a link already sent works again when re-published. */
+  shareCode: string | null;
+  shareWeights: boolean;
 }
 
 export interface Bootstrap {

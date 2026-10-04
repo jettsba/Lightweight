@@ -6,7 +6,10 @@ import {
 } from './auth.ts';
 import { readDoc, type PlanDoc, validatePlan } from '../shared/plan.ts';
 import { body, HttpError, json } from './http.ts';
-import { createPlan, deletePlan, duplicatePlan, exerciseNames, loadDoc, ownPlan, savePlan } from './plans.ts';
+import { allow, LIMITS } from '../server/ratelimit.ts';
+import {
+  createPlan, deletePlan, duplicatePlan, exerciseNames, importShared, loadDoc, ownPlan, publishPlan, savePlan, sharedPlan, unpublishPlan,
+} from './plans.ts';
 import {
   activePlanId, BODY_FIELDS, bodySummary, exercisesByIds, getWorkout, lastFor, loadPlan, logsOfWorkout, nowIso, summary, toWorkout, workoutDetail,
 } from './db.ts';
@@ -87,11 +90,11 @@ route('GET', '/api/bootstrap', async ({ env, userId }) => {
     planId ? loadPlan(db, planId) : null,
     db.prepare('SELECT name, age, height FROM users WHERE id = ?').bind(userId).first<{ name: string | null; age: number | null; height: number | null }>(),
     db
-      .prepare(`SELECT p.id, p.name, p.description, p.weeks,
+      .prepare(`SELECT p.id, p.name, p.description, p.weeks, p.is_public, p.share_code, p.share_weights,
                   (SELECT count(*) FROM plan_days d WHERE d.plan_id = p.id AND d.archived_at IS NULL) AS days
                 FROM plans p WHERE p.user_id = ? AND p.archived_at IS NULL ORDER BY p.created_at, p.id`)
       .bind(userId)
-      .all<{ id: string; name: string; description: string; weeks: number; days: number }>(),
+      .all<{ id: string; name: string; description: string; weeks: number; days: number; is_public: number; share_code: string | null; share_weights: number }>(),
     db.prepare("SELECT * FROM workouts WHERE user_id = ? AND status = 'active' LIMIT 1").bind(userId).first<Record<string, unknown>>(),
     planId
       ? db
@@ -105,7 +108,10 @@ route('GET', '/api/bootstrap', async ({ env, userId }) => {
   const out: Bootstrap = {
     profile: { name: profile?.name ?? null, age: profile?.age ?? null, height: profile?.height ?? null },
     plans: plans.results.map(
-      (p): PlanSummary => ({ id: p.id, name: p.name, description: p.description, days: Number(p.days), weeks: Number(p.weeks), active: p.id === planId }),
+      (p): PlanSummary => ({
+        id: p.id, name: p.name, description: p.description, days: Number(p.days), weeks: Number(p.weeks), active: p.id === planId,
+        isPublic: p.is_public === 1, shareCode: p.share_code, shareWeights: p.share_weights === 1,
+      }),
     ),
     plan,
     active: active ? toWorkout(active) : null,
@@ -189,6 +195,70 @@ route('POST', '/api/plans/:id/duplicate', async ({ req, env, params, userId }) =
 route('DELETE', '/api/plans/:id', async ({ env, params, userId }) => {
   await deletePlan(env.DB, userId, params.id!);
   return json({ ok: true });
+});
+
+route('POST', '/api/plans/:id/publish', async ({ req, env, params, userId }) => {
+  const b = await body<{ weights?: unknown }>(req).catch(() => ({}) as { weights?: unknown });
+  return json({ code: await publishPlan(env.DB, userId, params.id!, b.weights === true) });
+});
+
+route('POST', '/api/plans/:id/unpublish', async ({ env, params, userId }) => {
+  await unpublishPlan(env.DB, userId, params.id!);
+  return json({ ok: true });
+});
+
+route('GET', '/api/shared/:code', async ({ env, params }) => {
+  // Seven digits are guessable one by one; this keeps guessing slow. A private plan is not
+  // reachable at all, guessed or not.
+  if (!allow(`shared:${env.clientIp ?? 'unknown'}`, LIMITS.sharedPerIp)) throw new HttpError(429, 'too_many', 'Too many tries. Wait a little.');
+  return json(await sharedPlan(env.DB, params.code!));
+});
+
+route('POST', '/api/shared/:code/import', async ({ req, env, params, userId }) => {
+  if (!allow(`shared:${env.clientIp ?? 'unknown'}`, LIMITS.sharedPerIp)) throw new HttpError(429, 'too_many', 'Too many tries. Wait a little.');
+  const b = await body<{ replace?: unknown }>(req).catch(() => ({}) as { replace?: unknown });
+  return json(await importShared(env.DB, userId, params.code!, b.replace === true), 201);
+});
+
+// ---------- photos (docs/EDITOR.md §10)
+/** The phone has already cropped, scaled and re-encoded the photo (which also drops its EXIF and
+ *  its GPS); the server only checks it is a JPEG or WebP of a sane size and stores it once. */
+const MEDIA_MAX = 900_000;
+function sniff(b: Uint8Array): 'image/jpeg' | 'image/webp' | null {
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  const ascii = (from: number, to: number) => String.fromCharCode(...b.slice(from, to));
+  if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'image/webp';
+  return null;
+}
+
+route('POST', '/api/media', async ({ req, env, userId }) => {
+  if (!allow(`media:${userId}`, LIMITS.mediaPerUser)) throw new HttpError(429, 'too_many', 'Too many uploads. Wait a little.');
+  const bytes = new Uint8Array(await req.arrayBuffer());
+  if (bytes.length === 0 || bytes.length > MEDIA_MAX) throw new HttpError(413, 'too_large', 'That photo is too large');
+  const mime = sniff(bytes);
+  if (!mime) throw new HttpError(415, 'not_an_image', 'Only JPEG or WebP photos');
+  const id = Buffer.from(await crypto.subtle.digest('SHA-256', bytes)).toString('hex');
+  await env.DB
+    .prepare('INSERT INTO media (id, user_id, mime, bytes, data, created_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET created_at = excluded.created_at')
+    .bind(id, userId, mime, bytes.length, bytes, nowIso())
+    .run();
+  return json({ id }, 201);
+});
+
+route('GET', '/api/media/:id', async ({ env, params }) => {
+  const row = /^[0-9a-f]{64}$/.test(params.id!)
+    ? await env.DB.prepare('SELECT mime, data FROM media WHERE id = ?').bind(params.id!).first<{ mime: string; data: Uint8Array }>()
+    : null;
+  if (!row) throw new HttpError(404, 'not_found', 'No such photo');
+  // The id is the content's hash, so the bytes behind it never change: cache it for good.
+  return new Response(new Uint8Array(row.data), {
+    headers: {
+      'content-type': row.mime,
+      'cache-control': 'private, max-age=31536000, immutable',
+      'x-content-type-options': 'nosniff',
+      'content-security-policy': "default-src 'none'; sandbox",
+    },
+  });
 });
 
 route('GET', '/api/exercise-names', async ({ env, userId }) => json({ names: await exerciseNames(env.DB, userId) }));
@@ -348,7 +418,11 @@ export async function handle(req: Request, env: Env): Promise<Response> {
     // An allowlist, so a route added later is protected unless someone decides otherwise.
     // Health carries no data and must answer without a session: the container's healthcheck
     // and any proxy in front of it cannot sign in.
-    const userId = PUBLIC.has(url.pathname) ? '' : await requireSession(req, env);
+    // A shared plan's preview is the one page someone without an account may read: the link
+    // arrives in a message, opens in a browser that has never signed in, and has to show what
+    // it is before asking for an email.
+    const open = PUBLIC.has(url.pathname) || (req.method === 'GET' && url.pathname.startsWith('/api/shared/'));
+    const userId = open ? '' : await requireSession(req, env);
     for (const r of routes) {
       if (r.method !== req.method) continue;
       const m = url.pathname.match(r.pattern);
@@ -358,7 +432,7 @@ export async function handle(req: Request, env: Env): Promise<Response> {
     }
     throw new HttpError(404, 'not_found', 'No such endpoint');
   } catch (e) {
-    if (e instanceof HttpError) return json({ error: e.code, message: e.message }, e.status);
+    if (e instanceof HttpError) return json({ ...e.data, error: e.code, message: e.message }, e.status);
     console.error(e);
     return json({ error: 'server', message: 'Something broke on the server' }, 500);
   }
