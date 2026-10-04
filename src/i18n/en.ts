@@ -249,7 +249,6 @@ export const en = {
     reps: 'Reps',
     metres: 'Metres',
     time: 'Time',
-    rptRepsOnly: 'RPT counts reps.',
     role: 'Role',
     sets: 'Sets',
     fewer: 'Fewer sets',
@@ -264,9 +263,9 @@ export const en = {
     load: 'Weight counted as',
     loads: { total: 'Total', per_side: 'Per side', added: 'Added', bodyweight: 'Bodyweight' },
     equipment: 'Equipment',
-    none: 'None',
     plates: 'Plates',
     cable: 'Cable',
+    dumbbells: 'Dumbbells',
     step: 'Weight step',
     backoff: 'RPT back-off per set',
     pct: '%',
@@ -326,6 +325,7 @@ export const en = {
 
   card: {
     role: {
+      warmup: 'Warm-up',
       anchor: 'Anchor',
       base: 'Base',
       second: 'Second base',
@@ -362,7 +362,7 @@ export const en = {
     feeling: 'Feeling',
     copyFailed: 'Could not copy. Long-press the name instead.',
     tapToCopy: 'Double-tap to copy',
-    copied: 'Copied',
+    copied: 'Copied!',
     about: (name: string) => `About ${name}`,
     drop: 'Drop',
     toFailure: ['reps to', 'failure'],

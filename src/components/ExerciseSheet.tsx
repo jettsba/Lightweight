@@ -32,7 +32,7 @@ interface Form {
   photoId: string | null;
 }
 
-const ROLES: Role[] = ['anchor', 'base', 'second', 'isolation', 'finisher'];
+const ROLES: Role[] = ['warmup', 'anchor', 'base', 'second', 'isolation', 'finisher'];
 const LOADS: LoadMode[] = ['total', 'per_side', 'added', 'bodyweight'];
 
 function Seg<V extends string>({
@@ -301,7 +301,7 @@ export function ExerciseSheet({
           <Field label={t.ex.type} field="scheme">
             <Seg value={f.scheme} label={t.ex.type} onChange={setScheme} options={[{ v: 'double', label: t.ex.double }, { v: 'rpt', label: t.ex.rpt }]} />
           </Field>
-          <Field label={t.ex.counts} note={f.scheme === 'rpt' ? t.ex.rptRepsOnly : undefined} field="measure">
+          <Field label={t.ex.counts} field="measure">
             <Seg
               value={f.scheme === 'rpt' ? 'reps' : f.measure}
               label={t.ex.counts}
@@ -357,11 +357,12 @@ export function ExerciseSheet({
 
           <h3 className="xs-h">{t.ex.more}</h3>
           <Field label={t.ex.equipment} field="equipment">
+            {/* Optional, so no "none" button: tapping the chosen one again clears it. */}
             <Seg
-              value={f.equipment ?? 'none'}
+              value={f.equipment ?? ('' as Equipment)}
               label={t.ex.equipment}
-              onChange={(v) => set({ equipment: v === 'none' ? null : v })}
-              options={[{ v: 'none', label: t.ex.none }, { v: 'plates', label: t.ex.plates }, { v: 'cable', label: t.ex.cable }]}
+              onChange={(v) => set({ equipment: f.equipment === v ? null : v })}
+              options={[{ v: 'plates', label: t.ex.plates }, { v: 'cable', label: t.ex.cable }, { v: 'dumbbells', label: t.ex.dumbbells }]}
             />
           </Field>
           {f.load !== 'bodyweight' && (

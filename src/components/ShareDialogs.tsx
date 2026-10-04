@@ -52,7 +52,7 @@ export function ShareDialog({ plan, onClose }: { plan: PlanSummary; onClose: () 
   async function copy() {
     try {
       await navigator.clipboard.writeText(shareUrl(state.code!));
-      toast(t.share.copied, { duration: 1600 });
+      toast(t.share.copied, { duration: 1600, className: 'toast pill' });
     } catch {
       toast.error(t.card.copyFailed);
     }

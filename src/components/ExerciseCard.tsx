@@ -16,6 +16,8 @@ import cableFill from '../assets/equip/cable-fill.png';
 import cableLines from '../assets/equip/cable-lines.png';
 import plateFill from '../assets/equip/plate-fill.png';
 import plateLines from '../assets/equip/plate-lines.png';
+import dumbbellFill from '../assets/equip/dumbbell-fill.png';
+import dumbbellLines from '../assets/equip/dumbbell-lines.png';
 
 const lead = (name: string) => name.slice(0, name.lastIndexOf(' ') + 1);
 const tail = (name: string) => name.slice(name.lastIndexOf(' ') + 1);
@@ -24,6 +26,7 @@ const tail = (name: string) => name.slice(name.lastIndexOf(' ') + 1);
 const EQUIP = {
   plates: { ['--equip-fill' as string]: `url(${plateFill})`, ['--equip-lines' as string]: `url(${plateLines})` },
   cable: { ['--equip-fill' as string]: `url(${cableFill})`, ['--equip-lines' as string]: `url(${cableLines})` },
+  dumbbells: { ['--equip-fill' as string]: `url(${dumbbellFill})`, ['--equip-lines' as string]: `url(${dumbbellLines})` },
 } as const;
 
 // ---------------------------------------------------------------- what a set counts
@@ -376,7 +379,7 @@ export function ExerciseCard({ def, draft, last, variant, error, onChange }: Car
     try {
       await navigator.clipboard.writeText(def.name);
       // Said at the top, where every toast is, rather than as a mark squeezed into the name.
-      toast(t.card.copied, { duration: 1600 });
+      toast(t.card.copied, { duration: 1600, className: 'toast pill' });
     } catch {
       toast.error(t.card.copyFailed);
     }
@@ -401,8 +404,8 @@ export function ExerciseCard({ def, draft, last, variant, error, onChange }: Car
       className={clsx('card', variant, `role-${def.role}`, def.role === 'finisher' && 'finisher')}
       aria-label={`${def.slot}. ${def.name}`}
     >
-      {def.equipment && <span className="c-equip" data-kind={def.equipment} style={EQUIP[def.equipment]} aria-hidden="true" />}
       <header className="c-hd">
+        {def.equipment && <span className="c-equip" data-kind={def.equipment} style={EQUIP[def.equipment]} aria-hidden="true" />}
         <span className="c-no disp">{def.slot}</span>
         <div className="c-name" onPointerUp={tapName} title={t.card.tapToCopy}>
           <h2 className="c-en disp">

@@ -1,8 +1,8 @@
-export type Role = 'anchor' | 'base' | 'second' | 'isolation' | 'finisher';
+export type Role = 'warmup' | 'anchor' | 'base' | 'second' | 'isolation' | 'finisher';
 export type Scheme = 'rpt' | 'double';
 /** What the set counter counts: repetitions, metres (a loaded carry) or seconds (a hold). */
 export type Measure = 'reps' | 'm' | 's';
-export type Equipment = 'plates' | 'cable';
+export type Equipment = 'plates' | 'cable' | 'dumbbells';
 /** RPT back-off from the top set: a percentage of it, or a fixed number of kilograms, per set. */
 export interface RptBackoff {
   mode: 'pct' | 'kg';

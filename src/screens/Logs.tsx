@@ -376,9 +376,9 @@ export function Logs() {
                     <tr>
                       <th>{t.logs.th.date}</th>
                       <th>{t.logs.th.day}</th>
-                      <th>{t.logs.th.week}</th>
+                      <th className="mid">{t.logs.th.week}</th>
                       <th>{t.logs.th.time}</th>
-                      <th>{t.logs.th.exercises}</th>
+                      <th className="mid">{t.logs.th.exercises}</th>
                       <th>{t.logs.th.volume}</th>
                     </tr>
                   </thead>
@@ -396,9 +396,9 @@ export function Logs() {
                           >
                             <td>{t.fmt.date(w.finishedAt ?? w.startedAt)}</td>
                             <td className="day-cell disp">{w.dayCode}</td>
-                            <td className="num">{w.week}</td>
+                            <td className="num mid">{w.week}</td>
                             <td className="num">{w.finishedAt ? fmtClock((Date.parse(w.finishedAt) - Date.parse(w.startedAt)) / 1000) : '—'}</td>
-                            <td className="num">{w.logs.length}</td>
+                            <td className="num mid">{w.logs.length}</td>
                             <td className="num">{showW(toW(workoutVolume(h, w, defs)))}</td>
                           </tr>
                           {isOpen && (

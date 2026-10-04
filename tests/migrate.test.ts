@@ -116,3 +116,15 @@ describe('migration 0007', () => {
     expect(eq('batumi2.b4b')).toBe('cable'); // single-arm cable row, Block 2
   });
 });
+
+describe('migration 0009', () => {
+  it('swaps the role and equipment columns without losing a row or a log', () => {
+    expect(count('SELECT count(*) AS n FROM exercise_logs')).toBe(3);
+    expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+    expect(one('SELECT role, equipment FROM plan_exercises WHERE id = ?', 'batumi.a1')).toEqual({ role: 'anchor', equipment: null });
+    expect(one('SELECT equipment FROM plan_exercises WHERE id = ?', 'batumi.a2')).toEqual({ equipment: 'plates' });
+    expect(one('SELECT equipment FROM plan_exercises WHERE id = ?', 'batumi.a4')).toEqual({ equipment: 'dumbbells' });
+    db.prepare("UPDATE plan_exercises SET role = 'warmup' WHERE id = 'batumi.a2'").run();
+    expect(one('SELECT role FROM plan_exercises WHERE id = ?', 'batumi.a2')).toEqual({ role: 'warmup' });
+  });
+});

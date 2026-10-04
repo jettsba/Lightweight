@@ -78,8 +78,11 @@ export function SharedPlanScreen({ code, signedIn }: { code: string; signedIn: b
     </div>
   ) : (
     <>
-      <h1 className="section-h disp sp-name">{plan.doc.name}</h1>
-      {plan.author && <p className="sp-by">{t.shared.by(plan.author)}</p>}
+      {/* The author follows the name on its last line, in body type: a credit, not a second title. */}
+      <h1 className="section-h sp-name">
+        <span className="disp">{plan.doc.name}</span>
+        {plan.author && <span className="sp-by">{t.shared.by(plan.author)}</span>}
+      </h1>
       {plan.doc.description && <p className="sp-desc">{plan.doc.description}</p>}
       <p className="sp-meta">
         {[t.plans.days(plan.doc.days.length), plan.doc.weeks ? t.plans.weeks(plan.doc.weeks) : null, plan.weights ? t.shared.withWeights : null]

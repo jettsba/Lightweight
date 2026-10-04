@@ -34,8 +34,9 @@ the grain tiles and the kettlebell are generated, and `lever-worm.png` is
 derived from the author's own gym photo `IMG_5109` (`~/Personal/Training/gymPhotos/newPhotos/`),
 cropped to equipment with no people in frame, via `scripts/dither/build_directions.py`.
 
-- `icon_plate.png`, `icon_cable.png` — drawn by hand by the project's author, for this app: red
-  linework over a near-black body. They are the sources of the workout card's equipment markers in
-  `src/assets/equip/`: each becomes two alpha masks, `*-lines` (how red a pixel is) and `*-fill`
-  (the silhouette), cropped to the ink, scaled to one height and quantised to six levels, so the
-  card paints both inks from colour tokens. Regenerate: `python3 scripts/dither/build_equipment.py`.
+- `icon_plate.png`, `icon_cable.png`, `icon_dumbbell.png` — drawn by hand by the project's author,
+  for this app: red linework over a near-black body. They are the sources of the workout card's
+  equipment markers in `src/assets/equip/`: each becomes two one-bit masks, `*-lines` (the
+  linework, screened with the same mezzotint worms as the home photo, `dither.py` `worm`) and
+  `*-fill` (the silhouette), so the card paints both inks from colour tokens. Regenerate:
+  `python3 scripts/dither/build_equipment.py`.

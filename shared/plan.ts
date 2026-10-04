@@ -204,7 +204,7 @@ export function docFromPlan(plan: Plan, dayIds: Record<string, string>): PlanDoc
 
 const SCHEMES: Scheme[] = ['double', 'rpt'];
 const MEASURES: Measure[] = ['reps', 'm', 's'];
-const ROLES: Role[] = ['anchor', 'base', 'second', 'isolation', 'finisher'];
+const ROLES: Role[] = ['warmup', 'anchor', 'base', 'second', 'isolation', 'finisher'];
 const LOADS: LoadMode[] = ['total', 'per_side', 'added', 'bodyweight'];
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max * 2) : '');
@@ -248,7 +248,7 @@ export function readDoc(raw: unknown): PlanDoc {
             ranges: scheme === 'rpt' ? ranges : ranges.slice(0, 1),
             initialWeight: x.initialWeight === null || x.initialWeight === undefined ? null : numOr(x.initialWeight, -1),
             load,
-            equipment: x.equipment === 'plates' || x.equipment === 'cable' ? x.equipment : null,
+            equipment: x.equipment === 'plates' || x.equipment === 'cable' || x.equipment === 'dumbbells' ? x.equipment : null,
             step: load === 'bodyweight' ? numOr(x.step, 0) : numOr(x.step, 0),
             rpt: scheme === 'rpt' && rpt ? { mode: rpt.mode === 'kg' ? 'kg' : 'pct', value: numOr(rpt.value, 0) } : null,
             hasDrop: x.hasDrop === true,
