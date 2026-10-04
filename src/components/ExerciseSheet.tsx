@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { fmtDuration, parseDuration, parseInteger, parseNumber } from '../../shared/format';
 import { type ExerciseDoc, type Issue, LIMITS, rptRanges, validateExercise } from '../../shared/plan';
 import { nameKey } from '../../shared/program';
@@ -235,7 +236,9 @@ export function ExerciseSheet({
     />
   );
 
-  return (
+  // On the body, not inside the card: a card isolates its own stacking, and the page's header and
+  // action bar would paint over anything opened from within it.
+  return createPortal(
     <div className="xs-layer" data-phase={phase} onAnimationEnd={() => phase === 'in' && setPhase('open')}>
       <div className="xs" role="dialog" aria-modal="true" aria-label={isNew ? t.ex.addTitle : t.ex.editTitle}>
         <div className="xs-hd">
@@ -410,12 +413,13 @@ export function ExerciseSheet({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
 /** "3 × 8–12", "3 × RPT", "2 × 40 m", "3 × 0:30–1:00": the line under a name in the editor. */
-export function prescription(e: ExerciseDoc, metres: string): string {
+export function prescription(e: Pick<ExerciseDoc, 'scheme' | 'sets' | 'measure'> & { ranges: readonly (readonly [number, number])[] }, metres: string): string {
   if (e.scheme === 'rpt') return `${e.sets} × RPT`;
   const [lo, hi] = e.ranges[0] ?? [0, 0];
   const f = (n: number) => (e.measure === 's' ? fmtDuration(n) : String(n));

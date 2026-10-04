@@ -155,7 +155,9 @@ DELETE FROM plan_exercises
 Block 2's rows with history in Block 1 (bench, RDL, farmer's walk…) carry it over by name
 (§3.2).
 
-### 2.4 Migration `0007_media.sql` (Phase 5)
+### 2.4 Migration `0008_media.sql` (Phase 5)
+
+(`0007_batumi_equipment.sql` shipped in Phase 3: a first guess at Batumi's equipment markers.)
 
 ```sql
 CREATE TABLE media (

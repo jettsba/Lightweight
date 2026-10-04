@@ -8,9 +8,20 @@ import {
 } from '../../shared/progression';
 import type { ExerciseDef, ExerciseLog, FeelingMark, SaveExerciseBody, SetEntry } from '../../shared/types';
 import type { CardDraft } from '../lib/draft';
-import { fmtWeight, parseWeightKg, type UnitSystem, useUnits } from '../lib/units';
+import { fmtWeight, parseWeightKg, parseWeightNear, type UnitSystem, useUnits } from '../lib/units';
 import { type T, tNow, useT } from '../lib/i18n';
 import { Icon } from './Icon';
+import { InfoSheet } from './InfoSheet';
+import cableDot from '../assets/equip/cable-dot.png';
+import cableGrain from '../assets/equip/cable-grain.png';
+import plateDot from '../assets/equip/plate-dot.png';
+import plateGrain from '../assets/equip/plate-grain.png';
+
+/** Both treatments ride along until the owner picks one (html[data-equip] switches). */
+const EQUIP = {
+  plates: { ['--equip-grain' as string]: `url(${plateGrain})`, ['--equip-dot' as string]: `url(${plateDot})` },
+  cable: { ['--equip-grain' as string]: `url(${cableGrain})`, ['--equip-dot' as string]: `url(${cableDot})` },
+} as const;
 
 // ---------------------------------------------------------------- what a set counts
 
@@ -35,6 +46,12 @@ function entryOf(def: ExerciseDef, idx: number, weight: number | null, v: number
 }
 
 // ---------------------------------------------------------------- draft <-> body
+
+/** The weights a card can show unprompted; typed text equal to one of them means that weight. */
+export function knownWeights(def: ExerciseDef, last: ExerciseLog | null): (number | null)[] {
+  const s = suggest(def, last);
+  return [last?.weight ?? null, s.weight, def.initialWeight];
+}
 
 export function freshDraft(def: ExerciseDef, last: ExerciseLog | null, sys: UnitSystem): CardDraft {
   const s = suggest(def, last);
@@ -69,7 +86,9 @@ export function draftFromLog(def: ExerciseDef, log: ExerciseLog, sys: UnitSystem
 export type BuildResult = { empty: true } | { empty: false; error: string } | { empty: false; error: null; body: SaveExerciseBody };
 
 /** Validates a card and turns it into the request body. Empty cards are skipped, not saved. */
-export function buildBody(def: ExerciseDef, d: CardDraft, sys: UnitSystem): BuildResult {
+/** `known`: weights this card was shown with (last time, the suggestion, the plan's start), so a
+ *  weight left as shown is saved as that weight. */
+export function buildBody(def: ExerciseDef, d: CardDraft, sys: UnitSystem, known: (number | null)[] = []): BuildResult {
   const raw = d.sets.slice(0, def.sets);
   const values = raw.map((t) => (t.trim() === '' ? null : parseSet(def, t)));
   const drop = d.dropReps.trim() === '' ? null : parseInteger(d.dropReps);
@@ -87,7 +106,7 @@ export function buildBody(def: ExerciseDef, d: CardDraft, sys: UnitSystem): Buil
       // A carry or a hold may be logged before the weight is: the distance or time is the point.
       if (def.measure === 'reps') return { empty: false, error: t.errNoWeight };
     } else {
-      weight = parseWeightKg(d.weight, sys);
+      weight = parseWeightNear(d.weight, sys, known);
       if (weight === null) return { empty: false, error: t.errWeight };
     }
   }
@@ -331,18 +350,17 @@ export interface CardProps {
 }
 
 export function ExerciseCard({ def, draft, last, variant, error, onChange }: CardProps) {
-  const [copied, setCopied] = useState(false);
+  const [info, setInfo] = useState(false);
   const lastTap = useRef(0);
   const t = useT();
   const sys = useUnits((s) => s.sys);
   const suggestion = suggest(def, last);
   const n = def.sets;
-  const weight = parseWeightKg(draft.weight, sys);
+  const weight = parseWeightNear(draft.weight, sys, knownWeights(def, last));
   const weights = setWeights(def, weight);
   const weightInvalid = draft.weight.trim() !== '' && weight === null;
   const scheme = schemeText(t, def);
   const drop = def.hasDrop;
-  const showWm = variant === 'full' && (def.role === 'anchor' || def.role === 'base');
 
   const setSet = (i: number, v: string) => {
     const sets = [...draft.sets];
@@ -354,8 +372,8 @@ export function ExerciseCard({ def, draft, last, variant, error, onChange }: Car
   async function copy() {
     try {
       await navigator.clipboard.writeText(def.name);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1200);
+      // Said at the top, where every toast is, rather than as a mark squeezed into the name.
+      toast(t.card.copied, { duration: 1600 });
     } catch {
       toast.error(t.card.copyFailed);
     }
@@ -377,31 +395,30 @@ export function ExerciseCard({ def, draft, last, variant, error, onChange }: Car
 
   return (
     <article
-      className={clsx('card', variant, `role-${def.role}`, showWm && 'has-wm', def.role === 'finisher' && 'finisher')}
+      className={clsx('card', variant, `role-${def.role}`, def.role === 'finisher' && 'finisher')}
       aria-label={`${def.slot}. ${def.name}`}
     >
-      {showWm && (
-        <span className="wm tile" aria-hidden="true">
-          {def.slot.replace(/\D/g, '')}
-        </span>
-      )}
+      {def.equipment && <span className="c-equip" data-kind={def.equipment} style={EQUIP[def.equipment]} aria-hidden="true" />}
       <header className="c-hd">
         <span className="c-no disp">{def.slot}</span>
-        <div className="c-name" data-copied={copied || undefined} onPointerUp={tapName} title={t.card.tapToCopy}>
+        <div className="c-name" onPointerUp={tapName} title={t.card.tapToCopy}>
           <h2 className="c-en disp">
             {def.name}
-            <i className="copied" aria-hidden="true">
-              <Icon name="check" />
-            </i>
+            <button
+              type="button"
+              className="c-info"
+              aria-label={t.card.about(def.name)}
+              // Its own tap: not half of a double-tap on the name.
+              onPointerUp={(e) => e.stopPropagation()}
+              onClick={() => setInfo(true)}
+            >
+              <Icon name="info" />
+            </button>
           </h2>
-          <p className="c-ru">
-            {def.subtitle}
-          </p>
-          <span className="sr-only" aria-live="polite">
-            {copied ? t.card.copied : ''}
-          </span>
+          {def.subtitle && <p className="c-ru">{def.subtitle}</p>}
         </div>
       </header>
+      {info && <InfoSheet def={def} onClose={() => setInfo(false)} />}
 
       <div className="load">
         <WeightBox def={def} value={draft.weight} invalid={weightInvalid} onChange={(v) => onChange({ weight: v })} />

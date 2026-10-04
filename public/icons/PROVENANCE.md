@@ -33,3 +33,9 @@ The in-app dither masks in `src/assets/dither/` come from the same pipeline:
 the grain tiles and the kettlebell are generated, and `lever-worm.png` is
 derived from the author's own gym photo `IMG_5109` (`~/Personal/Training/gymPhotos/newPhotos/`),
 cropped to equipment with no people in frame, via `scripts/dither/build_directions.py`.
+
+- `icon_plate.png`, `icon_cable.png` — drawn by hand by the project's author, for this app. They
+  are the sources of the workout card's equipment markers in `src/assets/equip/`, which keep only
+  their alpha (cropped to the ink, scaled to one height; `*-grain` quantised to six levels,
+  `*-dot` re-screened to one bit by `dither.py` `stipple`). Regenerate:
+  `python3 scripts/dither/build_equipment.py`.

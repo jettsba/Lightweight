@@ -48,6 +48,16 @@ export function parseWeightKg(text: string, sys: UnitSystem): number | null {
   return sys === 'imperial' ? lbToKg(n) : n;
 }
 
+/** A typed weight, snapped to a known one when the text is exactly how that one is shown. Pounds
+ *  show one decimal (≈ 0.045 kg), so "165.3" read back is 74.98 kg; when 165.3 is just the 75 kg
+ *  it was shown for, the weight is 75 — not a change nobody made. */
+export function parseWeightNear(text: string, sys: UnitSystem, known: (number | null | undefined)[]): number | null {
+  const kg = parseWeightKg(text, sys);
+  if (kg === null || sys === 'metric') return kg;
+  const shown = fmtWeight(kg, sys);
+  return known.find((k): k is number => typeof k === 'number' && fmtWeight(k, sys) === shown) ?? kg;
+}
+
 /** A typed length, in whatever unit is on screen, back to centimetres for storage. */
 export function parseLengthCm(text: string, sys: UnitSystem): number | null {
   const n = parseNumber(text);

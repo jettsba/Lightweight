@@ -187,6 +187,12 @@ export const en = {
     },
   },
 
+  info: {
+    tips: 'Tips',
+    noTips: 'No tips for this exercise yet. They are added in the plan editor.',
+    technique: 'How to do it',
+  },
+
   ex: {
     addTitle: 'Add exercise',
     editTitle: 'Exercise',
@@ -310,6 +316,7 @@ export const en = {
     copyFailed: 'Could not copy. Long-press the name instead.',
     tapToCopy: 'Double-tap to copy',
     copied: 'Copied',
+    about: (name: string) => `About ${name}`,
     drop: 'Drop',
     toFailure: ['reps to', 'failure'],
     dropAria: (name: string) => `${name} drop set, reps to failure`,

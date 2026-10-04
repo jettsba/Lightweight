@@ -105,3 +105,14 @@ describe('migration 0006', () => {
     expect(one('SELECT superset_group FROM plan_exercises WHERE id = ?', 'batumi2.c2b')).toEqual({ superset_group: 'batumi2.c2' });
   });
 });
+
+describe('migration 0007', () => {
+  it('marks Batumi equipment by its loading', () => {
+    const eq = (id: string) => one<{ equipment: string | null }>('SELECT equipment FROM plan_exercises WHERE id = ?', id).equipment;
+    expect(eq('batumi.a2')).toBe('plates'); // hack squat, per side
+    expect(eq('batumi.a6a')).toBe('cable'); // overhead rope extension
+    expect(eq('batumi.c2p')).toBe('plates'); // calf raise on the leg press
+    expect(eq('batumi.a1')).toBeNull(); // bench press: a barbell
+    expect(eq('batumi2.b4b')).toBe('cable'); // single-arm cable row, Block 2
+  });
+});

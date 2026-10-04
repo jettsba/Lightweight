@@ -4,7 +4,7 @@ import { pagesOf } from '../../shared/program';
 import type { WorkoutDetail } from '../../shared/types';
 import { Clock, useElapsed } from '../components/Clock';
 import { ConfirmDialog } from '../components/Dialogs';
-import { buildBody, draftFromLog, ExerciseCard, freshDraft } from '../components/ExerciseCard';
+import { buildBody, draftFromLog, ExerciseCard, freshDraft, knownWeights } from '../components/ExerciseCard';
 import { Header } from '../components/Header';
 import { Icon } from '../components/Icon';
 import { api } from '../lib/api';
@@ -140,7 +140,7 @@ export function WorkoutScreen({ id }: { id: string }) {
     for (const def of defs) {
       const d = drafts[def.id];
       if (!d) continue;
-      const r = buildBody(def, d, sys);
+      const r = buildBody(def, d, sys, knownWeights(def, detail.last[def.id] ?? null));
       if (r.empty) continue;
       if (r.error !== null) {
         errs[def.id] = r.error;
@@ -199,7 +199,7 @@ export function WorkoutScreen({ id }: { id: string }) {
     for (let i = 0; i < pages.length; i++) {
       const pending = (pages[i] ?? []).some((def) => {
         const d = drafts[def.id];
-        return d?.dirty && !buildBody(def, d, sys).empty;
+        return d?.dirty && !buildBody(def, d, sys, knownWeights(def, detail.last[def.id] ?? null)).empty;
       });
       if (pending && !(await savePage(i))) {
         setPage(i);

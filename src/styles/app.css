@@ -777,23 +777,38 @@ input::placeholder {
   padding-top: 14px;
   border-top: 1.5px dashed var(--red);
 }
-.wm {
+/* Equipment marker: the author's drawing of plates or a cable stack, in the card's top-right
+   corner behind the name, which may run over it. Painted through a mask so the colour is a token
+   and the strength one variable. `html[data-equip]` picks the treatment while the owner chooses. */
+.c-equip {
   position: absolute;
-  right: -8px;
-  top: -34px;
-  height: 154px;
-  overflow: hidden;
-  font: 900 250px/0.8 var(--font);
-  font-stretch: 75%;
-  color: var(--red);
-  opacity: 0.62;
+  top: 0;
+  right: -10px;
+  width: 116px;
+  height: 84px;
+  background: var(--equip-ink, var(--red));
+  opacity: var(--equip-o, 0.42);
+  -webkit-mask: var(--equip-grain) right top / contain no-repeat;
+  mask: var(--equip-grain) right top / contain no-repeat;
   pointer-events: none;
   z-index: -1;
-  --m: var(--grain-50);
 }
-.card.role-base .wm {
-  color: var(--fg);
-  opacity: 0.16;
+/* One-bit dots carry half the ink of the grain, so they need more of it to read the same. */
+html[data-equip~='dot'] .c-equip {
+  -webkit-mask-image: var(--equip-dot);
+  mask-image: var(--equip-dot);
+  --equip-o: 0.72;
+}
+html[data-equip~='bone'] .c-equip {
+  --equip-ink: var(--fg);
+  --equip-o: 0.2;
+}
+html[data-equip~='dot'][data-equip~='bone'] .c-equip {
+  --equip-o: 0.34;
+}
+.compact .c-equip {
+  width: 92px;
+  height: 66px;
 }
 .c-hd {
   position: relative;
@@ -809,39 +824,25 @@ input::placeholder {
   user-select: none;
   -webkit-user-select: none;
 }
-/* The slot numeral behind the card is decoration; the name still gets to stop short of it. */
-.card.has-wm .c-name {
-  padding-right: 74px;
-}
-/* The confirmation has no size at all — zero box, absolutely positioned mark — so it can
-   neither widen the name nor grow its line. It rides out of the last word and fades back. */
-.c-en .copied {
+/* (i) after the last word of the name: small to look at, 44 px to hit. */
+.c-info {
   position: relative;
-  display: inline-block;
-  width: 0;
-  height: 0;
-  overflow: visible;
-  vertical-align: baseline;
-  pointer-events: none;
+  display: inline-grid;
+  place-items: center;
+  width: 0.5em;
+  height: 0.5em;
+  margin-left: 0.22em;
+  vertical-align: 0.12em;
+  color: var(--muted);
 }
-.c-en .copied .i {
+.c-info .i {
+  width: 100%;
+  height: 100%;
+}
+.c-info::after {
+  content: '';
   position: absolute;
-  left: 12px;
-  top: -0.8em;
-  width: 0.62em;
-  height: 0.62em;
-  color: var(--red-t);
-  opacity: 0;
-  transform: translateX(-8px);
-  transition:
-    opacity 160ms var(--ease-out),
-    transform 260ms var(--ease-out);
-}
-/* An attribute, not a class: `.done` is already the finish screen's block, and a card that
-   matched it turned its own name into a flex column. */
-.c-name[data-copied] .copied .i {
-  opacity: 1;
-  transform: translateX(0);
+  inset: -14px;
 }
 .c-no {
   font-size: 76px;
@@ -858,9 +859,6 @@ input::placeholder {
   font-size: 44px;
   line-height: 0.88;
   overflow-wrap: anywhere;
-}
-.full .c-en {
-  max-width: 250px;
 }
 .compact .c-en {
   font-size: 26px;
@@ -3099,4 +3097,38 @@ table.log tr.row {
   margin-top: 14px;
   padding-top: 0;
   border-top: 0;
+}
+
+/* ---------------------------------------------------------------- exercise info */
+
+.info-sub {
+  margin: 16px 0 0;
+  color: var(--muted);
+}
+.info-rx {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 16px 0 0;
+  font-size: 32px;
+  line-height: 1;
+}
+.info-rx span {
+  font: 500 12px/1 var(--font);
+  color: var(--muted);
+}
+.info-tips {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-line;
+  text-transform: none;
+}
+.info-go {
+  text-decoration: none;
+  font-size: 28px;
+}
+.info-go .i {
+  width: 26px;
+  height: 26px;
 }

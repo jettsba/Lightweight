@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fmtKg } from '../shared/format';
 import {
-  cmToIn, fmtLength, fmtWeight, inToCm, kgToLb, lbToKg, parseLengthCm, parseWeightKg,
+  cmToIn, fmtLength, fmtWeight, inToCm, kgToLb, lbToKg, parseLengthCm, parseWeightKg, parseWeightNear,
 } from '../src/lib/units';
 
 describe('metric is untouched', () => {
@@ -49,5 +49,13 @@ describe('imperial conversion', () => {
   it('converts a difference the same way (no offset)', () => {
     // A trend delta is a difference, so the plain factor applies — 0.5 kg reads as 1.1 lb.
     expect(fmtWeight(0.5, 'imperial')).toBe('1.1');
+  });
+});
+
+describe('a weight left as shown', () => {
+  it('reads back as the kilograms it came from, so nothing looks changed', () => {
+    for (const kg of [20, 22.5, 61.25, 75, 77.5, 102.5]) expect(parseWeightNear(fmtWeight(kg, 'imperial'), 'imperial', [null, kg])).toBe(kg);
+    // A number typed by hand is still read as typed.
+    expect(parseWeightNear('170', 'imperial', [75])).toBeCloseTo(77.11, 2);
   });
 });
