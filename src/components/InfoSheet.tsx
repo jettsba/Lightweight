@@ -45,7 +45,7 @@ export function InfoSheet({ def, onClose }: { def: ExerciseDef; onClose: () => v
           {def.photoId && <img className="info-photo" src={mediaUrl(def.photoId)} alt={t.ex.photoAlt(def.name)} />}
           {def.subtitle && <p className="info-sub">{def.subtitle}</p>}
           <p className="info-rx disp">
-            {prescription(def, t.unit.m)}
+            {prescription(def, t.unit.m, t.unit.s)}
             <span>{t.card.role[def.role]}</span>
           </p>
           <h3 className="xs-h">{t.info.tips}</h3>

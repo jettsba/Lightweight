@@ -101,7 +101,7 @@ export function SharedPlanScreen({ code, signedIn }: { code: string; signedIn: b
                 <li key={i}>
                   <span className="sp-slot disp">{slots[i]}</span>
                   <span className="sp-ex">{e.name}</span>
-                  <span className="sp-rx">{prescription(e, t.unit.m)}</span>
+                  <span className="sp-rx">{prescription(e, t.unit.m, t.unit.s)}</span>
                 </li>
               ))}
             </ol>

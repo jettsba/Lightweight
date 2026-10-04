@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { Toaster } from 'sonner';
 import { Header } from './components/Header';
 import { Pill } from './components/Pill';
+import { Stage } from './components/Stage';
 import { match, navigate, usePath } from './lib/router';
 import { useT } from './lib/i18n';
 import { useApp } from './lib/store';
@@ -131,7 +132,12 @@ export function App() {
   const fixed = path.startsWith('/workout/') || path === '/profile/body';
   return (
     <div className={clsx('app', (path === '/profile/data' || path === '/logs') && 'wide', fixed && 'fixed-height')}>
-      <Screen path={path} />
+      {/* On a laptop: the stage on the left, the app as a column on the right. On a phone the
+          column is `display: contents` and the stage is not shown, so nothing changes there. */}
+      <Stage />
+      <div className="col">
+        <Screen path={path} />
+      </div>
       {/* Lets a tap raise the keyboard before the field that needs it exists (components/ValueSheet).
           Editable, or iOS raises nothing; parked at the top, or iOS pans the page to show it. */}
       <input id="kb-prime" className="kb-prime" inputMode="decimal" autoComplete="off" tabIndex={-1} aria-hidden="true" />

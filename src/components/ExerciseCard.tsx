@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { fmtDuration, parseDuration, parseInteger, parseNumber } from '../../shared/format';
+import { parseDuration, parseInteger, parseNumber } from '../../shared/format';
 import { rangeFor } from '../../shared/program';
 import {
   defaultWeight, dropWeight, evaluateSet, roundTo, type SetStatus, setValue, setWeights, suggest, type Suggestion, usesWeight,
@@ -38,9 +38,10 @@ function parseSet(def: ExerciseDef, text: string): number | null {
   return def.measure === 'm' ? parseNumber(text) : parseInteger(text);
 }
 
-/** A stored set value as the field shows it. */
-export function showSet(def: Pick<ExerciseDef, 'measure'>, v: number): string {
-  return def.measure === 's' ? fmtDuration(v) : String(v);
+/** A stored set value as the field shows it. Time is plain seconds — "90", not "1:30": it is
+ *  what fits a set's cell, and one format reads faster mid-set than two. */
+export function showSet(_def: Pick<ExerciseDef, 'measure'>, v: number): string {
+  return String(v);
 }
 
 function entryOf(def: ExerciseDef, idx: number, weight: number | null, v: number | null): SetEntry {
@@ -147,9 +148,9 @@ function schemeText(t: T, def: ExerciseDef): { main: string; sub: string } {
   // The prescription itself is the program's, so "RPT" and the numbers stay as written.
   if (def.scheme === 'rpt') return { main: `${n} × RPT`, sub };
   const [lo, hi] = rangeFor(def, 0);
-  if (def.measure === 's') return { main: lo === hi ? `${n} × ${fmtDuration(hi)}` : `${n} × ${fmtDuration(lo)}–${fmtDuration(hi)}`, sub };
   const span = lo === hi ? `${hi}` : `${lo}–${hi}`;
-  return { main: def.measure === 'm' ? `${n} × ${span} ${t.unit.m}` : `${n} × ${span}`, sub };
+  const unit = def.measure === 'm' ? ` ${t.unit.m}` : def.measure === 's' ? ` ${t.unit.s}` : '';
+  return { main: `${n} × ${span}${unit}`, sub };
 }
 
 /** A weight with the unit kept quiet, so the number reads at a glance. */
@@ -304,21 +305,20 @@ function RepInput({
   return (
     <input
       className={clsx('rin', className)}
-      // A time needs a separator; the decimal pad has one, and "1.30" reads as 1:30.
-      inputMode={timed ? 'decimal' : 'numeric'}
+      inputMode="numeric"
       enterKeyHint="next"
       autoComplete="off"
-      maxLength={timed ? 5 : def.measure === 'm' ? 4 : 3}
+      maxLength={timed || def.measure === 'm' ? 4 : 3}
       placeholder={showSet(def, hi)}
       value={value}
       aria-label={
         def.measure === 'm'
           ? t.card.walkAria(def.name, idx + 1, hi, statusText(t, status))
           : timed
-            ? t.card.timeAria(def.name, idx + 1, fmtDuration(lo), fmtDuration(hi), statusText(t, status))
+            ? t.card.timeAria(def.name, idx + 1, String(lo), String(hi), statusText(t, status))
             : t.card.setAria(def.name, idx + 1, lo, hi, statusText(t, status))
       }
-      onChange={(e) => onChange(e.target.value.replace(timed ? /[^\d.,:]/g : /\D/g, ''))}
+      onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
     />
   );
 }
@@ -500,7 +500,7 @@ export function ExerciseCard({ def, draft, last, variant, error, onChange }: Car
                 <div key={i} className={clsx('cell', status)}>
                   <RepInput def={def} idx={i} value={v} onChange={(val) => setSet(i, val)} />
                   <Mark status={status} />
-                  {def.measure === 'm' && <span className="unit">{t.unit.m}</span>}
+                  {def.measure !== 'reps' && <span className="unit">{def.measure === 'm' ? t.unit.m : t.unit.s}</span>}
                 </div>
               );
             })}

@@ -1,7 +1,7 @@
 import { Dialog } from '@base-ui/react/dialog';
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
-import { fmtClock, fmtDuration, fmtKg } from '../../shared/format';
+import { fmtClock, fmtKg } from '../../shared/format';
 import { setValue } from '../../shared/progression';
 import type { AchievementKind, WorkoutDetail, WorkoutSummary } from '../../shared/types';
 import { QUOTES } from '../content/quotes';
@@ -127,8 +127,8 @@ export function Done({ id }: { id: string }) {
                     </span>
                     <span className="v disp">
                       {l.weight !== null && `${t.fmt.load(e.load, l.weight)} · `}
-                      {done.map((v) => (v === null ? '—' : e.measure === 's' ? fmtDuration(v) : fmtKg(v))).join(' · ')}
-                      {e.measure === 'm' ? ` ${t.unit.m}` : ''}
+                      {done.map((v) => (v === null ? '—' : fmtKg(v))).join(' · ')}
+                      {e.measure === 'm' ? ` ${t.unit.m}` : e.measure === 's' ? ` ${t.unit.s}` : ''}
                       {l.dropReps !== null && ` + ${l.dropReps}`}
                     </span>
                   </li>,

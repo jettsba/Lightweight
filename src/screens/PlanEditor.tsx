@@ -320,7 +320,7 @@ export function PlanEditor({ id }: { id: string | null }) {
                     <span className="pe-name-l">
                       <b>{it.name || '—'}</b>
                       <span>
-                        {prescription(it, t.unit.m)}
+                        {prescription(it, t.unit.m, t.unit.s)}
                         {it.hasDrop ? ` · ${t.card.drop.toLowerCase()}` : ''}
                       </span>
                     </span>

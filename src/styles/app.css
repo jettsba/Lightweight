@@ -632,20 +632,6 @@ input::placeholder {
   min-height: 36px;
 }
 
-/* The thumb zone is a phone rule. On a desktop it is just a hole, so the column closes up. */
-@media (min-width: 900px) and (pointer: fine) {
-  .home {
-    min-height: 0;
-  }
-  .home .spacer {
-    flex: 0;
-    min-height: 28px;
-  }
-  .btn-go {
-    height: 60px;
-  }
-}
-
 /* ---------------------------------------------------------------- workout */
 
 .wk {
@@ -809,6 +795,14 @@ input::placeholder {
    so the header is at least as tall as the drawing, and it never reaches the weight below. */
 .c-hd:has(> .c-equip) {
   min-height: 84px;
+}
+/* The right three fifths of the drawing are its own: the name wraps before it rather than
+   running over. The left edge may still sit behind the last letters. */
+.c-hd:has(> .c-equip) .c-name {
+  padding-right: 64px;
+}
+.compact .c-hd:has(> .c-equip) .c-name {
+  padding-right: 51px;
 }
 .compact .c-hd:has(> .c-equip) {
   min-height: 66px;
@@ -3403,5 +3397,106 @@ table.log .mid {
    line. The grey rule only separates the exercises inside. */
 .ss-mark + .card.compact {
   border-top: 0;
-  padding-top: 4px;
+  padding-top: 0;
+  margin-top: -8px;
+}
+
+/* Plans: the two ways to get a new plan sit at the bottom, in reach of the thumb. */
+.plans-screen {
+  padding-bottom: max(18px, calc(var(--safe-bottom) - var(--vh-gap, 0px)));
+}
+.plans-screen .spacer {
+  flex: 1;
+  min-height: 12px;
+}
+.plan-list .pl-name {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.plan-list li[data-active='true'] .pl-name {
+  cursor: default;
+}
+
+/* ---------------------------------------------------------------- desktop: stage + column */
+
+/* On a phone the column is invisible to layout and the stage does not exist. */
+.col {
+  display: contents;
+}
+.stage {
+  display: none;
+}
+
+/* A laptop or a desktop with a mouse. The app stays the column it was designed as — its controls
+   are built for a thumb and a phone's line length — set dead centre where the eye already is, on
+   its own ink, framed by a hairline. Behind it the whole screen is the gym photograph, dimmed far
+   down and fading to black towards the column: atmosphere, not content, so nothing competes with
+   the app. The data page is a dashboard and keeps the full width. */
+@media (min-width: 1024px) and (pointer: fine) {
+  :root {
+    --colw: 600px;
+    --gutter: 32px;
+  }
+  .app:not(.wide) .col {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    width: var(--colw);
+    min-height: 100dvh;
+    margin: 0 auto;
+    background: var(--ground);
+    box-shadow:
+      -1.5px 0 0 var(--line-2),
+      1.5px 0 0 var(--line-2);
+  }
+  /* Fixed screens (workout, body) are laid out to the window height inside the column instead
+     of pinning the whole app to the viewport. */
+  .app.fixed-height:not(.wide) {
+    position: static;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .app.fixed-height:not(.wide) .col {
+    height: 100dvh;
+    min-height: 0;
+  }
+  .app.fixed-height:not(.wide) .screen,
+  .home-screen,
+  .plans-screen {
+    /* No home indicator here, but the last button still wants air under it. */
+    padding-bottom: 28px;
+  }
+  .app:not(.wide) .stage {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    color: var(--red);
+    pointer-events: none;
+  }
+  .stage-art {
+    position: absolute;
+    inset: 0;
+  }
+  .stage-art .mask {
+    position: absolute;
+    inset: 0;
+    --mp: 50% 40%;
+    opacity: 0.2;
+    /* Bright at the edges of the screen, gone towards the middle where the column stands. */
+    -webkit-mask-image: var(--m), radial-gradient(ellipse 70% 90% at 50% 50%, transparent 30%, #000 85%);
+    mask-image: var(--m), radial-gradient(ellipse 70% 90% at 50% 50%, transparent 30%, #000 85%);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+    -webkit-mask-size: cover, 100% 100%;
+    mask-size: cover, 100% 100%;
+  }
+  /* Sheets open over the column, not across the screen. */
+  .xs-layer,
+  .v-layer {
+    left: calc(50% - var(--colw) / 2);
+    width: var(--colw);
+  }
 }

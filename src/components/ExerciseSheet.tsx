@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { fmtDuration, parseDuration, parseInteger, parseNumber } from '../../shared/format';
+import { parseDuration, parseInteger, parseNumber } from '../../shared/format';
 import { type ExerciseDoc, type Issue, LIMITS, rptRanges, validateExercise } from '../../shared/plan';
 import { nameKey } from '../../shared/program';
 import type { Equipment, LoadMode, Measure, Role, Scheme } from '../../shared/types';
@@ -78,7 +78,8 @@ export function ExerciseSheet({
   const t = useT();
   const sys = useUnits((s) => s.sys);
   const timed = (m: Measure) => m === 's';
-  const showRange = (m: Measure, n: number) => (timed(m) ? fmtDuration(n) : String(n));
+  // Seconds, as the card shows them; typing 1:30 still works and becomes 90.
+  const showRange = (_m: Measure, n: number) => String(n);
   const showW = (kg: number) => fmtWeight(kg, sys);
 
   const [f, setF] = useState<Form>(() => ({
@@ -227,7 +228,7 @@ export function ExerciseSheet({
   function setMeasure(measure: Measure) {
     if (measure === f.measure) return;
     // Sensible starting targets in the new unit, rather than "8–12" read as seconds.
-    const preset: Record<Measure, [string, string]> = { reps: ['8', '12'], m: ['40', '40'], s: ['0:30', '1:00'] };
+    const preset: Record<Measure, [string, string]> = { reps: ['8', '12'], m: ['40', '40'], s: ['30', '60'] };
     set({ measure, ranges: [preset[measure]] });
   }
 
@@ -465,10 +466,13 @@ export function ExerciseSheet({
 }
 
 /** "3 × 8–12", "3 × RPT", "2 × 40 m", "3 × 0:30–1:00": the line under a name in the editor. */
-export function prescription(e: Pick<ExerciseDoc, 'scheme' | 'sets' | 'measure'> & { ranges: readonly (readonly [number, number])[] }, metres: string): string {
+export function prescription(
+  e: Pick<ExerciseDoc, 'scheme' | 'sets' | 'measure'> & { ranges: readonly (readonly [number, number])[] },
+  metres: string,
+  seconds: string,
+): string {
   if (e.scheme === 'rpt') return `${e.sets} × RPT`;
   const [lo, hi] = e.ranges[0] ?? [0, 0];
-  const f = (n: number) => (e.measure === 's' ? fmtDuration(n) : String(n));
-  const span = lo === hi ? f(hi) : `${f(lo)}–${f(hi)}`;
-  return `${e.sets} × ${span}${e.measure === 'm' ? ` ${metres}` : ''}`;
+  const span = lo === hi ? `${hi}` : `${lo}–${hi}`;
+  return `${e.sets} × ${span}${e.measure === 'm' ? ` ${metres}` : e.measure === 's' ? ` ${seconds}` : ''}`;
 }

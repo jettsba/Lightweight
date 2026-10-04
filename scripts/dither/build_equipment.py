@@ -54,8 +54,12 @@ def place(mask, scale):
     return out
 
 
+# Equal ink is the start, not the rule: a round plate at equal ink still reads a touch light next
+# to the hard edges of the stack, so it gets a little more (the owner's eye, not arithmetic).
+WEIGHT = {"plate": 1.16}
+
 for name, (lines, alpha, fit, area) in drawings.items():
-    scale = fit * (target / area) ** 0.5
+    scale = min(fit, fit * (target * WEIGHT.get(name, 1.0) / area) ** 0.5)
     save_mask(place(lines, scale), os.path.join(OUT, f"{name}-lines.png"), scale=1)
     save_mask(place(alpha, scale), os.path.join(OUT, f"{name}-fill.png"), scale=1)
     print(f"{name:9} scale {scale:.2f} of the drawing, ink {target / (CANVAS[0] * CANVAS[1]) * 100:.1f}% of the canvas")

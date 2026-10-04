@@ -3,7 +3,7 @@ import {
   Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import { topWeight } from '../../shared/achievements';
-import { fmtClock, fmtDuration, fmtKg } from '../../shared/format';
+import { fmtClock, fmtKg } from '../../shared/format';
 import { e1rm, setValue } from '../../shared/progression';
 import { logDef, workoutVolume } from '../../shared/stats';
 import type { ExerciseDef, History, HistoryWorkout, SetEntry } from '../../shared/types';
@@ -27,7 +27,7 @@ function setsText(t: T, def: ExerciseDef | null, l: HistoryWorkout['logs'][numbe
     .map((s) => {
       const v = setValue({ measure }, s);
       if (v === null) return '—';
-      return measure === 'm' ? `${v} ${t.unit.m}` : measure === 's' ? fmtDuration(v) : String(v);
+      return measure === 'm' ? `${v} ${t.unit.m}` : measure === 's' ? `${v} ${t.unit.s}` : String(v);
     });
   return parts.join(' · ') + (l.dropReps !== null ? t.logs.drop(l.dropReps) : '');
 }
