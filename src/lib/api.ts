@@ -38,6 +38,7 @@ export const api = {
   summary: (id: string) => req<WorkoutSummary>('GET', `/api/workouts/${encodeURIComponent(id)}/summary`),
   discard: (id: string) => req<{ ok: true }>('DELETE', `/api/workouts/${encodeURIComponent(id)}`),
   history: () => req<History>('GET', '/api/history'),
+  activatePlan: (id: string) => req<{ ok: true }>('POST', `/api/plans/${encodeURIComponent(id)}/activate`),
   /** One field at a time: the profile screen unlocks and saves a single row. */
   saveProfile: (patch: Partial<Profile>) => req<Profile>('PUT', '/api/profile', patch),
   addBody: (values: Partial<Record<BodyField, number>>) => req<{ summary: BodySummary }>('POST', '/api/body', values),

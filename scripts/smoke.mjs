@@ -144,6 +144,20 @@ ok(hist.workouts.every((w) => w.finishedAt), 'every listed workout is finished')
 const loggedIds = new Set(hist.workouts.flatMap((w) => w.logs.map((l) => l.exerciseId)));
 ok([...loggedIds].every((id) => hist.exercises.some((e) => e.id === id)), 'history carries every exercise its logs point at');
 
+// ---- switching plans: Block 2 picks up Block 1's history by name
+const block2 = boot.plans.find((p) => p.name === 'Batumi · Block 2');
+await call('POST', `/plans/${block2.id}/activate`);
+const b2 = await call('GET', '/bootstrap');
+ok(b2.plan.id === block2.id && b2.plans.find((p) => p.id === block2.id).active, 'Block 2 becomes the active plan');
+const d5 = await call('POST', '/workouts', { dayCode: 'A', week: 7 });
+const b2bench = d5.exercises.find((e) => e.name === 'Bench press');
+ok(d5.last[b2bench.id]?.weight === 77.5, `Block 2 bench continues from Block 1 (got ${d5.last[b2bench.id]?.weight})`);
+const busySwitch = await fetch(`${BASE}/api/plans/${boot.plan.id}/activate`, { method: 'POST', headers: headers() });
+ok(busySwitch.status === 409, `switching plans mid-workout is refused (got ${busySwitch.status})`);
+await call('DELETE', `/workouts/${d5.workout.id}`);
+await call('POST', `/plans/${boot.plan.id}/activate`);
+ok((await call('GET', '/bootstrap')).plan.id === boot.plan.id, 'and back to Block 1');
+
 // ---- the refusals the app depends on
 const finished = await fetch(`${BASE}/api/workouts/${id1}/exercises/batumi.a1`, {
   method: 'PUT',
@@ -165,6 +179,8 @@ const mine = cookie;
 await signIn('other@example.com');
 const theirs = await fetch(`${BASE}/api/workouts/${id1}`, { headers: headers() });
 ok(theirs.status === 404, `another account cannot read this workout (got ${theirs.status})`);
+const theirSwitch = await fetch(`${BASE}/api/plans/${boot.plan.id}/activate`, { method: 'POST', headers: headers() });
+ok(theirSwitch.status === 404, `another account cannot take this plan (got ${theirSwitch.status})`);
 const theirBoot = await call('GET', '/bootstrap');
 ok(theirBoot.doneCount === 0, `a fresh account starts with an empty log (got ${theirBoot.doneCount})`);
 cookie = mine;

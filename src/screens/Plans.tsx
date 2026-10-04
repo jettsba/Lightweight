@@ -1,32 +1,68 @@
+import { useState } from 'react';
+import { toast } from 'sonner';
 import { Header } from '../components/Header';
-import { useT } from '../lib/i18n';
+import { api } from '../lib/api';
+import { errText, useT } from '../lib/i18n';
 import { useApp } from '../lib/store';
 
 /** The plan list, as a page rather than an overlay: the icon that opens it behaves like the
  *  profile icon, and the browser's back button does what you expect. */
 export function PlansScreen() {
   const boot = useApp((s) => s.boot)!;
+  const load = useApp((s) => s.load);
+  const [busy, setBusy] = useState<string | null>(null);
   const t = useT();
+
+  async function activate(id: string, name: string) {
+    setBusy(id);
+    try {
+      await api.activatePlan(id);
+      await load();
+      toast(t.plans.activated(name));
+    } catch (e) {
+      toast.error(errText(t, e, t.plans.couldNotActivate));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return (
     <>
       <Header />
       <main className="screen">
         <h1 className="section-h disp">{t.plans.title}</h1>
-        <ul className="plan-list">
-          {boot.plans.map((p) => (
-            <li key={p.id} data-active={p.active}>
-              <button type="button" aria-current={p.active ? 'true' : undefined}>
+        {boot.plans.length === 0 ? (
+          <p className="hint-text">{t.plans.none}</p>
+        ) : (
+          <ul className="plan-list">
+            {boot.plans.map((p) => (
+              <li key={p.id} data-active={p.active} aria-current={p.active ? 'true' : undefined}>
                 <b className="disp">{p.name}</b>
-                <span>
-                  {p.active && boot.plan ? t.plans.active(p.days, t.fmt.date(`${boot.plan.startDate}T12:00:00`)) : t.plans.saved}
+                {p.description && <span className="pl-desc">{p.description}</span>}
+                <span className="pl-meta">
+                  {[p.active ? t.plans.active : null, t.plans.days(p.days), p.weeks > 0 ? t.plans.weeks(p.weeks) : null]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <button type="button" className="btn-line" disabled aria-describedby="new-plan-note" style={{ width: '100%' }}>
-          {t.plans.newPlan}
-        </button>
+                {!p.active && (
+                  <div className="pl-acts">
+                    <button type="button" className="btn-line" disabled={busy !== null} onClick={() => void activate(p.id, p.name)}>
+                      {busy === p.id ? '…' : t.plans.makeActive}
+                    </button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="pl-new">
+          <button type="button" className="btn-line" disabled aria-describedby="new-plan-note">
+            {t.plans.newPlan}
+          </button>
+          <button type="button" className="btn-line" disabled aria-describedby="new-plan-note">
+            {t.plans.enterCode}
+          </button>
+        </div>
         <p id="new-plan-note" className="hint-text" style={{ textAlign: 'center', marginTop: 10 }}>
           {t.plans.later}
         </p>

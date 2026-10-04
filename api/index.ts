@@ -143,6 +143,23 @@ route('POST', '/api/workouts', async ({ req, env, userId }) => {
   return json(await workoutDetail(db, w!, userId), 201);
 });
 
+/** Scoped by owner: someone else's plan reads as missing, like someone else's workout. */
+async function ownPlan(env: Env, planId: string, userId: string): Promise<{ id: string }> {
+  const p = await env.DB.prepare('SELECT id FROM plans WHERE id = ? AND user_id = ? AND archived_at IS NULL').bind(planId, userId).first<{ id: string }>();
+  if (!p) throw new HttpError(404, 'not_found', 'Plan not found');
+  return p;
+}
+
+route('POST', '/api/plans/:id/activate', async ({ env, params, userId }) => {
+  const p = await ownPlan(env, params.id!, userId);
+  // A running workout belongs to the plan it started on; switching under it would leave Home
+  // showing one plan's days around another plan's session.
+  const running = await env.DB.prepare("SELECT 1 FROM workouts WHERE user_id = ? AND status = 'active' LIMIT 1").bind(userId).first();
+  if (running) throw new HttpError(409, 'workout_active', 'Finish or stop the workout first');
+  await env.DB.prepare('UPDATE users SET active_plan_id = ? WHERE id = ?').bind(p.id, userId).run();
+  return json({ ok: true });
+});
+
 route('GET', '/api/workouts/:id', async ({ env, params, userId }) => {
   const w = await getWorkout(env.DB, params.id!, userId);
   if (!w) throw new HttpError(404, 'not_found', 'Workout not found');

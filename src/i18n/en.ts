@@ -48,6 +48,8 @@ export const en = {
     unauthorized: 'Sign in to continue',
     finished: 'This workout is already finished',
     not_finished: 'This workout is still in progress',
+    workout_active: 'Finish or stop the workout first',
+    no_plan: 'Make or add a plan first',
     not_found: 'Not found',
     generic: 'Something went wrong. Try again.',
   },
@@ -112,10 +114,16 @@ export const en = {
 
   plans: {
     title: 'Plans',
-    active: (days: number, from: string) => `Active · ${days} days · from ${from}`,
-    saved: 'Saved',
+    active: 'Active',
+    days: (n: number) => `${n} ${n1(n, 'day', 'days')}`,
+    weeks: (n: number) => `${n} ${n1(n, 'week', 'weeks')}`,
+    makeActive: 'Make active',
+    activated: (name: string) => `${name} is now your plan`,
+    couldNotActivate: 'Could not switch plans',
+    none: 'No plans yet',
     newPlan: 'New plan',
-    later: 'Building plans in the app comes later.',
+    enterCode: 'Enter a code',
+    later: 'Building plans in the app and adding them by code come in the next updates.',
   },
 
   workout: {

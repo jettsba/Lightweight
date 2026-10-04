@@ -1382,25 +1382,35 @@ input::placeholder {
   padding: 0;
   border-top: 1.5px solid var(--line);
 }
-.plan-list li button {
-  display: block;
-  width: 100%;
+.plan-list li {
+  display: grid;
+  gap: 8px;
   padding: 16px 0;
-  text-align: left;
   border-bottom: 1.5px solid var(--line);
 }
 .plan-list li b {
-  display: block;
   font-size: 52px;
   line-height: 0.86;
+  overflow-wrap: anywhere;
 }
 .plan-list li[data-active='true'] b {
   color: var(--red-t);
 }
-.plan-list li span {
-  display: block;
-  margin-top: 8px;
+.plan-list .pl-desc {
+  color: var(--fg);
+}
+.plan-list .pl-meta {
   color: var(--muted);
+}
+.plan-list .pl-acts {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+.pl-new {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }
 
 /* ---------------------------------------------------------------- finish */
