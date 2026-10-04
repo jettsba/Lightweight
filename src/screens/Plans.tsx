@@ -60,7 +60,7 @@ export function PlansScreen() {
                     <Icon name="pencil" /> {t.plans.edit}
                   </button>
                   <button type="button" className="btn-line" onClick={() => setSharing(p.id)}>
-                    {t.plans.share}
+                    <Icon name="share" /> {t.plans.share}
                   </button>
                   {!p.active && (
                     <button type="button" className="btn-line" disabled={busy !== null} onClick={() => void activate(p.id, p.name)}>

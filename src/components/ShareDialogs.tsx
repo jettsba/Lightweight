@@ -7,18 +7,20 @@ import { errText, useT } from '../lib/i18n';
 import { navigate } from '../lib/router';
 import { useApp } from '../lib/store';
 import { Icon } from './Icon';
+import { showPill } from './Pill';
 
 export const shareUrl = (code: string) => `${location.origin}/p/${code}`;
 
+/** A toggle: the words on the left, centred against the switch on the right. */
 function Switch({ on, label, hint, disabled, onChange }: { on: boolean; label: string; hint?: string; disabled?: boolean; onChange: (v: boolean) => void }) {
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} className="xs-check" disabled={disabled} onClick={() => onChange(!on)}>
-      <span className="xs-box" aria-hidden="true">
-        {on && <Icon name="check" />}
-      </span>
-      <span>
+    <button type="button" role="switch" aria-checked={on} aria-label={label} className="sw" disabled={disabled} onClick={() => onChange(!on)}>
+      <span className="sw-text">
         {label}
         {hint && <i>{hint}</i>}
+      </span>
+      <span className="sw-track" aria-hidden="true">
+        <span className="sw-knob" />
       </span>
     </button>
   );
@@ -52,7 +54,16 @@ export function ShareDialog({ plan, onClose }: { plan: PlanSummary; onClose: () 
   async function copy() {
     try {
       await navigator.clipboard.writeText(shareUrl(state.code!));
-      toast(t.share.copied, { duration: 1600, className: 'toast pill' });
+      showPill(t.share.copied);
+    } catch {
+      toast.error(t.card.copyFailed);
+    }
+  }
+
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(state.code!);
+      showPill(t.share.codeCopied);
     } catch {
       toast.error(t.card.copyFailed);
     }
@@ -81,7 +92,12 @@ export function ShareDialog({ plan, onClose }: { plan: PlanSummary; onClose: () 
             <>
               <div className="sh-code">
                 <span>{t.share.code}</span>
-                <b className="disp">{state.code}</b>
+                <span className="sh-code-row">
+                  <b className="disp">{state.code}</b>
+                  <button type="button" className="sq-btn" aria-label={t.share.copyCode} onClick={() => void copyCode()}>
+                    <Icon name="copy" />
+                  </button>
+                </span>
                 <span className="sh-url">{shareUrl(state.code).replace(/^https?:\/\//, '')}</span>
               </div>
               <Dialog.Description>{t.share.publicHint}</Dialog.Description>

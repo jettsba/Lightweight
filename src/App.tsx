@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { lazy, Suspense, useEffect } from 'react';
 import { Toaster } from 'sonner';
 import { Header } from './components/Header';
+import { Pill } from './components/Pill';
 import { match, navigate, usePath } from './lib/router';
 import { useT } from './lib/i18n';
 import { useApp } from './lib/store';
@@ -136,6 +137,7 @@ export function App() {
       <input id="kb-prime" className="kb-prime" inputMode="decimal" autoComplete="off" tabIndex={-1} aria-hidden="true" />
       {/* Clear of the status bar and the notch: the exact inset comes from the device.
           The width matches the content column so a toast reads as part of the app. */}
+      <Pill />
       <Toaster
         position="top-center"
         // Per side, or the top inset is applied left and right too and squeezes the toast.

@@ -9,6 +9,7 @@ import { api } from '../lib/api';
 import { errText, LANGS, useLang, useT } from '../lib/i18n';
 import { fmtLength, parseLengthCm, UNIT_SYSTEMS, useUnits } from '../lib/units';
 import { navigate } from '../lib/router';
+import { toggleViewportProbe } from '../lib/viewport';
 import { useApp } from '../lib/store';
 
 export function ProfileScreen({ tab }: { tab: 'profile' | 'settings' }) {
@@ -192,6 +193,7 @@ function SettingsTab() {
   const [me, setMe] = useState<{ email: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [armed, setArmed] = useState(false);
+  const taps = useRef({ n: 0, at: 0 });
   const t = useT();
   const lang = useLang((s) => s.lang);
   const setLang = useLang((s) => s.setLang);
@@ -266,7 +268,14 @@ function SettingsTab() {
           <span>{t.settings.theme}</span>
           <span>{t.settings.dark}</span>
         </li>
-        <li>
+        <li
+          onClick={() => {
+            // Five taps on the version: the viewport readout for diagnosing on a phone.
+            const now = Date.now();
+            taps.current = now - taps.current.at < 1500 ? { n: taps.current.n + 1, at: now } : { n: 1, at: now };
+            if (taps.current.n >= 5) toggleViewportProbe();
+          }}
+        >
           <span>{t.settings.version}</span>
           <span className="num">{__APP_VERSION__}</span>
         </li>

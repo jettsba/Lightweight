@@ -12,6 +12,7 @@ import { fmtWeight, parseWeightKg, parseWeightNear, type UnitSystem, useUnits } 
 import { type T, tNow, useT } from '../lib/i18n';
 import { Icon } from './Icon';
 import { InfoSheet } from './InfoSheet';
+import { showPill } from './Pill';
 import cableFill from '../assets/equip/cable-fill.png';
 import cableLines from '../assets/equip/cable-lines.png';
 import plateFill from '../assets/equip/plate-fill.png';
@@ -379,7 +380,7 @@ export function ExerciseCard({ def, draft, last, variant, error, onChange }: Car
     try {
       await navigator.clipboard.writeText(def.name);
       // Said at the top, where every toast is, rather than as a mark squeezed into the name.
-      toast(t.card.copied, { duration: 1600, className: 'toast pill' });
+      showPill(t.card.copied);
     } catch {
       toast.error(t.card.copyFailed);
     }
