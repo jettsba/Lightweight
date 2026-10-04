@@ -1,17 +1,27 @@
 /**
- * How tall the app is, in a home-screen app on iOS. Measured on a phone (the readout below):
- * at launch the web view fills the screen (innerHeight 874 on a 874-pt screen), but once the
- * keyboard has been up and gone it can come back 62 pt short (innerHeight 812) and stay short —
- * whatever is drawn below that line is simply not shown. Sizing to the screen therefore cut the
- * workout's action bar off. So the app follows what is actually visible: `innerHeight`, re-read
- * whenever it changes, except while a field has focus, when the keyboard is what is changing it
- * and the layout must hold still under the sheet.
+ * How tall the app is, in a home-screen app on iOS. What a phone reported (the readout below,
+ * iPhone 402×874): the screen is 874, but "100%" of the page is 812 — the screen less the 62 pt
+ * status bar — and iOS paints only as far down as the layout viewport reaches. That viewport is
+ * as tall as the document, up to the screen: a page 812 tall gets 812 painted and a black band
+ * under it, a page 874 tall gets the whole screen. So:
  *
- * Browsers keep the CSS fallback (`100dvh`, `inset: 0`), which they get right.
+ * - the document is never shorter than the screen, in pixels (`--screen-h` on body), not in
+ *   percent or `dvh`, which follow the short viewport down and keep it short — that is how the
+ *   keyboard left the workout's action bar cut off;
+ * - the app is as tall as what is actually painted (`innerHeight`), re-read whenever it changes
+ *   except while a field has focus (the keyboard is moving it then and the layout must hold);
+ * - `--vh-gap` is how much of the screen is not painted; that part already lies under the home
+ *   indicator, so it comes off the bottom safe-area padding instead of being added twice.
+ *
+ * Browsers keep the CSS fallbacks (`100dvh`, `inset: 0`), which they get right.
  */
-function isStandalone(): boolean {
-  // `navigator.standalone` is the old WebKit flag; newer iOS web apps also report the manifest's
-  // display mode. Either one means: no browser chrome, full screen.
+/** A home-screen app on iOS, and only there. `navigator.standalone` exists in iOS Safari alone
+ *  (false in the browser, true from the home screen; newer iOS may also just report the display
+ *  mode). Android web apps are left out on purpose: there `screen.height` includes the system
+ *  bars, so sizing the page to it would make it taller than what is visible — and `100dvh`,
+ *  the fallback, is already right on Android. */
+function isIosHomeScreenApp(): boolean {
+  if (!('standalone' in navigator)) return false;
   return (
     (navigator as Navigator & { standalone?: boolean }).standalone === true ||
     matchMedia('(display-mode: standalone)').matches ||
@@ -25,10 +35,16 @@ const typing = () => {
 };
 
 export function pinAppHeight() {
-  if (!isStandalone()) return;
+  if (!isIosHomeScreenApp()) return;
+  const root = document.documentElement.style;
+  const portrait = matchMedia('(orientation: portrait)');
+  const screenH = () => (portrait.matches ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height));
   const set = () => {
+    root.setProperty('--screen-h', `${screenH()}px`);
     if (typing()) return;
-    document.documentElement.style.setProperty('--app-h', `${window.innerHeight}px`);
+    const h = window.innerHeight;
+    root.setProperty('--app-h', `${h}px`);
+    root.setProperty('--vh-gap', `${Math.max(0, screenH() - h)}px`);
     // The keyboard scrolls the page to show the field and iOS does not always scroll it back.
     if (document.querySelector('.app.fixed-height') && window.scrollY !== 0) window.scrollTo(0, 0);
   };
@@ -40,7 +56,7 @@ export function pinAppHeight() {
     setTimeout(set, 80);
     setTimeout(set, 400);
   });
-  matchMedia('(orientation: portrait)').addEventListener('change', () => setTimeout(set, 100));
+  portrait.addEventListener('change', () => setTimeout(set, 100));
 }
 
 /**
@@ -79,7 +95,7 @@ export function viewportProbe() {
     const app = document.querySelector('.app')?.getBoundingClientRect();
     el.textContent = [
       `standalone ${nav.standalone} dm ${matchMedia('(display-mode: standalone)').matches}`,
-      `screen ${screen.width}x${screen.height}  --app-h ${getComputedStyle(document.documentElement).getPropertyValue('--app-h') || '-'}`,
+      `screen ${screen.width}x${screen.height}  --app-h ${getComputedStyle(document.documentElement).getPropertyValue('--app-h') || '-'} gap ${getComputedStyle(document.documentElement).getPropertyValue('--vh-gap') || '-'}`,
       `inner ${innerWidth}x${innerHeight}  outer ${outerHeight}`,
       `vv ${vv ? `${Math.round(vv.height)} top ${Math.round(vv.offsetTop)} scale ${vv.scale.toFixed(2)}` : '-'}`,
       `scrollY ${Math.round(scrollY)}  doc ${document.documentElement.clientHeight}/${document.documentElement.scrollHeight}`,

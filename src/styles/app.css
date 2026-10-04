@@ -38,7 +38,8 @@ html {
 
 body {
   margin: 0;
-  min-height: 100dvh;
+  /* Never shorter than the screen: iOS paints only as far as the page reaches (lib/viewport.ts). */
+  min-height: var(--screen-h, 100dvh);
   overscroll-behavior: none;
   background: var(--ground);
   color: var(--fg);
@@ -214,17 +215,8 @@ input::placeholder {
   height: var(--app-h, 100%);
   overflow: hidden;
 }
-/* While a screen is laid out to the screen, the document under it has nothing to scroll: without
-   this, iOS still let the page be dragged a few points, fixed layout and all. */
-html.locked,
-html.locked body {
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-  overscroll-behavior: none;
-}
 .app.fixed-height .screen {
-  padding-bottom: calc(6px + var(--safe-bottom));
+  padding-bottom: calc(6px + max(0px, var(--safe-bottom) - var(--vh-gap, 0px)));
 }
 
 .hd {
@@ -469,7 +461,7 @@ html.locked body {
    action bar does. The spacer above it takes whatever height the phone has left, so the air
    under "Last logged" grows and shrinks with the screen and the button never moves. */
 .home-screen {
-  padding-bottom: calc(12px + var(--safe-bottom));
+  padding-bottom: max(8px, calc(var(--safe-bottom) - var(--vh-gap, 0px) - 10px));
 }
 .home .spacer {
   flex: 1;
@@ -633,8 +625,11 @@ html.locked body {
 }
 .home-actions {
   display: grid;
-  gap: 16px;
+  gap: 6px;
   justify-items: center;
+}
+.home-actions .link {
+  min-height: 36px;
 }
 
 /* The thumb zone is a phone rule. On a desktop it is just a hole, so the column closes up. */
@@ -1349,14 +1344,25 @@ html.locked body {
   display: grid;
   gap: 8px;
 }
-/* Never taller than the screen: a long list scrolls inside it, the buttons stay in reach. */
+/* Never taller than the screen. When it would be, the list of unfinished exercises gives up the
+   room and scrolls inside itself; the title and the buttons always stay where they are. */
 .dlg {
-  max-height: calc(var(--app-h, 100dvh) - var(--safe-top) - var(--safe-bottom) - 48px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(var(--app-h, 100dvh) - var(--safe-top) - max(0px, var(--safe-bottom) - var(--vh-gap, 0px)) - 32px);
+  overflow: hidden;
+}
+.dlg > * {
+  flex: none;
+}
+.dlg > .gaps {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 .gaps ul {
-  max-height: min(38dvh, 300px);
+  min-height: 92px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
