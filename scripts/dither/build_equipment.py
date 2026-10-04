@@ -24,15 +24,41 @@ for old in os.listdir(OUT):
     os.remove(os.path.join(OUT, old))
 
 
+# One canvas for all three, the shape of the marker on the card (108 x 84). Each drawing is scaled
+# so its red ink covers the same area as the others': a wide dumbbell and a round plate then
+# weigh the same on the card instead of the plate shouting and the dumbbell whispering.
+CANVAS = (643, 500)
+drawings = {}
 for name in ("plate", "cable", "dumbbell"):
     im = Image.open(os.path.join(SRC, f"icon_{name}.png")).convert("RGBA")
     im = im.crop(im.getchannel("A").getbbox())
     a = np.asarray(im, dtype=np.float32) / 255.0
-    alpha = a[..., 3]
+    alpha = a[..., 3] > 0.5
     # Red ink is bright in the red channel; the dark body and the gaps between dots are not.
-    lines = (a[..., 0] > 0.38) & (alpha > 0.5)
-    save_mask(lines, os.path.join(OUT, f"{name}-lines.png"), scale=1)
-    save_mask(alpha > 0.5, os.path.join(OUT, f"{name}-fill.png"), scale=1)
+    lines = (a[..., 0] > 0.38) & alpha
+    fit = min(CANVAS[0] / im.width, CANVAS[1] / im.height)
+    drawings[name] = (lines, alpha, fit, lines.sum() * fit * fit)
+
+# The common ink area is the smallest any drawing reaches at full size, so nothing outgrows the canvas.
+target = min(d[3] for d in drawings.values())
+
+
+def place(mask, scale):
+    h, w = mask.shape
+    sw, sh = max(1, round(w * scale)), max(1, round(h * scale))
+    # Nearest keeps the dots as dots; a smooth filter would melt them into blobs.
+    small = np.asarray(Image.fromarray(mask.astype(np.uint8) * 255).resize((sw, sh), Image.NEAREST)) > 127
+    out = np.zeros((CANVAS[1], CANVAS[0]), dtype=bool)
+    x, y = (CANVAS[0] - sw) // 2, (CANVAS[1] - sh) // 2
+    out[y : y + sh, x : x + sw] = small
+    return out
+
+
+for name, (lines, alpha, fit, area) in drawings.items():
+    scale = fit * (target / area) ** 0.5
+    save_mask(place(lines, scale), os.path.join(OUT, f"{name}-lines.png"), scale=1)
+    save_mask(place(alpha, scale), os.path.join(OUT, f"{name}-fill.png"), scale=1)
+    print(f"{name:9} scale {scale:.2f} of the drawing, ink {target / (CANVAS[0] * CANVAS[1]) * 100:.1f}% of the canvas")
 
 for f in sorted(os.listdir(OUT)):
     print(f"{f:20} {os.path.getsize(os.path.join(OUT, f)) / 1024:.1f} KB")

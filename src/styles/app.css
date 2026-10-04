@@ -461,7 +461,7 @@ input::placeholder {
    action bar does. The spacer above it takes whatever height the phone has left, so the air
    under "Last logged" grows and shrinks with the screen and the button never moves. */
 .home-screen {
-  padding-bottom: max(8px, calc(var(--safe-bottom) - var(--vh-gap, 0px) - 10px));
+  padding-bottom: max(18px, calc(var(--safe-bottom) - var(--vh-gap, 0px)));
 }
 .home .spacer {
   flex: 1;
@@ -551,14 +551,14 @@ input::placeholder {
   margin-top: 28px;
 }
 .sub {
-  margin: 10px 0 0;
+  margin: 16px 0 0;
   color: var(--muted);
 }
 .days {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  margin-top: 20px;
+  margin-top: 12px;
 }
 .day {
   position: relative;
@@ -625,7 +625,7 @@ input::placeholder {
 }
 .home-actions {
   display: grid;
-  gap: 6px;
+  gap: 12px;
   justify-items: center;
 }
 .home-actions .link {
@@ -688,7 +688,9 @@ input::placeholder {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 4px 0 6px;
+  /* No bottom padding: inside a scroll box it counts as content, and a card that fitted to the
+     pixel still scrolled by exactly this much. */
+  padding: 4px 0 0;
 }
 .page::-webkit-scrollbar {
   display: none;
@@ -790,15 +792,17 @@ input::placeholder {
 .c-equip {
   position: absolute;
   top: 0;
-  right: 6px;
-  width: 84px;
+  right: 0;
+  /* The masks share one canvas of this shape, each drawing scaled to the same area of ink, so
+     the three weigh the same here (scripts/dither/build_equipment.py). */
+  width: 108px;
   height: 84px;
   opacity: var(--equip-o, 0.4);
   pointer-events: none;
   z-index: -1;
 }
 .compact .c-equip {
-  width: 66px;
+  width: 85px;
   height: 66px;
 }
 /* One size whatever the name's length — the drawing must not grow and shrink from card to card —
@@ -3393,4 +3397,11 @@ table.log .mid {
   content: '';
   position: absolute;
   inset: -7px;
+}
+
+/* The superset's own red mark already opens it; a grey rule straight under it would be a second
+   line. The grey rule only separates the exercises inside. */
+.ss-mark + .card.compact {
+  border-top: 0;
+  padding-top: 4px;
 }

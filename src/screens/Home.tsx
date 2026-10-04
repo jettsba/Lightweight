@@ -158,6 +158,7 @@ function PlanHome({ plan }: { plan: Plan }) {
           </h1>
           <p className="sub">
             {plan.name}
+            {plan.description ? ` · ${plan.description}` : ''}
             {complete ? t.home.planComplete : ''}
           </p>
 
