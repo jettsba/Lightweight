@@ -1,16 +1,17 @@
 /**
- * A home-screen app on iOS is told at launch that its viewport is shorter than the screen — by
- * about the status bar — and keeps believing it until something (the keyboard, a rotation)
- * makes WebKit measure again. Worse, after the keyboard goes away it can come back short again.
- * Layouts sized to the viewport sat ~60pt short: Start floated above the bottom, and the
- * workout's action bar was cut off once a field had been typed in.
+ * How tall the app is, in a home-screen app on iOS. Measured on a phone (the readout below):
+ * at launch the web view fills the screen (innerHeight 874 on a 874-pt screen), but once the
+ * keyboard has been up and gone it can come back 62 pt short (innerHeight 812) and stay short —
+ * whatever is drawn below that line is simply not shown. Sizing to the screen therefore cut the
+ * workout's action bar off. So the app follows what is actually visible: `innerHeight`, re-read
+ * whenever it changes, except while a field has focus, when the keyboard is what is changing it
+ * and the layout must hold still under the sheet.
  *
- * In standalone mode the app owns the whole screen, so the screen is the right number and it is
- * never wrong. Browsers keep the CSS fallback (`100dvh`, `inset: 0`), which they get right.
+ * Browsers keep the CSS fallback (`100dvh`, `inset: 0`), which they get right.
  */
 function isStandalone(): boolean {
-  // `navigator.standalone` is the old WebKit flag; newer iOS web apps can leave it unset and
-  // report the manifest's display mode instead. Either one means: no browser chrome, full screen.
+  // `navigator.standalone` is the old WebKit flag; newer iOS web apps also report the manifest's
+  // display mode. Either one means: no browser chrome, full screen.
   return (
     (navigator as Navigator & { standalone?: boolean }).standalone === true ||
     matchMedia('(display-mode: standalone)').matches ||
@@ -18,26 +19,28 @@ function isStandalone(): boolean {
   );
 }
 
+const typing = () => {
+  const el = document.activeElement;
+  return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
+};
+
 export function pinAppHeight() {
   if (!isStandalone()) return;
-  const portrait = matchMedia('(orientation: portrait)');
   const set = () => {
-    // iOS reports `screen` in portrait terms whatever the orientation.
-    const h = portrait.matches ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-    document.documentElement.style.setProperty('--app-h', `${h}px`);
+    if (typing()) return;
+    document.documentElement.style.setProperty('--app-h', `${window.innerHeight}px`);
+    // The keyboard scrolls the page to show the field and iOS does not always scroll it back.
+    if (document.querySelector('.app.fixed-height') && window.scrollY !== 0) window.scrollTo(0, 0);
   };
   set();
-  portrait.addEventListener('change', set);
-
-  // The keyboard scrolls the page to show the field and iOS does not always scroll it back. A
-  // screen laid out to the screen has nothing to scroll, so once no field holds focus, put it back.
+  window.addEventListener('resize', () => setTimeout(set, 50));
+  window.visualViewport?.addEventListener('resize', () => setTimeout(set, 50));
+  // After the keyboard goes, iOS settles its sizes a beat later than the blur.
   document.addEventListener('focusout', () => {
-    setTimeout(() => {
-      const el = document.activeElement;
-      const typing = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
-      if (!typing && document.querySelector('.app.fixed-height') && window.scrollY !== 0) window.scrollTo(0, 0);
-    }, 60);
+    setTimeout(set, 80);
+    setTimeout(set, 400);
   });
+  matchMedia('(orientation: portrait)').addEventListener('change', () => setTimeout(set, 100));
 }
 
 /**
@@ -81,6 +84,10 @@ export function viewportProbe() {
       `vv ${vv ? `${Math.round(vv.height)} top ${Math.round(vv.offsetTop)} scale ${vv.scale.toFixed(2)}` : '-'}`,
       `scrollY ${Math.round(scrollY)}  doc ${document.documentElement.clientHeight}/${document.documentElement.scrollHeight}`,
       `.app ${app ? `${Math.round(app.top)}..${Math.round(app.bottom)}` : '-'}`,
+      `.page ${(() => {
+        const p = document.querySelector('.page');
+        return p ? `${p.scrollTop}/${p.scrollHeight - p.clientHeight}` : '-';
+      })()}`,
     ].join('\n');
   };
   write();

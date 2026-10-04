@@ -129,6 +129,9 @@ export function App() {
   // Two screens are laid out to the screen rather than scrolled: the workout, and body data,
   // which is a figure that should shrink to fit rather than run off the bottom.
   const fixed = path.startsWith('/workout/') || path === '/profile/body';
+  useEffect(() => {
+    document.documentElement.classList.toggle('locked', fixed);
+  }, [fixed]);
   return (
     <div className={clsx('app', (path === '/profile/data' || path === '/logs') && 'wide', fixed && 'fixed-height')}>
       <Screen path={path} />
