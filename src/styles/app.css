@@ -454,11 +454,17 @@ input::placeholder {
   flex: 1;
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - 56px - var(--safe-top) - var(--safe-bottom) - 24px);
+  min-height: calc(var(--app-h, 100dvh) - 56px - var(--safe-top) - var(--safe-bottom) - 12px);
+}
+/* Start sits on the bottom edge: just clear of the home indicator, the way the workout's
+   action bar does. The spacer above it takes whatever height the phone has left, so the air
+   under "Last logged" grows and shrinks with the screen and the button never moves. */
+.home-screen {
+  padding-bottom: calc(12px + var(--safe-bottom));
 }
 .home .spacer {
   flex: 1;
-  min-height: 10px;
+  min-height: 24px;
 }
 .hero {
   position: relative;
@@ -2629,4 +2635,468 @@ table.log tr.row {
   .si-code.bad .cell {
     animation: none;
   }
+}
+
+/* ---------------------------------------------------------------- plan editor */
+
+/* Save is tappable even when dimmed: a tap takes you to what is missing, framed red.
+   A dead button that does not say why is worse than one that shows you. */
+.btn-go.dim {
+  opacity: 0.45;
+}
+.pe {
+  padding-bottom: 0;
+}
+.pe-top .section-h {
+  margin-top: 4px;
+}
+.pe-restored {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1.5px var(--red-t);
+}
+.pe-restored .link {
+  min-height: 0;
+  padding: 0;
+}
+.pe-name {
+  font-size: 30px;
+  font-weight: 900;
+  font-stretch: 75%;
+}
+.pe-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 18px;
+}
+.pe-tab {
+  display: inline-flex;
+  align-items: stretch;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.pe-tab.on {
+  box-shadow: inset 0 0 0 2px var(--fg);
+}
+.pe-tab.bad {
+  box-shadow: inset 0 0 0 2px var(--red-t);
+}
+.pe-tab > button:first-child {
+  min-width: 44px;
+  min-height: 48px;
+  padding: 0 4px 0 14px;
+  font-size: 30px;
+  line-height: 1;
+}
+.pe-tab:not(.on) > button:first-child {
+  color: var(--muted);
+}
+.pe-tab-x {
+  width: 34px;
+  color: var(--muted);
+}
+.pe-tab-x .i {
+  width: 14px;
+  height: 14px;
+}
+.pe-tab-x.armed {
+  color: var(--red-t);
+}
+.pe-tab-add {
+  width: 48px;
+  min-height: 48px;
+  border: 1.5px dashed var(--line);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+}
+.pe-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.pe-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.pe-item.bad {
+  box-shadow: inset 0 0 0 2px var(--red-t);
+}
+/* A superset is held by a bone bracket on the left — neutral, not red. */
+.pe-item.grp,
+.pe-gap.in {
+  margin-left: 14px;
+}
+.pe-item.grp::before,
+.pe-gap.in::before {
+  content: '';
+  position: absolute;
+  left: -14px;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  border-left: 2px solid var(--fg);
+}
+.pe-item.grp-s::before {
+  border-top: 2px solid var(--fg);
+}
+.pe-item.grp-e::before {
+  border-bottom: 2px solid var(--fg);
+}
+.pe-grp-l {
+  position: absolute;
+  top: -8px;
+  left: 10px;
+  padding: 0 6px;
+  background: var(--ground);
+  font-size: 11px;
+  line-height: 16px;
+}
+.pe-open {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 66px;
+  padding: 10px 0 10px 12px;
+  text-align: left;
+}
+.pe-slot {
+  flex: none;
+  width: 40px;
+  font-size: 30px;
+  line-height: 1;
+}
+.pe-name-l {
+  min-width: 0;
+}
+.pe-name-l b {
+  display: block;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.pe-name-l span {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.pe-move {
+  display: flex;
+  padding-right: 4px;
+}
+.pe-move button {
+  width: 40px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.pe-move button:disabled {
+  opacity: 0.25;
+}
+.pe-gap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  background: linear-gradient(var(--line-2), var(--line-2)) center / 100% 1.5px no-repeat;
+}
+.pe-gap button {
+  min-height: 30px;
+  padding: 0 10px;
+  background: var(--ground);
+  color: var(--muted);
+  font-size: 11px;
+}
+.pe-gap.in {
+  background: none;
+}
+.pe-gap.in button {
+  color: var(--fg);
+}
+.pe-add {
+  width: 100%;
+  margin-top: 14px;
+}
+.pe-add.bad {
+  box-shadow: inset 0 0 0 2px var(--red-t);
+}
+.pe-danger {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 36px;
+}
+.pe-save {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin-top: auto;
+  padding: 16px 0 calc(12px + var(--safe-bottom));
+  background: linear-gradient(transparent, var(--ground) 16px);
+}
+.pe-save .xs-err {
+  margin: 0 0 8px;
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------- exercise sheet */
+
+.xs-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--ground);
+  animation: xs-in 300ms var(--ease-drawer) both;
+}
+.xs-layer[data-phase='out'] {
+  animation: xs-out 240ms var(--ease-out) both;
+}
+@keyframes xs-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes xs-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xs-layer,
+  .xs-layer[data-phase='out'] {
+    animation-duration: 1ms;
+  }
+}
+.xs {
+  height: var(--app-h, 100dvh);
+  max-width: calc(var(--col) + 2 * var(--gutter));
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.xs-hd {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--safe-top) + 8px) var(--gutter) 8px;
+  border-bottom: 1.5px solid var(--line-2);
+}
+.xs-hd p {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1;
+}
+.xs-x {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  margin-right: -10px;
+}
+.xs-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px var(--gutter) 28px;
+}
+.xs-ft {
+  flex: none;
+  padding: 10px var(--gutter) calc(10px + var(--safe-bottom));
+  border-top: 1.5px solid var(--line-2);
+}
+.xs-h {
+  margin: 22px 0 14px;
+  padding-top: 12px;
+  border-top: 1.5px solid var(--line);
+  font: 900 26px/1 var(--font);
+  font-stretch: 75%;
+}
+.xs-f {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.xs-l {
+  color: var(--muted);
+  font-size: 12px;
+}
+.xs-l i {
+  margin-left: 8px;
+  font-style: normal;
+  color: var(--muted);
+  opacity: 0.7;
+}
+.xs-in {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  font-size: 17px;
+  color: var(--fg);
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.xs-in:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--fg);
+}
+.xs-in:disabled {
+  opacity: 0.45;
+}
+.xs-f.bad .xs-in,
+.xs-f.bad .seg,
+.xs-f.bad .xs-step {
+  box-shadow: inset 0 0 0 2px var(--red-t);
+}
+.xs-err {
+  color: var(--red-t);
+  font-size: 12px;
+}
+.xs-num {
+  width: 92px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.xs-ta {
+  display: block;
+  min-height: 92px;
+  padding: 12px;
+  border: 0;
+  border-radius: 0;
+  font: inherit;
+  font-size: 16px; /* iOS zooms into anything smaller */
+  text-transform: inherit;
+  letter-spacing: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+  line-height: 1.45;
+  resize: vertical;
+}
+.xs-seg {
+  display: flex;
+  flex-wrap: wrap;
+}
+.xs-seg button {
+  flex: 1 1 auto;
+}
+.xs-seg button:disabled:not([aria-checked='true']) {
+  opacity: 0.4;
+}
+.xs-step {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.xs-step button {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+}
+.xs-step b {
+  min-width: 44px;
+  text-align: center;
+  font-size: 32px;
+  line-height: 1;
+}
+.xs-range {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.xs-range + .xs-range {
+  margin-top: 8px;
+}
+.xs-rl {
+  width: 72px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.xs-unit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.xs-unit.off {
+  opacity: 0.45;
+}
+.xs-u {
+  color: var(--muted);
+}
+.xs-sug {
+  list-style: none;
+  margin: -8px 0 0;
+  padding: 0;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.xs-sug button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  text-align: left;
+}
+.xs-sug li + li {
+  border-top: 1px solid var(--line-2);
+}
+.xs-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  margin-bottom: 18px;
+  cursor: pointer;
+}
+.xs-check {
+  width: 100%;
+  text-align: left;
+}
+.xs-box {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.xs-check[aria-checked='true'] .xs-box {
+  background: var(--fg);
+  color: var(--ink);
+}
+.xs-box .i {
+  width: 16px;
+  height: 16px;
+}
+.xs-check i {
+  display: block;
+  margin-top: 4px;
+  font-style: normal;
+  color: var(--muted);
+}
+.xs-rm {
+  width: 100%;
+  margin-top: 26px;
+}
+/* A hint must not pass for a value someone typed. */
+.xs-in::placeholder {
+  color: var(--muted);
+  opacity: 0.5;
+}
+.pe-weeks {
+  width: 170px;
+  text-align: left;
+}
+.xs-body > .xs-h:first-child {
+  margin-top: 14px;
+  padding-top: 0;
+  border-top: 0;
 }

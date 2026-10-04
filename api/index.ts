@@ -4,7 +4,9 @@ import type { Mailer } from '../server/mail.ts';
 import {
   createSession, deleteAccount, endOtherSessions, endSession, me, requestCode, resolveSession,
 } from './auth.ts';
+import { readDoc, type PlanDoc, validatePlan } from '../shared/plan.ts';
 import { body, HttpError, json } from './http.ts';
+import { createPlan, deletePlan, duplicatePlan, exerciseNames, loadDoc, ownPlan, savePlan } from './plans.ts';
 import {
   activePlanId, BODY_FIELDS, bodySummary, exercisesByIds, getWorkout, lastFor, loadPlan, logsOfWorkout, nowIso, summary, toWorkout, workoutDetail,
 } from './db.ts';
@@ -143,15 +145,8 @@ route('POST', '/api/workouts', async ({ req, env, userId }) => {
   return json(await workoutDetail(db, w!, userId), 201);
 });
 
-/** Scoped by owner: someone else's plan reads as missing, like someone else's workout. */
-async function ownPlan(env: Env, planId: string, userId: string): Promise<{ id: string }> {
-  const p = await env.DB.prepare('SELECT id FROM plans WHERE id = ? AND user_id = ? AND archived_at IS NULL').bind(planId, userId).first<{ id: string }>();
-  if (!p) throw new HttpError(404, 'not_found', 'Plan not found');
-  return p;
-}
-
 route('POST', '/api/plans/:id/activate', async ({ env, params, userId }) => {
-  const p = await ownPlan(env, params.id!, userId);
+  const p = await ownPlan(env.DB, params.id!, userId);
   // A running workout belongs to the plan it started on; switching under it would leave Home
   // showing one plan's days around another plan's session.
   const running = await env.DB.prepare("SELECT 1 FROM workouts WHERE user_id = ? AND status = 'active' LIMIT 1").bind(userId).first();
@@ -159,6 +154,44 @@ route('POST', '/api/plans/:id/activate', async ({ env, params, userId }) => {
   await env.DB.prepare('UPDATE users SET active_plan_id = ? WHERE id = ?').bind(p.id, userId).run();
   return json({ ok: true });
 });
+
+function docOr422(raw: unknown): PlanDoc {
+  const doc = readDoc(raw);
+  const issues = validatePlan(doc);
+  // The editor runs the same rules first, so this is a guard, not a conversation.
+  if (issues.length) throw new HttpError(422, 'invalid_plan', `Plan has ${issues.length} problem(s), first: ${issues[0]!.path} ${issues[0]!.code}`);
+  return doc;
+}
+
+route('GET', '/api/plans/:id', async ({ env, params, userId }) => {
+  await ownPlan(env.DB, params.id!, userId);
+  return json(await loadDoc(env.DB, params.id!));
+});
+
+route('POST', '/api/plans', async ({ req, env, userId }) => {
+  const doc = docOr422(await body(req));
+  const count = await env.DB.prepare('SELECT count(*) AS n FROM plans WHERE user_id = ? AND archived_at IS NULL').bind(userId).first<{ n: number }>();
+  if (Number(count?.n ?? 0) >= 50) throw new HttpError(409, 'too_many_plans', 'That is a lot of plans. Delete one first.');
+  return json({ id: await createPlan(env.DB, userId, doc) }, 201);
+});
+
+route('PUT', '/api/plans/:id', async ({ req, env, params, userId }) => {
+  await savePlan(env.DB, userId, params.id!, docOr422(await body(req)));
+  return json({ ok: true });
+});
+
+route('POST', '/api/plans/:id/duplicate', async ({ req, env, params, userId }) => {
+  const b = await body<{ name?: unknown }>(req).catch(() => ({}) as { name?: unknown });
+  const name = typeof b.name === 'string' && b.name.trim() ? b.name.trim() : null;
+  return json({ id: await duplicatePlan(env.DB, userId, params.id!, (n) => name ?? `${n} (copy)`) }, 201);
+});
+
+route('DELETE', '/api/plans/:id', async ({ env, params, userId }) => {
+  await deletePlan(env.DB, userId, params.id!);
+  return json({ ok: true });
+});
+
+route('GET', '/api/exercise-names', async ({ env, userId }) => json({ names: await exerciseNames(env.DB, userId) }));
 
 route('GET', '/api/workouts/:id', async ({ env, params, userId }) => {
   const w = await getWorkout(env.DB, params.id!, userId);

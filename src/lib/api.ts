@@ -1,3 +1,4 @@
+import type { PlanDoc } from '../../shared/plan';
 import type {
   BodyField, BodySummary, Bootstrap, ExerciseLog, History, Profile, SaveExerciseBody, WorkoutDetail, WorkoutSummary,
 } from '../../shared/types';
@@ -39,6 +40,12 @@ export const api = {
   discard: (id: string) => req<{ ok: true }>('DELETE', `/api/workouts/${encodeURIComponent(id)}`),
   history: () => req<History>('GET', '/api/history'),
   activatePlan: (id: string) => req<{ ok: true }>('POST', `/api/plans/${encodeURIComponent(id)}/activate`),
+  plan: (id: string) => req<PlanDoc>('GET', `/api/plans/${encodeURIComponent(id)}`),
+  createPlan: (doc: PlanDoc) => req<{ id: string }>('POST', '/api/plans', doc),
+  savePlan: (id: string, doc: PlanDoc) => req<{ ok: true }>('PUT', `/api/plans/${encodeURIComponent(id)}`, doc),
+  duplicatePlan: (id: string, name: string) => req<{ id: string }>('POST', `/api/plans/${encodeURIComponent(id)}/duplicate`, { name }),
+  deletePlan: (id: string) => req<{ ok: true }>('DELETE', `/api/plans/${encodeURIComponent(id)}`),
+  exerciseNames: () => req<{ names: string[] }>('GET', '/api/exercise-names'),
   /** One field at a time: the profile screen unlocks and saves a single row. */
   saveProfile: (patch: Partial<Profile>) => req<Profile>('PUT', '/api/profile', patch),
   addBody: (values: Partial<Record<BodyField, number>>) => req<{ summary: BodySummary }>('POST', '/api/body', values),

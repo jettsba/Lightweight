@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Header } from '../components/Header';
+import { Icon } from '../components/Icon';
 import { api } from '../lib/api';
 import { errText, useT } from '../lib/i18n';
+import { navigate } from '../lib/router';
 import { useApp } from '../lib/store';
 
 /** The plan list, as a page rather than an overlay: the icon that opens it behaves like the
@@ -44,20 +46,23 @@ export function PlansScreen() {
                     .filter(Boolean)
                     .join(' · ')}
                 </span>
-                {!p.active && (
-                  <div className="pl-acts">
+                <div className="pl-acts">
+                  <button type="button" className="btn-line" onClick={() => navigate(`/plans/${encodeURIComponent(p.id)}/edit`)}>
+                    <Icon name="pencil" /> {t.plans.edit}
+                  </button>
+                  {!p.active && (
                     <button type="button" className="btn-line" disabled={busy !== null} onClick={() => void activate(p.id, p.name)}>
                       {busy === p.id ? '…' : t.plans.makeActive}
                     </button>
-                  </div>
-                )}
+                  )}
+                </div>
               </li>
             ))}
           </ul>
         )}
         <div className="pl-new">
-          <button type="button" className="btn-line" disabled aria-describedby="new-plan-note">
-            {t.plans.newPlan}
+          <button type="button" className="btn-line bone" onClick={() => navigate('/plans/new')}>
+            <Icon name="plus" /> {t.plans.newPlan}
           </button>
           <button type="button" className="btn-line" disabled aria-describedby="new-plan-note">
             {t.plans.enterCode}

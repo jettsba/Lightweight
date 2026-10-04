@@ -9,6 +9,7 @@ import { BodyHistoryScreen, BodyScreen } from './screens/Body';
 import { Done } from './screens/Done';
 import { Home } from './screens/Home';
 import { SignIn } from './screens/SignIn';
+import { PlanEditor } from './screens/PlanEditor';
 import { PlansScreen } from './screens/Plans';
 import { AccountScreen, ProfileScreen } from './screens/Profile';
 import { WorkoutScreen } from './screens/Workout';
@@ -76,6 +77,8 @@ function Screen({ path }: { path: string }) {
   if ((p = match('/workout/:id', path))) return <WorkoutScreen key={p.id} id={p.id!} />;
   if ((p = match('/done/:id', path))) return <Done key={p.id} id={p.id!} />;
   if (path === '/plans' || path === '/plans/') return <PlansScreen />;
+  if (path === '/plans/new') return <PlanEditor key="new" id={null} />;
+  if ((p = match('/plans/:id/edit', path))) return <PlanEditor key={p.id} id={p.id!} />;
   if (path === '/profile' || path === '/profile/') return <ProfileScreen tab="profile" />;
   if (path === '/profile/body' || path === '/profile/body/') return <BodyScreen />;
   if (path === '/profile/body/history') return <BodyHistoryScreen />;

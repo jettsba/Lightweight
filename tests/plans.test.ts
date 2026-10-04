@@ -1,0 +1,168 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createPlan, deletePlan, duplicatePlan, loadDoc, savePlan } from '../api/plans';
+import { type Db, openDatabase } from '../server/db';
+import { migrate } from '../server/migrate';
+import { canLink, link, move, removeAt, unlink } from '../src/lib/planEdit';
+import { blankExercise, type ExerciseDoc, type PlanDoc, slotsOf, validatePlan } from '../shared/plan';
+
+const dir = mkdtempSync(join(tmpdir(), 'lw-plans-'));
+const file = join(dir, 'test.db');
+let db: Db;
+
+beforeAll(async () => {
+  migrate(file, new URL('../migrations/', import.meta.url).pathname);
+  db = openDatabase(file);
+  await db.prepare("INSERT INTO users (id, email, created_at) VALUES ('me', 'me@example.com', '2026-10-01T00:00:00Z')").run();
+});
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+const ex = (name: string, extra: Partial<ExerciseDoc> = {}): ExerciseDoc => ({ ...blankExercise(), name, ...extra });
+const doc = (): PlanDoc => ({
+  name: 'Upper / lower',
+  description: 'Four days',
+  weeks: 8,
+  days: [
+    { title: 'Upper', items: [ex('Bench press', { scheme: 'rpt', sets: 3, ranges: [[4, 6], [6, 8], [8, 10]], rpt: { mode: 'pct', value: 10 }, initialWeight: 80 }), ex('Row')] },
+    { title: 'Lower', items: [ex('Squat', { initialWeight: 100 }), ex('Leg curl', { group: 'g' }), ex('Calf raise', { group: 'g' })] },
+    { title: 'Arms', items: [ex('Curl')] },
+  ],
+});
+
+async function train(planId: string, dayCode: string, exerciseId: string, status: 'done' | 'active' = 'done') {
+  const w = crypto.randomUUID();
+  await db
+    .prepare('INSERT INTO workouts (id, plan_id, day_code, week, started_at, finished_at, status, user_id, day_title) VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?)')
+    .bind(w, planId, dayCode, '2026-10-02T08:00:00Z', status === 'done' ? '2026-10-02T09:00:00Z' : null, status, 'me', `day ${dayCode}`)
+    .run();
+  await db.prepare('INSERT INTO exercise_logs (id, workout_id, exercise_id, weight, saved_at) VALUES (?, ?, ?, 80, ?)').bind(crypto.randomUUID(), w, exerciseId, '2026-10-02T08:10:00Z').run();
+  return w;
+}
+
+describe('the plan document', () => {
+  it('numbers supersets with letters and everything else in order', () => {
+    expect(slotsOf([{ group: null }, { group: 'a' }, { group: 'a' }, { group: null }, { group: 'b' }, { group: 'b' }, { group: 'b' }])).toEqual(['1', '2a', '2b', '3', '4a', '4b', '4c']);
+  });
+  it('accepts a good plan and names every problem in a bad one', () => {
+    expect(validatePlan(doc())).toEqual([]);
+    const bad = doc();
+    bad.name = ' ';
+    bad.days[0]!.items[0]!.sets = 1;
+    bad.days[1]!.items.push(ex('Abs', { group: 'g' }), ex('Neck', { group: 'g' }));
+    bad.days[2]!.items = [];
+    expect(validatePlan(bad).map((i) => `${i.path} ${i.code}`)).toEqual([
+      'name required',
+      'days.0.items.0.sets rpt_sets',
+      'days.1.items.1 superset',
+      'days.2.items empty_day',
+    ]);
+  });
+});
+
+describe('saving a plan', () => {
+  it('creates a plan that reads back as the same document, and makes the first one active', async () => {
+    const id = await createPlan(db, 'me', doc());
+    const back = await loadDoc(db, id);
+    expect(back?.days.map((d) => d.items.map((e) => e.name))).toEqual([['Bench press', 'Row'], ['Squat', 'Leg curl', 'Calf raise'], ['Curl']]);
+    expect(back?.days[0]!.items[0]!.rpt).toEqual({ mode: 'pct', value: 10 });
+    expect(await db.prepare("SELECT active_plan_id AS a FROM users WHERE id = 'me'").first()).toEqual({ a: id });
+    const slots = await db.prepare(`SELECT e.slot FROM plan_exercises e JOIN plan_days d ON d.id = e.day_id WHERE d.plan_id = ? AND d.code = 'B' ORDER BY e.position`).bind(id).all();
+    expect(slots.results.map((r) => r.slot)).toEqual(['1', '2a', '2b']);
+  });
+
+  it('keeps ids (and so history) through a rename, archives a trained exercise it drops, re-letters days but not workouts', async () => {
+    const id = await createPlan(db, 'me', doc());
+    const before = (await loadDoc(db, id))!;
+    const bench = before.days[0]!.items[0]!;
+    const row = before.days[0]!.items[1]!;
+    const curl = before.days[2]!.items[0]!;
+    await train(id, 'A', row.id!);
+    const w = await train(id, 'C', curl.id!);
+
+    const next = structuredClone(before);
+    next.days[0]!.items[0]!.name = 'Bench press, paused';
+    next.days[0]!.items.splice(1, 1); // row: trained → archived
+    next.days.splice(1, 1); // Lower goes, Arms becomes B
+    await savePlan(db, 'me', id, next);
+
+    const after = (await loadDoc(db, id))!;
+    expect(after.days.map((d) => d.title)).toEqual(['Upper', 'Arms']);
+    expect(after.days[0]!.items.map((e) => [e.id, e.name])).toEqual([[bench.id, 'Bench press, paused']]);
+    expect(await db.prepare('SELECT archived_at IS NOT NULL AS a FROM plan_exercises WHERE id = ?').bind(row.id!).first()).toEqual({ a: 1 });
+    expect(await db.prepare("SELECT code FROM plan_days WHERE plan_id = ? AND title = 'Arms'").bind(id).first()).toEqual({ code: 'B' });
+    expect(await db.prepare('SELECT day_code, day_title FROM workouts WHERE id = ?').bind(w).first()).toEqual({ day_code: 'C', day_title: 'day C' });
+    // The dropped, never-trained Lower day is gone with its exercises.
+    expect(await db.prepare("SELECT count(*) AS n FROM plan_days WHERE plan_id = ? AND title = 'Lower'").bind(id).first()).toEqual({ n: 0 });
+  });
+
+  it('turns days around without tripping over the letters', async () => {
+    const id = await createPlan(db, 'me', doc());
+    const d = (await loadDoc(db, id))!;
+    d.days.reverse();
+    await savePlan(db, 'me', id, d);
+    expect((await loadDoc(db, id))!.days.map((x) => x.title)).toEqual(['Arms', 'Lower', 'Upper']);
+  });
+
+  it('refuses while a workout on the plan is running', async () => {
+    const id = await createPlan(db, 'me', doc());
+    const d = (await loadDoc(db, id))!;
+    await train(id, 'A', d.days[0]!.items[0]!.id!, 'active');
+    await expect(savePlan(db, 'me', id, d)).rejects.toMatchObject({ status: 409, code: 'workout_active' });
+    await db.prepare("DELETE FROM workouts WHERE status = 'active'").run();
+  });
+
+  it('is invisible to someone else', async () => {
+    const id = await createPlan(db, 'me', doc());
+    await expect(savePlan(db, 'stranger', id, doc())).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe('copies and deletes', () => {
+  it('a copy drops the start weight only where the exercise was trained', async () => {
+    const id = await createPlan(db, 'me', doc());
+    const d = (await loadDoc(db, id))!;
+    await train(id, 'A', d.days[0]!.items[0]!.id!);
+    const copy = (await loadDoc(db, await duplicatePlan(db, 'me', id, (n) => `${n} 2`)))!;
+    expect(copy.name).toBe('Upper / lower 2');
+    expect(copy.days[0]!.items[0]!.initialWeight).toBeNull(); // bench: trained
+    expect(copy.days[1]!.items[0]!.initialWeight).toBe(100); // squat: not yet
+  });
+
+  it('deletes an untrained plan and archives a trained one, clearing it as active', async () => {
+    const fresh = await createPlan(db, 'me', doc());
+    await deletePlan(db, 'me', fresh);
+    expect(await db.prepare('SELECT 1 AS x FROM plans WHERE id = ?').bind(fresh).first()).toBeNull();
+
+    const used = await createPlan(db, 'me', doc());
+    await db.prepare("UPDATE users SET active_plan_id = ? WHERE id = 'me'").bind(used).run();
+    await train(used, 'A', (await loadDoc(db, used))!.days[0]!.items[0]!.id!);
+    await deletePlan(db, 'me', used);
+    expect(await db.prepare('SELECT archived_at IS NOT NULL AS a FROM plans WHERE id = ?').bind(used).first()).toEqual({ a: 1 });
+    expect(await db.prepare("SELECT active_plan_id AS a FROM users WHERE id = 'me'").first()).toEqual({ a: null });
+  });
+});
+
+describe('editor moves', () => {
+  const names = (items: ExerciseDoc[]) => items.map((e) => (e.group ? `${e.name}*${e.group}` : e.name)).join(' ');
+  const day = () => [ex('A'), ex('B', { group: 'g' }), ex('C', { group: 'g' }), ex('D')];
+
+  it('a single exercise jumps over a whole superset', () => {
+    expect(names(move(day(), 0, 1))).toBe('B*g C*g A D');
+    expect(names(move(day(), 3, -1))).toBe('A D B*g C*g');
+  });
+  it('inside a superset it swaps; at its edge the superset moves as one', () => {
+    expect(names(move(day(), 1, 1))).toBe('A C*g B*g D');
+    expect(names(move(day(), 1, -1))).toBe('B*g C*g A D');
+    expect(move(day(), 0, -1)).toEqual(day());
+  });
+  it('links up to three and splits cleanly', () => {
+    const three = link(day(), 2);
+    expect(names(three)).toBe('A B*g C*g D*g');
+    expect(canLink(three, 0)).toBe(false);
+    const split = unlink(three, 1);
+    expect(names(split)).toMatch(/^A B C\*(\w+) D\*\1$/);
+    expect(names(removeAt(day(), 1))).toBe('A C D');
+  });
+});

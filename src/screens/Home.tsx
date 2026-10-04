@@ -53,14 +53,14 @@ function Welcome() {
   return (
     <>
       <Header />
-      <main className="screen">
+      <main className="screen home-screen">
         <div className="home">
           <Hero />
           <h1 className="greet disp">{t.home.welcome}</h1>
           <p className="sub">{t.home.welcomeText}</p>
           <div className="spacer" />
           <div className="home-actions">
-            <button type="button" className="btn-go disp" onClick={() => navigate('/plans')}>
+            <button type="button" className="btn-go disp" onClick={() => navigate('/plans/new')}>
               {t.home.createPlan}
             </button>
             <button type="button" className="link" onClick={() => navigate('/plans')}>
@@ -145,7 +145,7 @@ function PlanHome({ plan }: { plan: Plan }) {
           </span>
         }
       />
-      <main className="screen">
+      <main className="screen home-screen">
         <div className="home">
           <Hero />
 

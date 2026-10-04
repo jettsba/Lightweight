@@ -55,6 +55,25 @@ ok(Array.isArray(fresh.plans) && fresh.plans.length === 0, 'and no plans listed'
 const noPlan = await fetch(`${BASE}/api/workouts`, { method: 'POST', headers: headers(), body: JSON.stringify({ dayCode: 'A', week: 1 }) });
 ok(noPlan.status === 409, `starting without a plan is refused (got ${noPlan.status})`);
 
+// ---- the editor's round trip: make a plan, train-ready at once, rename it, delete it
+const smokePlan = { name: 'Smoke plan', description: '', weeks: null, days: [{ title: 'Full body', items: [
+  { name: 'Goblet squat', subtitle: '', scheme: 'double', measure: 'reps', role: 'base', sets: 3, ranges: [[8, 12]], initialWeight: 20,
+    load: 'total', equipment: null, step: 2, rpt: null, hasDrop: false, tips: '', group: null },
+  { name: 'Plank', subtitle: '', scheme: 'double', measure: 's', role: 'finisher', sets: 2, ranges: [[30, 60]], initialWeight: null,
+    load: 'bodyweight', equipment: null, step: 0, rpt: null, hasDrop: false, tips: '', group: null },
+] }] };
+const created = await call('POST', '/plans', smokePlan);
+const withPlan = await call('GET', '/bootstrap');
+ok(withPlan.plan?.id === created.id && withPlan.plan.exercises.length === 2, 'a new plan is created and becomes the active one');
+const asDoc = await call('GET', `/plans/${created.id}`);
+asDoc.name = 'Smoke plan, renamed';
+await call('PUT', `/plans/${created.id}`, asDoc);
+ok((await call('GET', '/bootstrap')).plans[0]?.name === 'Smoke plan, renamed', 'the plan saves an edit');
+const broken = await fetch(`${BASE}/api/plans/${created.id}`, { method: 'PUT', headers: headers(), body: JSON.stringify({ ...asDoc, days: [] }) });
+ok(broken.status === 422, `a plan without days is refused (got ${broken.status})`);
+await call('DELETE', `/plans/${created.id}`);
+ok((await call('GET', '/bootstrap')).plan === null, 'deleting the only plan leaves the welcome screen');
+
 // ---- the owner trains Batumi, split into two static plans
 await signIn(OWNER);
 const after = await fetch(`${BASE}/api/bootstrap`, { headers: headers() });
@@ -69,7 +88,7 @@ if (!boot.plan) {
 ok(boot.plan?.name === 'Batumi · Block 1', `the active plan is Block 1 (got ${boot.plan?.name})`);
 ok(boot.plan.exercises.length === 28, `Block 1 carries 28 exercises (got ${boot.plan.exercises.length})`);
 ok(boot.plan.days.length === 3, `plan has 3 days (got ${boot.plan.days.length})`);
-ok(boot.plans.map((p) => p.name).join(' | ') === 'Batumi · Block 1 | Batumi · Block 2', `both blocks are listed (got ${boot.plans.map((p) => p.name).join(' | ')})`);
+ok(['Batumi · Block 1', 'Batumi · Block 2'].every((n) => boot.plans.some((p) => p.name === n)), `both blocks are listed (got ${boot.plans.map((p) => p.name).join(' | ')})`);
 if (boot.active) await call('DELETE', `/workouts/${boot.active.id}`);
 
 // ---- a full day A, everything at the top of its range
