@@ -73,7 +73,9 @@
 
 /* A home-screen app on iOS draws under a status bar whose clock and battery are always white
    (black-translucent, which the whole height logic in lib/viewport.ts stands on). On paper they
-   would vanish, so the light theme lays a band of type colour under them. */
+   would vanish, so the light theme lays a band of pure black under them — the black of the
+   Dynamic Island, so the two read as one — a little shorter than the inset, which still covers
+   the clock and the icons. */
 @media (display-mode: standalone) {
   :root[data-theme='light'] body::before {
     content: '';
@@ -82,8 +84,8 @@
     top: 0;
     left: 0;
     right: 0;
-    height: var(--safe-top);
-    background: var(--fg);
+    height: max(0px, calc(var(--safe-top) - 10px));
+    background: #000;
     pointer-events: none;
   }
 }
