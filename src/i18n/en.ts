@@ -518,6 +518,8 @@ export const en = {
     unitsImperial: 'LB · IN',
     theme: 'Theme',
     dark: 'Dark',
+    light: 'Light',
+    accent: 'Accent',
     version: 'Version',
     language: 'Language',
     signingOut: 'Signing out…',

@@ -3,6 +3,7 @@ import { toast } from '../components/Pill';
 import { fmtClock, parseNumber } from '../../shared/format';
 import { totalsOf } from '../../shared/stats';
 import type { History, Profile } from '../../shared/types';
+import { AccentPicker } from '../components/AccentPicker';
 import { Header } from '../components/Header';
 import { Tabs } from '../components/Tabs';
 import { api } from '../lib/api';
@@ -11,6 +12,7 @@ import { fmtLength, parseLengthCm, UNIT_SYSTEMS, useUnits } from '../lib/units';
 import { navigate } from '../lib/router';
 import { toggleViewportProbe } from '../lib/viewport';
 import { useApp } from '../lib/store';
+import { useTheme } from '../lib/themes';
 
 export function ProfileScreen({ tab }: { tab: 'profile' | 'settings' }) {
   return (
@@ -201,6 +203,7 @@ function SettingsTab() {
   const setLang = useLang((s) => s.setLang);
   const sys = useUnits((s) => s.sys);
   const setSys = useUnits((s) => s.setSys);
+  const { theme, accent, set: setTheme } = useTheme();
 
   useEffect(() => {
     let alive = true;
@@ -267,8 +270,18 @@ function SettingsTab() {
           </span>
         </li>
         <li>
-          <span>{t.settings.theme}</span>
-          <span>{t.settings.dark}</span>
+          <span id="theme-l">{t.settings.theme}</span>
+          <span className="seg" role="radiogroup" aria-labelledby="theme-l">
+            {(['dark', 'light'] as const).map((id) => (
+              <button key={id} type="button" role="radio" aria-checked={theme === id} onClick={() => setTheme(id, accent)}>
+                {id === 'dark' ? t.settings.dark : t.settings.light}
+              </button>
+            ))}
+          </span>
+        </li>
+        <li>
+          <span id="accent-l">{t.settings.accent}</span>
+          <AccentPicker labelledBy="accent-l" />
         </li>
         <li
           onClick={() => {

@@ -508,6 +508,8 @@ export const ru: Dict = {
     unitsImperial: 'LB · IN',
     theme: 'Тема',
     dark: 'Тёмная',
+    light: 'Светлая',
+    accent: 'Акцент',
     version: 'Версия',
     language: 'Язык',
     signingOut: 'Выходим…',

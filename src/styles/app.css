@@ -1,4 +1,4 @@
-/* Lightweight — one direction: ink ground, bone type, one red.
+/* Lightweight — one direction: ink ground, bone type, one accent (blood unless chosen otherwise).
    Tektur only: 900 at 75% width for names and numbers, 500 caps for the rest.
    A bone fill means "top of range". Grain lives in images and effort glyphs, never under data. */
 
@@ -10,8 +10,10 @@
   --muted: #aaa294;
   --line: rgba(233, 225, 205, 0.3);
   --line-2: rgba(233, 225, 205, 0.16);
-  --red: #d42a1e;
-  --red-t: #ef4a3c;
+  /* One accent ink for fills and text alike, and what reads on it. The dark theme with blood is
+     the default; the others follow below, chosen in Settings (lib/themes.ts). */
+  --accent: #db3325;
+  --on-accent: #0b0a09;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --sw: 2.25;
@@ -21,6 +23,69 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --font: 'Tektur Variable', 'Arial Narrow', system-ui, sans-serif;
   color-scheme: dark;
+}
+
+/* ---- themes and accents. `data-theme` and `data-accent` are set on <html> before the first
+   paint (index.html) and by Settings. Each list is its own: an ink that sings on black can
+   vanish on paper. tests/themes.test.ts holds these to lib/themes.ts and to contrast. */
+
+:root[data-theme='light'] {
+  --ground: #ece5d4;
+  --raise: #e1d9c5;
+  --fg: #17130f;
+  --ink: #ece5d4;
+  --muted: #6a6255;
+  --line: rgba(23, 19, 15, 0.3);
+  --line-2: rgba(23, 19, 15, 0.16);
+  --accent: #c81a10;
+  --on-accent: #ece5d4;
+  color-scheme: light;
+}
+:root:not([data-theme='light'])[data-accent='amber'] {
+  --accent: #ed8011;
+  --on-accent: #0b0a09;
+}
+:root:not([data-theme='light'])[data-accent='volt'] {
+  --accent: #b9e60f;
+  --on-accent: #0b0a09;
+}
+:root:not([data-theme='light'])[data-accent='neon'] {
+  --accent: #ff2e7e;
+  --on-accent: #0b0a09;
+}
+:root[data-theme='light'][data-accent='federal'] {
+  --accent: #2b47b8;
+  --on-accent: #ece5d4;
+}
+:root[data-theme='light'][data-accent='pine'] {
+  --accent: #13786b;
+  --on-accent: #ece5d4;
+}
+:root[data-theme='light'][data-accent='fluo'] {
+  --accent: #ca1f71;
+  --on-accent: #ece5d4;
+}
+/* No accent: the type colour does the accent's job, one ink only. */
+:root[data-accent='clear'] {
+  --accent: var(--fg);
+  --on-accent: var(--ground);
+}
+
+/* A home-screen app on iOS draws under a status bar whose clock and battery are always white
+   (black-translucent, which the whole height logic in lib/viewport.ts stands on). On paper they
+   would vanish, so the light theme lays a band of type colour under them. */
+@media (display-mode: standalone) {
+  :root[data-theme='light'] body::before {
+    content: '';
+    position: fixed;
+    z-index: 100;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--safe-top);
+    background: var(--fg);
+    pointer-events: none;
+  }
 }
 
 *,
@@ -51,12 +116,12 @@ body {
 }
 
 ::selection {
-  background: var(--red);
-  color: var(--fg);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 :focus-visible {
-  outline: 2px solid var(--red-t);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 /* A text field already shows focus by turning its own frame red. The browser ring on top of
@@ -111,7 +176,7 @@ input {
   letter-spacing: inherit;
   -webkit-appearance: none;
   appearance: none;
-  caret-color: var(--red-t);
+  caret-color: var(--accent);
   text-transform: inherit; /* form controls do not inherit it on their own */
   font-size: 16px; /* iOS never zooms into a field of 16px or more */
 }
@@ -150,7 +215,7 @@ input::placeholder {
   color: var(--muted);
 }
 .red {
-  color: var(--red-t);
+  color: var(--accent);
 }
 .sr-only {
   position: absolute;
@@ -242,7 +307,7 @@ input::placeholder {
   place-items: center;
 }
 .ic.on {
-  color: var(--red-t);
+  color: var(--accent);
 }
 .hd-state {
   justify-self: center;
@@ -269,8 +334,8 @@ input::placeholder {
 }
 .hd-btn.stop {
   position: relative;
-  color: var(--red-t);
-  box-shadow: inset 0 0 0 2px var(--red-t);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 /* Something behind you is not fully in the log. A ring, not a dot: red framed means "look at
    this" in this system, red filled means "press this". Sits on the corner like a stamp. */
@@ -282,7 +347,7 @@ input::placeholder {
   height: 12px;
   border-radius: 50%;
   background: var(--ground);
-  box-shadow: inset 0 0 0 2.5px var(--red-t);
+  box-shadow: inset 0 0 0 2.5px var(--accent);
   animation: gap-in 320ms var(--ease-out) both;
 }
 @keyframes gap-in {
@@ -390,11 +455,11 @@ input::placeholder {
   width: 100%;
   height: 68px;
   font-size: 34px;
-  background: var(--red);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .btn-go small {
-  /* Ink on the red fill is 3.9:1, so this has to read as large text: 20px at 900. */
+  /* Type on the blood fill is about 4.3:1, so this has to read as large text: 20px at 900. */
   font: 900 20px/1 var(--font);
   font-stretch: 75%;
   letter-spacing: 0;
@@ -414,8 +479,8 @@ input::placeholder {
   box-shadow: inset 0 0 0 2px var(--fg);
 }
 .btn-line.danger {
-  color: var(--red-t);
-  box-shadow: inset 0 0 0 2px var(--red-t);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 .btn-fill {
   display: flex;
@@ -472,12 +537,12 @@ input::placeholder {
   height: 246px;
   margin-top: 6px;
   flex: none;
-  color: var(--red);
+  color: var(--accent);
 }
 .hero .frame {
   position: absolute;
   overflow: hidden;
-  box-shadow: inset 0 0 0 1.5px var(--red);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 .hero .main {
   inset: 0 90px 0 0;
@@ -513,7 +578,7 @@ input::placeholder {
 .hero .speck {
   position: absolute;
   inset: 0;
-  background: var(--red);
+  background: var(--accent);
   opacity: 0.5;
   pointer-events: none;
   --ts: 160px;
@@ -522,7 +587,7 @@ input::placeholder {
   position: absolute;
   width: 18px;
   height: 18px;
-  color: var(--red-t);
+  color: var(--accent);
 }
 .reg svg {
   width: 18px;
@@ -587,8 +652,8 @@ input::placeholder {
   box-shadow: inset 0 0 0 2px var(--line-2);
 }
 .day[aria-checked='true'] {
-  color: var(--red-t);
-  box-shadow: inset 0 0 0 2px var(--red-t);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 .day[aria-checked='true'] span {
   color: var(--fg);
@@ -597,7 +662,7 @@ input::placeholder {
   content: '';
   position: absolute;
   inset: 0 0 46% 0;
-  background: var(--red);
+  background: var(--accent);
   opacity: 0.34;
   -webkit-mask-image: var(--grain-50);
   mask-image: var(--grain-50);
@@ -654,7 +719,7 @@ input::placeholder {
   font-size: 22px;
 }
 .wk-bar .tag {
-  color: var(--red-t);
+  color: var(--accent);
 }
 /* The clock reads HH:MM:SS, so the digits must not shuffle as the seconds tick over. */
 .dur {
@@ -697,11 +762,11 @@ input::placeholder {
   color: var(--fg);
 }
 .page-state.error {
-  color: var(--red-t);
+  color: var(--accent);
 }
 .page-state .gap-note {
   font-style: normal;
-  color: var(--red-t);
+  color: var(--accent);
 }
 .wk-actions {
   flex: none;
@@ -717,8 +782,8 @@ input::placeholder {
   gap: 12px;
   height: 64px;
   font-size: 28px;
-  background: var(--red);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 /* Plain navigation, either way. Red is for the action; these only move you. */
 .btn-step {
@@ -740,13 +805,13 @@ input::placeholder {
   gap: 12px;
   min-height: 18px;
   font-size: 12px;
-  color: var(--red-t);
+  color: var(--accent);
 }
 .ss-mark::before,
 .ss-mark::after {
   content: '';
   flex: 1;
-  border-top: 1.5px dashed var(--red);
+  border-top: 1.5px dashed var(--accent);
 }
 
 /* card */
@@ -770,7 +835,7 @@ input::placeholder {
 }
 .card.finisher {
   padding-top: 14px;
-  border-top: 1.5px dashed var(--red);
+  border-top: 1.5px dashed var(--accent);
 }
 /* Equipment marker: the author's drawing of a plate or a weight stack, in the card's top-right
    corner behind the name, which may run over it. Two inks, each a mask painted with a token —
@@ -819,7 +884,7 @@ input::placeholder {
   mask: var(--equip-fill) center / contain no-repeat;
 }
 .c-equip::after {
-  background: var(--equip-ink, var(--red));
+  background: var(--equip-ink, var(--accent));
   -webkit-mask: var(--equip-lines) center / contain no-repeat;
   mask: var(--equip-lines) center / contain no-repeat;
 }
@@ -863,7 +928,7 @@ input::placeholder {
   line-height: 0.78;
 }
 .role-anchor .c-no {
-  color: var(--red-t);
+  color: var(--accent);
 }
 .compact .c-no {
   font-size: 50px;
@@ -909,7 +974,7 @@ input::placeholder {
   min-height: 52px;
 }
 .wbox.invalid {
-  box-shadow: inset 0 0 0 2px var(--red-t);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 .wbox.static {
   grid-template-columns: 1fr;
@@ -924,7 +989,7 @@ input::placeholder {
   place-items: center;
 }
 .stp:active {
-  color: var(--red-t);
+  color: var(--accent);
 }
 /* The number owns the centre line and the unit is a caption under it. Inline, a long unit
    like "kg / side" pushes the number off centre or runs out of box. */
@@ -946,7 +1011,7 @@ input::placeholder {
   text-align: center;
   font-size: 42px;
   line-height: 1;
-  color: var(--red-t);
+  color: var(--accent);
 }
 .wv .u {
   margin-top: -3px;
@@ -963,7 +1028,7 @@ input::placeholder {
 .field-error {
   margin: -6px 0 0;
   font-size: 12px;
-  color: var(--red-t);
+  color: var(--accent);
 }
 .sbox {
   display: flex;
@@ -1028,18 +1093,17 @@ input::placeholder {
   color: var(--fg);
 }
 .flag .down .i {
-  color: var(--red-t);
+  color: var(--accent);
   transform: rotate(180deg);
 }
 .flag .hold,
 .flag .note {
   color: var(--muted);
 }
-/* Red fill = do this. Red frame = look at this. The Go up chip is an action, so it fills —
-   in the lighter red, because ink on the deep red is only 3.9:1 at label size. */
+/* Accent fill = do this. Accent frame = look at this. The Go up chip is an action, so it fills. */
 .flag .hint {
-  background: var(--red-t);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--on-accent);
   box-shadow: none;
   font-weight: 700;
 }
@@ -1112,10 +1176,10 @@ input::placeholder {
   box-shadow: none;
 }
 .set.low {
-  box-shadow: inset 0 0 0 2px var(--red-t);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 .low .rin {
-  box-shadow: inset 0 0 0 2px var(--red-t);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 .mk {
   display: grid;
@@ -1137,7 +1201,7 @@ input::placeholder {
   }
 }
 .low .mk {
-  color: var(--red-t);
+  color: var(--accent);
 }
 
 /* rep cells + feeling in one row */
@@ -1241,9 +1305,9 @@ input::placeholder {
   box-shadow: inset 0 0 0 2px var(--fg);
 }
 .f[aria-checked='true'][data-f='heavy'] {
-  --gc: var(--red-t);
-  color: var(--red-t);
-  box-shadow: inset 0 0 0 2px var(--red-t);
+  --gc: var(--accent);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 .dropset {
@@ -1275,7 +1339,7 @@ input::placeholder {
   gap: 6px;
   white-space: nowrap;
   font-size: 12px;
-  color: var(--red-t);
+  color: var(--accent);
 }
 .dropset .dl .i {
   width: 17px;
@@ -1299,7 +1363,7 @@ input::placeholder {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(11, 10, 9, 0.8);
+  background: color-mix(in srgb, var(--ground) 80%, transparent);
   transition: opacity 200ms var(--ease-out);
 }
 .dlg-backdrop[data-starting-style],
@@ -1368,7 +1432,7 @@ input::placeholder {
 .gaps p {
   margin: 0 0 6px;
   font-size: 12px;
-  color: var(--red-t);
+  color: var(--accent);
 }
 .gaps ul {
   list-style: none;
@@ -1396,10 +1460,10 @@ input::placeholder {
 .gaps button em {
   flex: none;
   font-style: normal;
-  color: var(--red-t);
+  color: var(--accent);
 }
 .gaps button:focus-visible {
-  outline: 2px solid var(--red-t);
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
@@ -1421,7 +1485,7 @@ input::placeholder {
   overflow-wrap: anywhere;
 }
 .plan-list li[data-active='true'] b {
-  color: var(--red-t);
+  color: var(--accent);
 }
 .plan-list .pl-desc {
   color: var(--fg);
@@ -1488,8 +1552,8 @@ input::placeholder {
   color: var(--fg);
 }
 .verify.bad {
-  color: var(--red-t);
-  box-shadow: inset 0 0 0 2px var(--red-t);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 .changes {
   list-style: none;
@@ -1508,7 +1572,7 @@ input::placeholder {
   margin: 0;
   padding: 22px 18px 18px;
   overflow: hidden;
-  box-shadow: inset 0 0 0 1.5px var(--red);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 .quote .mask {
   position: absolute;
@@ -1516,7 +1580,7 @@ input::placeholder {
   bottom: -46px;
   width: 190px;
   height: 190px;
-  color: var(--red);
+  color: var(--accent);
   opacity: 0.55;
   --ms: contain;
 }
@@ -1591,7 +1655,7 @@ input::placeholder {
   animation-delay: calc(160ms + var(--i, 0) * 90ms);
 }
 .stamp.pr {
-  box-shadow: inset 0 0 0 2px var(--red-t);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 @keyframes stamp {
   from {
@@ -1615,7 +1679,8 @@ input::placeholder {
   color: var(--ink);
 }
 .stamp.pr .badge {
-  background: var(--red);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .stamp .badge .i {
   width: 34px;
@@ -1634,7 +1699,7 @@ input::placeholder {
 }
 .stamp .kind {
   display: block;
-  color: var(--red-t);
+  color: var(--accent);
   margin: 0 0 4px;
 }
 
@@ -1686,7 +1751,7 @@ input::placeholder {
   box-shadow: inset 0 0 0 2px var(--fg);
 }
 .field input:focus {
-  box-shadow: inset 0 0 0 2px var(--red-t);
+  box-shadow: inset 0 0 0 2px var(--accent);
   outline: none;
 }
 .hint-text {
@@ -1706,7 +1771,7 @@ input::placeholder {
 .bw b {
   font-size: 84px;
   line-height: 0.8;
-  color: var(--red-t);
+  color: var(--accent);
 }
 .bw b small {
   font-size: 22px;
@@ -1799,7 +1864,7 @@ input::placeholder {
   fill: var(--muted);
 }
 .pt circle {
-  fill: var(--red);
+  fill: var(--accent);
 }
 .list-rows {
   list-style: none;
@@ -1833,7 +1898,7 @@ input::placeholder {
   color: var(--ink);
 }
 .seg button:focus-visible {
-  outline: 2px solid var(--red-t);
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
@@ -1928,7 +1993,7 @@ input::placeholder {
   height: 0;
   margin-right: 6px;
   vertical-align: middle;
-  border-top: 2px solid var(--red-t);
+  border-top: 2px solid var(--accent);
 }
 .chart-legend i.dash {
   border-top: 2px dashed var(--muted);
@@ -2109,8 +2174,8 @@ table.log tr.row {
   align-items: baseline;
   place-content: center;
   gap: 10px;
-  color: var(--red-t);
-  box-shadow: inset 0 0 0 2px var(--red-t);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 .hd-btn.resume .small {
   font: 500 13px/1 var(--font);
@@ -2144,7 +2209,7 @@ table.log tr.row {
   color: var(--muted);
 }
 .done-log .fl.heavy {
-  color: var(--red-t);
+  color: var(--accent);
 }
 
 /* ---------------------------------------------------------------- profile rows */
@@ -2192,8 +2257,8 @@ table.log tr.row {
   font: 900 24px/1 var(--font);
   font-stretch: 75%;
   letter-spacing: 0;
-  color: var(--red-t);
-  box-shadow: inset 0 0 0 2px var(--red-t);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 .erow-b {
   min-width: 68px;
@@ -2225,17 +2290,17 @@ table.log tr.row {
   stroke-width: 1;
 }
 .mchart .fill {
-  fill: var(--red);
+  fill: var(--accent);
   opacity: 0.14;
 }
 .mchart .line {
   fill: none;
-  stroke: var(--red-t);
+  stroke: var(--accent);
   stroke-width: 2;
   stroke-linejoin: round;
 }
 .mchart .dot {
-  fill: var(--red-t);
+  fill: var(--accent);
 }
 .mchart .dot.last {
   fill: var(--fg);
@@ -2282,7 +2347,7 @@ table.log tr.row {
   position: absolute;
   inset: 0;
   width: 100%;
-  background: rgba(11, 10, 9, 0.74);
+  background: color-mix(in srgb, var(--ground) 74%, transparent);
   animation: v-dim 260ms var(--ease-out) both;
 }
 /* The house filter: the page behind is dimmed and then eaten into by the same 1-bit grain the
@@ -2434,7 +2499,7 @@ table.log tr.row {
   color: var(--fg);
 }
 .hist-now em.down {
-  color: var(--red-t);
+  color: var(--accent);
 }
 
 /* The number and its unit sit on the centre line together; the field is only as wide as
@@ -2449,7 +2514,7 @@ table.log tr.row {
   box-shadow: inset 0 0 0 2px var(--fg);
 }
 .big-in:focus-within {
-  box-shadow: inset 0 0 0 2px var(--red-t);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 .big-in input {
   flex: none;
@@ -2459,7 +2524,7 @@ table.log tr.row {
   font: 900 56px/1 var(--font);
   font-stretch: 75%;
   letter-spacing: 0;
-  color: var(--red-t);
+  color: var(--accent);
 }
 
 /* Focusable but out of sight: it exists only so a tap can raise the keyboard. Inside the
@@ -2516,13 +2581,13 @@ table.log tr.row {
   position: relative;
   height: 180px;
   flex: none;
-  color: var(--red);
+  color: var(--accent);
 }
 .si-art .frame {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  box-shadow: inset 0 0 0 1.5px var(--red);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 .si-art .mask {
   position: absolute;
@@ -2571,7 +2636,7 @@ table.log tr.row {
   box-shadow: inset 0 0 0 2px var(--fg);
 }
 .si-field input:focus {
-  box-shadow: inset 0 0 0 2px var(--red-t);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 .si-field input::placeholder {
   color: var(--muted);
@@ -2611,10 +2676,10 @@ table.log tr.row {
   box-shadow: inset 0 0 0 2px var(--line);
 }
 .si-code .cell.on {
-  box-shadow: inset 0 0 0 2px var(--red-t);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 .si-code.bad .cell {
-  box-shadow: inset 0 0 0 2px var(--red-t);
+  box-shadow: inset 0 0 0 2px var(--accent);
   animation: si-shake 220ms var(--ease-out);
 }
 @keyframes si-shake {
@@ -2656,7 +2721,7 @@ table.log tr.row {
   margin: 0 0 16px;
   padding: 10px 12px;
   color: var(--fg);
-  box-shadow: inset 0 0 0 1.5px var(--red-t);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 .pe-restored .link {
   min-height: 0;
@@ -2682,7 +2747,7 @@ table.log tr.row {
   box-shadow: inset 0 0 0 2px var(--fg);
 }
 .pe-tab.bad {
-  box-shadow: inset 0 0 0 2px var(--red-t);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 .pe-tab > button:first-child {
   min-width: 44px;
@@ -2703,7 +2768,7 @@ table.log tr.row {
   height: 14px;
 }
 .pe-tab-x.armed {
-  color: var(--red-t);
+  color: var(--accent);
 }
 .pe-tab-add {
   width: 48px;
@@ -2726,7 +2791,7 @@ table.log tr.row {
   box-shadow: inset 0 0 0 1.5px var(--line);
 }
 .pe-item.bad {
-  box-shadow: inset 0 0 0 2px var(--red-t);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 /* A superset is held by a bone bracket on the left — neutral, not red. */
 .pe-item.grp,
@@ -2827,7 +2892,7 @@ table.log tr.row {
   margin-top: 14px;
 }
 .pe-add.bad {
-  box-shadow: inset 0 0 0 2px var(--red-t);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 .pe-danger {
   display: grid;
@@ -2961,10 +3026,10 @@ table.log tr.row {
 .xs-f.bad .xs-in,
 .xs-f.bad .seg,
 .xs-f.bad .xs-step {
-  box-shadow: inset 0 0 0 2px var(--red-t);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 .xs-err {
-  color: var(--red-t);
+  color: var(--accent);
   font-size: 12px;
 }
 .xs-num {
@@ -3235,7 +3300,7 @@ table.log tr.row {
 }
 .sp-day h2 b {
   font-size: 34px;
-  color: var(--red-t);
+  color: var(--accent);
 }
 .sp-day ol {
   list-style: none;
@@ -3334,8 +3399,8 @@ table.log .mid {
     translate 220ms var(--ease-out);
 }
 .pill[data-kind='error'] {
-  color: var(--red-t);
-  box-shadow: inset 0 0 0 2px var(--red-t);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 .sw {
   display: grid;
@@ -3555,7 +3620,7 @@ table.log .mid {
   }
   .wk-rail-h b {
     font-size: 34px;
-    color: var(--red-t);
+    color: var(--accent);
   }
   .wk-rail ol {
     flex: 1;
@@ -3604,7 +3669,7 @@ table.log .mid {
   .wk-rail-ex em {
     font-style: normal;
     font-size: 11px;
-    color: var(--red-t);
+    color: var(--accent);
   }
   .wk-rail-k {
     margin: 12px 0 0;
@@ -3774,3 +3839,76 @@ table.log .mid {
     transform: translateX(100%);
   }
 }
+
+/* ---------------------------------------------------------------- accent picker */
+
+.acc {
+  position: relative;
+  flex: none;
+}
+.acc-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding-left: 12px;
+  color: var(--muted);
+}
+.acc-btn .acc-sw {
+  width: 44px;
+  height: 44px;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.acc-btn[aria-expanded='true'] .acc-sw {
+  box-shadow: inset 0 0 0 2px var(--fg);
+}
+.acc-sw {
+  display: block;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  background: var(--a);
+}
+/* No accent: an empty square, struck through with hatching from bottom left to top right. */
+.acc-sw.none,
+.acc-btn .acc-sw.none {
+  background: repeating-linear-gradient(135deg, var(--fg) 0 1.5px, transparent 1.5px 5px);
+  box-shadow: inset 0 0 0 1.5px var(--fg);
+}
+.acc-menu {
+  position: absolute;
+  z-index: 20;
+  right: 0;
+  top: calc(100% + 6px);
+  width: 220px;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  background: var(--ground);
+  box-shadow: inset 0 0 0 1.5px var(--fg);
+}
+/* Inside a settings row, but not one of its rows. */
+.acc-menu li {
+  display: block;
+  min-height: 0;
+  border-bottom: 0;
+}
+.acc-menu button {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  text-align: left;
+}
+.acc-menu button[aria-selected='true'] {
+  box-shadow: inset 3px 0 0 var(--fg);
+}
+.acc-clear {
+  border-top: 1.5px solid var(--line-2);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+

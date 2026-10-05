@@ -14,11 +14,8 @@ import { api } from '../lib/api';
 import { errText, type T, useT } from '../lib/i18n';
 import { kgToLb, useUnits } from '../lib/units';
 import { Link } from '../lib/router';
+import { useTokens } from '../lib/themes';
 
-const AXIS = { fill: '#aaa294', fontSize: 12, fontFamily: 'Tektur Variable, sans-serif', letterSpacing: '0.05em' };
-const GRID = 'rgba(233,225,205,0.12)';
-const RED = '#ef4a3c';
-const MUTED = '#aaa294';
 
 function setsText(t: T, def: ExerciseDef | null, l: HistoryWorkout['logs'][number]): string {
   const measure = def?.measure ?? 'reps';
@@ -141,6 +138,12 @@ let cached: History | null = null;
 
 export function Logs() {
   const t = useT();
+  // The charts draw in SVG attributes, which take colours, not CSS variables: read the theme's.
+  const tok = useTokens();
+  const AXIS = { fill: tok.muted, fontSize: 12, fontFamily: 'Tektur Variable, sans-serif', letterSpacing: '0.05em' };
+  const GRID = tok.line2;
+  const RED = tok.accent;
+  const MUTED = tok.muted;
   const sys = useUnits((s) => s.sys);
   // Weights in the logs are stored in kg; charts, tables and tooltips show the active unit.
   const toW = (kg: number) => (sys === 'imperial' ? kgToLb(kg) : kg);
@@ -307,14 +310,14 @@ export function Logs() {
                           <Tooltip content={<Tip unit={unit} fmt={showW} />} cursor={{ stroke: MUTED, strokeWidth: 1 }} />
                           <Line
                             type="linear" dataKey="e1rm" name={t.logs.e1rm} stroke={MUTED} strokeWidth={2} strokeDasharray="5 5" dot={false}
-                            activeDot={{ r: 4, fill: MUTED, stroke: '#0b0a09', strokeWidth: 2 }} isAnimationActive={false}
+                            activeDot={{ r: 4, fill: MUTED, stroke: tok.ground, strokeWidth: 2 }} isAnimationActive={false}
                             label={endLabel(series.length, t.logs.e1rmShort, MUTED, 11, 500)}
                           />
                           <Line
                             type="linear" dataKey="top" name={t.logs.topSet} stroke={RED} strokeWidth={2}
-                            dot={{ r: 4, fill: RED, stroke: '#0b0a09', strokeWidth: 2 }}
-                            activeDot={{ r: 6, fill: RED, stroke: '#0b0a09', strokeWidth: 2 }} isAnimationActive={false}
-                            label={endLabel(series.length, showW(series[series.length - 1]!.top), '#e9e1cd', 13, 900)}
+                            dot={{ r: 4, fill: RED, stroke: tok.ground, strokeWidth: 2 }}
+                            activeDot={{ r: 6, fill: RED, stroke: tok.ground, strokeWidth: 2 }} isAnimationActive={false}
+                            label={endLabel(series.length, showW(series[series.length - 1]!.top), tok.fg, 13, 900)}
                           />
                         </LineChart>
                       </ResponsiveContainer>
@@ -344,7 +347,7 @@ export function Logs() {
                       <XAxis dataKey="date" tick={AXIS} tickLine={false} axisLine={{ stroke: GRID }} />
                       <YAxis tick={AXIS} tickLine={false} axisLine={false} width={48} tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 100) / 10}${t.unit.thousands}` : String(v))} />
                       <Tooltip
-                        cursor={{ fill: 'rgba(233,225,205,0.08)' }}
+                        cursor={{ fill: tok.line2 }}
                         content={({ active, payload }) =>
                           active && payload?.[0] ? (
                             <div className="chart-tip">

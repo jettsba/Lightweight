@@ -15,6 +15,7 @@ import { PlansScreen } from './screens/Plans';
 import { AccountScreen, ProfileScreen } from './screens/Profile';
 import { WorkoutScreen } from './screens/Workout';
 
+
 // Charts only live on the logs screen: keep recharts out of the bundle the gym opens.
 // After a deploy, an open app may ask for a chunk hash that no longer exists: reload once to pick up the new build.
 const Logs = lazy(() =>
