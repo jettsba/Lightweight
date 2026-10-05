@@ -6,7 +6,9 @@ import { ru } from '../i18n/ru';
 import { ApiError } from './api';
 import { fmtLength, fmtWeight, type UnitSystem, useUnits } from './units';
 
-export type Lang = 'en' | 'ru';
+import { type Lang, langFrom } from './locale';
+
+export type { Lang };
 export const LANGS: { code: Lang; name: string; short: string }[] = [
   { code: 'en', name: 'English', short: 'EN' },
   { code: 'ru', name: 'Русский', short: 'RU' },
@@ -14,16 +16,16 @@ export const LANGS: { code: Lang; name: string; short: string }[] = [
 
 const KEY = 'lw.lang';
 
-/** A device setting, like the theme would be: it is read before sign-in, on the sign-in screen
- *  itself, so it cannot live on the account. English unless chosen otherwise. */
+/** A device setting, like the theme: it is read before sign-in, on the sign-in screen itself, so
+ *  it cannot live on the account. The device's own language until one is chosen here. */
 function stored(): Lang {
   try {
     const v = localStorage.getItem(KEY);
     if (v === 'en' || v === 'ru') return v;
   } catch {
-    // Storage blocked: the default is fine.
+    // Storage blocked: the device's language is fine.
   }
-  return 'en';
+  return langFrom(navigator.languages?.length ? navigator.languages : [navigator.language]);
 }
 
 export const useLang = create<{ lang: Lang; setLang: (lang: Lang) => void }>((set) => ({

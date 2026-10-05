@@ -7,7 +7,7 @@ import { accentsOf, CLEAR, THEMES, useTheme } from '../lib/themes';
 export function AccentPicker({ labelledBy }: { labelledBy: string }) {
   const t = useT();
   const lang = useLang((s) => s.lang);
-  const { theme, accent, set } = useTheme();
+  const { theme, accent, setAccent } = useTheme();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
   const list = accentsOf(THEMES[theme]);
@@ -39,10 +39,10 @@ export function AccentPicker({ labelledBy }: { labelledBy: string }) {
         aria-labelledby={`${labelledBy} acc-current`}
         onClick={() => setOpen((o) => !o)}
       >
+        {swatch(current.id, current.ink)}
         <span id="acc-current" className="acc-name">
           {current.name[lang]}
         </span>
-        {swatch(current.id, current.ink)}
       </button>
       {open && (
         <ul className="acc-menu" role="listbox" aria-label={t.settings.accent}>
@@ -53,7 +53,7 @@ export function AccentPicker({ labelledBy }: { labelledBy: string }) {
                 role="option"
                 aria-selected={a.id === current.id}
                 onClick={() => {
-                  set(theme, a.id);
+                  setAccent(a.id);
                   setOpen(false);
                 }}
               >

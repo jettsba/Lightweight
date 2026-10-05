@@ -203,7 +203,8 @@ function SettingsTab() {
   const setLang = useLang((s) => s.setLang);
   const sys = useUnits((s) => s.sys);
   const setSys = useUnits((s) => s.setSys);
-  const { theme, accent, set: setTheme } = useTheme();
+  const mode = useTheme((s) => s.mode);
+  const setMode = useTheme((s) => s.setMode);
 
   useEffect(() => {
     let alive = true;
@@ -272,9 +273,9 @@ function SettingsTab() {
         <li>
           <span id="theme-l">{t.settings.theme}</span>
           <span className="seg" role="radiogroup" aria-labelledby="theme-l">
-            {(['dark', 'light'] as const).map((id) => (
-              <button key={id} type="button" role="radio" aria-checked={theme === id} onClick={() => setTheme(id, accent)}>
-                {id === 'dark' ? t.settings.dark : t.settings.light}
+            {(['dark', 'auto', 'light'] as const).map((id) => (
+              <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => setMode(id)}>
+                {id === 'auto' ? t.settings.auto : id === 'dark' ? t.settings.dark : t.settings.light}
               </button>
             ))}
           </span>

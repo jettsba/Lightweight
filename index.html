@@ -14,14 +14,15 @@
     <link rel="icon" href="/icons/icon-192.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>Lightweight</title>
-    <!-- The theme and accent before the first paint, so a light theme never flashes dark.
-         The colours are in the stylesheet; this only says which (src/lib/themes.ts). -->
+    <!-- The theme and accent before the first paint, so a light theme never flashes dark: the
+         chosen theme, else the device's. The colours are in the stylesheet (src/lib/themes.ts). -->
     <script>
       try {
-        var t = localStorage.getItem('lw.theme') === 'light' ? 'light' : 'dark';
+        var m = localStorage.getItem('lw.theme');
+        var t = m === 'light' || m === 'dark' ? m : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
         var h = document.documentElement;
         h.dataset.theme = t;
-        h.dataset.accent = localStorage.getItem('lw.accent') || 'blood';
+        h.dataset.accent = localStorage.getItem('lw.accent.' + t) || localStorage.getItem('lw.accent') || 'blood';
         if (t === 'light') {
           document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ece5d4');
           document.querySelector('meta[name="color-scheme"]').setAttribute('content', 'light');

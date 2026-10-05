@@ -4,20 +4,54 @@ import { accentFor, THEMES, type ThemeId } from './palette';
 
 export { accentsOf, CLEAR, THEMES, type ThemeId } from './palette';
 
-/** The theme and accent chosen on this device, painted onto <html> (the colours: lib/palette.ts). */
-const KEYS = { theme: 'lw.theme', accent: 'lw.accent' };
+/**
+ * The theme and accent chosen on this device, painted onto <html> (the colours: lib/palette.ts).
+ *
+ * The theme is `auto` until chosen: it follows the device's light or dark appearance, live, so a
+ * phone that turns dark at night takes the app with it. Each theme keeps its own accent, or a
+ * switch to the other one and back would lose an ink the other theme does not have.
+ * index.html reads the same keys before the first paint.
+ */
+export type ThemeMode = 'auto' | ThemeId;
 
-function stored(): { theme: ThemeId; accent: string } {
-  let theme: ThemeId = 'dark';
-  let accent = 'blood';
+const KEYS = { theme: 'lw.theme', accent: (t: ThemeId) => `lw.accent.${t}`, legacyAccent: 'lw.accent' };
+
+const lightQuery = () => matchMedia('(prefers-color-scheme: light)');
+const system = (): ThemeId => (lightQuery().matches ? 'light' : 'dark');
+
+function read(key: string): string | null {
   try {
-    if (localStorage.getItem(KEYS.theme) === 'light') theme = 'light';
-    accent = localStorage.getItem(KEYS.accent) ?? accent;
+    return localStorage.getItem(key);
   } catch {
-    // Storage blocked: dark and blood.
+    return null;
   }
-  return { theme, accent: accentFor(theme, accent) };
 }
+
+function write(key: string, value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    // Still switches for this visit.
+  }
+}
+
+function storedMode(): ThemeMode {
+  const v = read(KEYS.theme);
+  return v === 'dark' || v === 'light' ? v : 'auto';
+}
+
+/** 1.15.0 kept one accent for whichever theme was on; it becomes that theme's. */
+function migrate() {
+  const legacy = read(KEYS.legacyAccent);
+  if (legacy === null) return;
+  const theme = storedMode() === 'light' ? 'light' : 'dark';
+  if (read(KEYS.accent(theme)) === null) write(KEYS.accent(theme), legacy);
+  write(KEYS.legacyAccent, null);
+}
+
+const effective = (mode: ThemeMode): ThemeId => (mode === 'auto' ? system() : mode);
+const accentOf = (theme: ThemeId) => accentFor(theme, read(KEYS.accent(theme)) ?? THEMES[theme].accents[0]!.id);
 
 let version = 0;
 const listeners = new Set<() => void>();
@@ -33,21 +67,46 @@ function paint(theme: ThemeId, accent: string) {
   listeners.forEach((l) => l());
 }
 
-export const useTheme = create<{ theme: ThemeId; accent: string; set: (theme: ThemeId, accent: string) => void }>((set) => ({
-  ...stored(),
-  set: (theme, accentIn) => {
-    // The same ink if the other paper has it; otherwise that paper's first.
-    const accent = accentFor(theme, accentIn);
-    try {
-      localStorage.setItem(KEYS.theme, theme);
-      localStorage.setItem(KEYS.accent, accent);
-    } catch {
-      // Still switches for this visit.
-    }
+type State = {
+  mode: ThemeMode;
+  /** The theme on screen: the mode, or the device's when the mode is `auto`. */
+  theme: ThemeId;
+  accent: string;
+  setMode: (mode: ThemeMode) => void;
+  setAccent: (accent: string) => void;
+};
+
+migrate();
+
+export const useTheme = create<State>((set, get) => {
+  const show = (mode: ThemeMode) => {
+    const theme = effective(mode);
+    const accent = accentOf(theme);
     paint(theme, accent);
-    set({ theme, accent });
-  },
-}));
+    set({ mode, theme, accent });
+  };
+  // The device turned light or dark: follow it, unless a theme was chosen.
+  lightQuery().addEventListener('change', () => get().mode === 'auto' && show('auto'));
+  const mode = storedMode();
+  const theme = effective(mode);
+  const accent = accentOf(theme);
+  // index.html painted the same before the first frame; again here, so the two never disagree.
+  paint(theme, accent);
+  return {
+    mode,
+    theme,
+    accent,
+    setMode: (next) => {
+      write(KEYS.theme, next === 'auto' ? null : next);
+      show(next);
+    },
+    setAccent: (id) => {
+      const { mode, theme } = get();
+      write(KEYS.accent(theme), accentFor(theme, id));
+      show(mode);
+    },
+  };
+});
 
 /** The live value of a few tokens, re-read when the theme changes: the charts draw in SVG
  *  attributes, which take colours, not CSS variables. */

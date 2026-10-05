@@ -507,6 +507,7 @@ export const ru: Dict = {
     unitsMetric: 'КГ · СМ',
     unitsImperial: 'LB · IN',
     theme: 'Тема',
+    auto: 'Авто',
     dark: 'Тёмная',
     light: 'Светлая',
     accent: 'Акцент',

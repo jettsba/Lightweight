@@ -13,13 +13,13 @@ export const shareUrl = (code: string) => `${location.origin}/p/${code}`;
 /** A toggle: the words on the left, centred against the switch on the right. */
 function Switch({ on, label, hint, disabled, onChange }: { on: boolean; label: string; hint?: string; disabled?: boolean; onChange: (v: boolean) => void }) {
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} className="sw" disabled={disabled} onClick={() => onChange(!on)}>
-      <span className="sw-text">
+    <button type="button" role="switch" aria-checked={on} aria-label={label} className="tog" disabled={disabled} onClick={() => onChange(!on)}>
+      <span className="tog-text">
         {label}
         {hint && <i>{hint}</i>}
       </span>
-      <span className="sw-track" aria-hidden="true">
-        <span className="sw-knob" />
+      <span className="tog-track" aria-hidden="true">
+        <span className="tog-knob" />
       </span>
     </button>
   );

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { langFrom } from '../src/lib/locale';
 import { accentFor, accentsOf, CLEAR, contrast, onFill, THEMES } from '../src/lib/palette';
 
 const css = readFileSync(new URL('../src/styles/app.css', import.meta.url), 'utf8');
@@ -51,5 +52,16 @@ describe('themes and accents', () => {
     expect(accentFor('dark', 'federal')).toBe('blood');
     expect(accentFor('light', CLEAR)).toBe(CLEAR);
     expect(accentFor('dark', 'neon')).toBe('neon');
+  });
+});
+
+describe('the device language', () => {
+  it('is the first preferred language the app speaks, English otherwise', () => {
+    expect(langFrom(['ru-RU', 'en-US'])).toBe('ru');
+    expect(langFrom(['ka-GE', 'ru'])).toBe('ru');
+    expect(langFrom(['de-DE', 'en-GB', 'ru'])).toBe('en');
+    expect(langFrom(['RU'])).toBe('ru');
+    expect(langFrom(['ka', 'de'])).toBe('en');
+    expect(langFrom([])).toBe('en');
   });
 });

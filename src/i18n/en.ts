@@ -517,6 +517,7 @@ export const en = {
     unitsMetric: 'KG · CM',
     unitsImperial: 'LB · IN',
     theme: 'Theme',
+    auto: 'Auto',
     dark: 'Dark',
     light: 'Light',
     accent: 'Accent',

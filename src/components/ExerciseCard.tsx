@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { parseDuration, parseInteger, parseNumber } from '../../shared/format';
 import { rangeFor } from '../../shared/program';
 import {
@@ -283,6 +283,36 @@ function ProgressLine({
   );
 }
 
+/** A set's verdict, shown once the typing has paused: "10" is typed through "1", and a "short"
+ *  mark flashing for that half second reads as an alarm. Clearing the field clears it at once. */
+const SETTLE_MS = 180;
+
+/** The verdict on screen, and whether it has changed since the row appeared: a row opened already
+ *  filled in just sits there, only a change slides the field. */
+function useSettled(status: SetStatus | null): [SetStatus | null, boolean] {
+  const [shown, setShown] = useState(status);
+  const first = useRef(shown);
+  // Decided in the same render as the mark, so the slide starts with the move, not a frame late.
+  const moved = useRef(false);
+  if (shown !== first.current) moved.current = true;
+  useEffect(() => {
+    if (status === shown) return;
+    if (status === null) {
+      setShown(null);
+      return;
+    }
+    const id = setTimeout(() => setShown(status), SETTLE_MS);
+    return () => clearTimeout(id);
+  }, [status, shown]);
+  return [shown, moved.current];
+}
+
+/** One rep cell or RPT row, with its verdict settled: the row's colour and its mark together. */
+function Settled({ status, children }: { status: SetStatus | null; children: (shown: SetStatus | null, moved: boolean) => ReactNode }) {
+  const [shown, moved] = useSettled(status);
+  return <>{children(shown, moved)}</>;
+}
+
 function Mark({ status }: { status: SetStatus | null }) {
   return (
     <span className="mk" aria-hidden="true">
@@ -458,15 +488,19 @@ export function ExerciseCard({ def, draft, last, variant, error, onChange, onInf
               const [lo, hi] = rangeFor(def, i);
               const w = weights[i];
               return (
-                <li key={i} className={clsx('set', status)}>
-                  <span className="sn">{i + 1}</span>
-                  <span className="sw disp">{w === null || w === undefined ? '—' : <Kg value={w} />}</span>
-                  <span className="sr num">
-                    {lo}–{hi}
-                  </span>
-                  <RepInput def={def} idx={i} value={v} onChange={(val) => setSet(i, val)} />
-                  <Mark status={status} />
-                </li>
+                <Settled key={i} status={status}>
+                  {(shown, moved) => (
+                    <li className={clsx('set', shown, shown && 'marked', moved && 'moved')}>
+                      <span className="sn">{i + 1}</span>
+                      <span className="sw disp">{w === null || w === undefined ? '—' : <Kg value={w} />}</span>
+                      <span className="sr num">
+                        {lo}–{hi}
+                      </span>
+                      <RepInput def={def} idx={i} value={v} onChange={(val) => setSet(i, val)} />
+                      <Mark status={shown} />
+                    </li>
+                  )}
+                </Settled>
               );
             })}
           </ol>
@@ -480,10 +514,14 @@ export function ExerciseCard({ def, draft, last, variant, error, onChange, onInf
             const v = draft.sets[i] ?? '';
             const status = evaluateSet(def, i, parseSet(def, v));
             return (
-              <div key={i} className={clsx('cell', status)}>
-                <RepInput def={def} idx={i} value={v} onChange={(val) => setSet(i, val)} />
-                <Mark status={status} />
-              </div>
+              <Settled key={i} status={status}>
+                {(shown) => (
+                  <div className={clsx('cell', shown)}>
+                    <RepInput def={def} idx={i} value={v} onChange={(val) => setSet(i, val)} />
+                    <Mark status={shown} />
+                  </div>
+                )}
+              </Settled>
             );
           })}
           <span className="sep" aria-hidden="true" />
@@ -498,11 +536,15 @@ export function ExerciseCard({ def, draft, last, variant, error, onChange, onInf
               const v = draft.sets[i] ?? '';
               const status = evaluateSet(def, i, parseSet(def, v));
               return (
-                <div key={i} className={clsx('cell', status)}>
-                  <RepInput def={def} idx={i} value={v} onChange={(val) => setSet(i, val)} />
-                  <Mark status={status} />
-                  {def.measure !== 'reps' && <span className="unit">{def.measure === 'm' ? t.unit.m : t.unit.s}</span>}
-                </div>
+                <Settled key={i} status={status}>
+                  {(shown) => (
+                    <div className={clsx('cell', shown)}>
+                      <RepInput def={def} idx={i} value={v} onChange={(val) => setSet(i, val)} />
+                      <Mark status={shown} />
+                      {def.measure !== 'reps' && <span className="unit">{def.measure === 'm' ? t.unit.m : t.unit.s}</span>}
+                    </div>
+                  )}
+                </Settled>
               );
             })}
           </div>
