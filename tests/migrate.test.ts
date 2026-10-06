@@ -128,3 +128,14 @@ describe('migration 0009', () => {
     expect(one('SELECT role FROM plan_exercises WHERE id = ?', 'batumi.a2')).toEqual({ role: 'warmup' });
   });
 });
+
+describe('migration 0010', () => {
+  it('starts the visit history from the days already on record', () => {
+    const days = (user: string) =>
+      (db.prepare('SELECT day FROM user_days WHERE user_id = ? ORDER BY day').all(user) as { day: string }[]).map((r) => r.day);
+    // u2 signed up on the 30th and trained on the 1st; u1 trained on the 29th.
+    expect(days('u2')).toEqual(['2026-09-30', '2026-10-01']);
+    expect(days('u1')).toContain('2026-09-29');
+    expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+  });
+});

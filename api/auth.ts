@@ -137,8 +137,13 @@ export async function resolveSession(db: Db, req: Request): Promise<string | nul
     await db.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(hash).run();
     return null;
   }
+  const now = nowIso();
   const fresh = iso(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
-  await db.prepare('UPDATE sessions SET last_seen_at = ?, expires_at = ? WHERE token_hash = ?').bind(nowIso(), fresh, hash).run();
+  await db.batch([
+    db.prepare('UPDATE sessions SET last_seen_at = ?, expires_at = ? WHERE token_hash = ?').bind(now, fresh, hash),
+    // The day's visit, once (migrations/0010_activity.sql): what active users and retention count.
+    db.prepare('INSERT OR IGNORE INTO user_days (user_id, day) VALUES (?, ?)').bind(row.user_id, now.slice(0, 10)),
+  ]);
   return row.user_id;
 }
 
