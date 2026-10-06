@@ -45,7 +45,7 @@ function Seg<T extends string | number>({ value, options, onChange, label }: { v
 
 function Kpi({ value, label, sub, accent }: { value: string; label: string; sub?: string; accent?: boolean }) {
   return (
-    <div className="ad-kpi">
+    <div className="lwa-kpi">
       <b className={clsx('disp', accent && 'acc')}>{value}</b>
       <span>{label}</span>
       {sub && <i>{sub}</i>}
@@ -55,7 +55,7 @@ function Kpi({ value, label, sub, accent }: { value: string; label: string; sub?
 
 function Panel({ title, aside, children, wide }: { title: string; aside?: ReactNode; children: ReactNode; wide?: boolean }) {
   return (
-    <section className={clsx('ad-panel', wide && 'wide')}>
+    <section className={clsx('lwa-panel', wide && 'wide')}>
       <header>
         <h2 className="disp">{title}</h2>
         {aside}
@@ -77,7 +77,7 @@ function DayChart({ data, bars, line }: { data: Day[]; bars?: (keyof Day)[]; lin
   );
   const common = { data, margin: { top: 8, right: 8, bottom: 0, left: -18 } };
   return (
-    <div className="ad-chart">
+    <div className="lwa-chart">
       <ResponsiveContainer width="100%" height={180}>
         {line ? (
           <LineChart {...common}>
@@ -119,11 +119,11 @@ function Overview({ stats, range, setRange }: { stats: Stats | null; range: numb
   const platMax = Math.max(1, ...plat.map((p) => p.n));
   return (
     <>
-      <div className="ad-bar">
-        <p className="ad-note">Без твоего аккаунта, служебных и @example.com. Дни по UTC.</p>
+      <div className="lwa-bar">
+        <p className="lwa-note">Без твоего аккаунта, служебных и @example.com. Дни по UTC.</p>
         <Seg label="Период" value={range} onChange={setRange} options={RANGES.map((r) => ({ id: r, label: `${r} дн` }))} />
       </div>
-      <div className="ad-kpis">
+      <div className="lwa-kpis">
         <Kpi value={n(users.total)} label="Людей" sub={`+${n(users.new7)} за неделю · +${n(users.new30)} за месяц`} accent />
         <Kpi value={n(users.dau)} label="Сегодня" sub="активны за день" />
         <Kpi value={n(users.wau)} label="За неделю" sub={`активны · ${pct(users.dau, users.mau)} день/месяц`} />
@@ -134,18 +134,18 @@ function Overview({ stats, range, setRange }: { stats: Stats | null; range: numb
         <Kpi value={n(plans.total)} label="Планов" sub={`${n(plans.own)} своих · ${n(plans.imported)} по коду`} />
       </div>
 
-      <div className="ad-grid">
-        <Panel title="Регистрации" aside={<span className="ad-aside">{n(signups)} за {range} дн</span>}>
+      <div className="lwa-grid">
+        <Panel title="Регистрации" aside={<span className="lwa-aside">{n(signups)} за {range} дн</span>}>
           <DayChart data={stats.series} bars={['signups']} />
         </Panel>
-        <Panel title="Активные" aside={<span className="ad-aside">люди в день</span>}>
+        <Panel title="Активные" aside={<span className="lwa-aside">люди в день</span>}>
           <DayChart data={stats.series} line="active" />
         </Panel>
         <Panel title="Тренировки" aside={<Legend items={[['acc', 'начато'], ['mut', 'завершено']]} />}>
           <DayChart data={stats.series} bars={['started', 'done']} />
         </Panel>
         <Panel title="Планы">
-          <dl className="ad-dl">
+          <dl className="lwa-dl">
             <dt>Всего в системе</dt>
             <dd className="disp">{n(plans.total)}</dd>
             <dt>Создано самими</dt>
@@ -164,9 +164,9 @@ function Overview({ stats, range, setRange }: { stats: Stats | null; range: numb
         </Panel>
       </div>
 
-      <div className="ad-grid">
-        <Panel title="Удержание" wide aside={<span className="ad-aside">вернулись: на следующий день · на 2-й неделе · на 5-й</span>}>
-          <table className="ad-table ad-cohorts">
+      <div className="lwa-grid">
+        <Panel title="Удержание" wide aside={<span className="lwa-aside">вернулись: на следующий день · на 2-й неделе · на 5-й</span>}>
+          <table className="lwa-table lwa-cohorts">
             <thead>
               <tr>
                 <th>Неделя регистрации</th>
@@ -182,7 +182,7 @@ function Overview({ stats, range, setRange }: { stats: Stats | null; range: numb
                   <td>с {shortDay(c.week)}</td>
                   <td className="r num">{c.size || '—'}</td>
                   {[c.d1, c.d7, c.d30].map((w, i) => (
-                    <td key={i} className="r num ad-heat" style={{ ['--h' as string]: w.of ? w.n / w.of : 0 }}>
+                    <td key={i} className="r num lwa-heat" style={{ ['--h' as string]: w.of ? w.n / w.of : 0 }}>
                       {w.of ? (
                         <>
                           {pct(w.n, w.of)} <i>{w.n}/{w.of}</i>
@@ -197,12 +197,12 @@ function Overview({ stats, range, setRange }: { stats: Stats | null; range: numb
             </tbody>
           </table>
         </Panel>
-        <Panel title="Платформы" aside={<span className="ad-aside">за 30 дней</span>}>
-          <ul className="ad-bars">
+        <Panel title="Платформы" aside={<span className="lwa-aside">за 30 дней</span>}>
+          <ul className="lwa-bars">
             {plat.map((p) => (
               <li key={p.key}>
                 <span>{p.key}</span>
-                <span className="ad-meter">
+                <span className="lwa-meter">
                   <i style={{ width: `${(p.n / platMax) * 100}%` }} />
                 </span>
                 <b className="num">{p.n}</b>
@@ -217,7 +217,7 @@ function Overview({ stats, range, setRange }: { stats: Stats | null; range: numb
 
 function Legend({ items }: { items: [string, string][] }) {
   return (
-    <span className="ad-legend">
+    <span className="lwa-legend">
       {items.map(([k, label]) => (
         <span key={k}>
           <i className={k} /> {label}
@@ -235,11 +235,11 @@ function LandingTab({ landing, stats, range, setRange }: { landing: Landing | nu
   const table = (title: string, rows: { key: string; n: number }[], empty: string, none: string) => (
     <Panel title={title}>
       {rows.length ? (
-        <ul className="ad-bars">
+        <ul className="lwa-bars">
           {rows.map((r) => (
             <li key={r.key}>
-              <span className={clsx('ad-key', r.key === '—' && 'none')}>{r.key === '—' ? none : r.key}</span>
-              <span className="ad-meter">
+              <span className={clsx('lwa-key', r.key === '—' && 'none')}>{r.key === '—' ? none : r.key}</span>
+              <span className="lwa-meter">
                 <i style={{ width: `${(r.n / rows[0]!.n) * 100}%` }} />
               </span>
               <b className="num">{r.n}</b>
@@ -253,21 +253,21 @@ function LandingTab({ landing, stats, range, setRange }: { landing: Landing | nu
   );
   return (
     <>
-      <div className="ad-bar">
-        <p className="ad-note">Посетитель — один человек за день, без cookie. Твои визиты не считаются.</p>
+      <div className="lwa-bar">
+        <p className="lwa-note">Посетитель — один человек за день, без cookie. Твои визиты не считаются.</p>
         <Seg label="Период" value={range} onChange={setRange} options={RANGES.map((r) => ({ id: r, label: `${r} дн` }))} />
       </div>
-      <div className="ad-funnel">
+      <div className="lwa-funnel">
         <Kpi value={n(landing.views)} label="Посетители" accent />
-        <span className="ad-step">{pct(landing.opens, landing.views)} →</span>
+        <span className="lwa-step">{pct(landing.opens, landing.views)} →</span>
         <Kpi value={n(landing.opens)} label="Открыли приложение" />
-        <span className="ad-step">{pct(signups, landing.opens)} →</span>
+        <span className="lwa-step">{pct(signups, landing.opens)} →</span>
         <Kpi value={n(signups)} label="Зарегистрировались" />
       </div>
       <Panel title="По дням" wide aside={<Legend items={[['acc', 'посетители'], ['mut', 'открыли приложение']]} />}>
         <DayChart data={stats.series} bars={['views', 'opens']} />
       </Panel>
-      <div className="ad-grid three">
+      <div className="lwa-grid three">
         {table('Откуда', landing.referrers, 'Пока никого.', 'напрямую')}
         {table('Метки', landing.sources, 'Пока никого.', 'без метки')}
         {table('Языки', landing.langs, 'Пока никого.', 'не указан')}
@@ -297,16 +297,16 @@ function People({ onOpen }: { onOpen: (id: string) => void }) {
   }, [q]);
   return (
     <>
-      <div className="ad-bar">
-        <input className="xs-in ad-search" type="search" placeholder="Почта или имя" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Поиск" />
-        <span className="ad-aside">{list ? `${list.length} ${list.length === 1 ? 'аккаунт' : 'аккаунтов'}` : ''}</span>
+      <div className="lwa-bar">
+        <input className="xs-in lwa-search" type="search" placeholder="Почта или имя" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Поиск" />
+        <span className="lwa-aside">{list ? `${list.length} ${list.length === 1 ? 'аккаунт' : 'аккаунтов'}` : ''}</span>
       </div>
       {error && <p className="field-error">{error}</p>}
       {!list ? (
         <Loading />
       ) : (
-        <div className="ad-scroll">
-          <table className="ad-table ad-people">
+        <div className="lwa-scroll">
+          <table className="lwa-table lwa-people">
             <thead>
               <tr>
                 <th>Аккаунт</th>
@@ -321,7 +321,7 @@ function People({ onOpen }: { onOpen: (id: string) => void }) {
               {list.map((p) => (
                 <tr key={p.id} onClick={() => onOpen(p.id)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(p.id)}>
                   <td>
-                    <span className="ad-who">
+                    <span className="lwa-who">
                       <b>{p.email}</b>
                       {p.name && <i>{p.name}</i>}
                     </span>
@@ -344,7 +344,7 @@ function People({ onOpen }: { onOpen: (id: string) => void }) {
 
 function Flags({ p }: { p: Pick<Person, 'owner' | 'internal' | 'marked' | 'blocked'> }) {
   return (
-    <span className="ad-flags">
+    <span className="lwa-flags">
       {p.owner && <em>ты</em>}
       {!p.owner && p.internal && <em>{p.marked ? 'служебный' : 'тестовый'}</em>}
       {p.blocked && <em className="bad">заблокирован</em>}
@@ -358,7 +358,7 @@ function Strip({ days }: { days: string[] }) {
   const today = Date.now();
   const cells = Array.from({ length: 90 }, (_, i) => new Date(today - (89 - i) * 86_400_000).toISOString().slice(0, 10));
   return (
-    <div className="ad-strip" aria-label={`${days.length} дней активности за 90`}>
+    <div className="lwa-strip" aria-label={`${days.length} дней активности за 90`}>
       {cells.map((d) => (
         <i key={d} className={set.has(d) ? 'on' : undefined} title={shortDay(d)} />
       ))}
@@ -401,9 +401,9 @@ function PersonPanel({ id, onClose, onChanged }: { id: string; onClose: () => vo
   }
 
   return (
-    <div className="ad-layer" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <aside className="ad-drawer" role="dialog" aria-modal="true" aria-label={d?.email ?? 'Аккаунт'}>
-        <div className="ad-drawer-hd">
+    <div className="lwa-layer" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <aside className="lwa-drawer" role="dialog" aria-modal="true" aria-label={d?.email ?? 'Аккаунт'}>
+        <div className="lwa-drawer-hd">
           <p className="disp">{d?.email ?? '…'}</p>
           <button type="button" className="btn-line" onClick={onClose}>
             Закрыть
@@ -412,9 +412,9 @@ function PersonPanel({ id, onClose, onChanged }: { id: string; onClose: () => vo
         {!d ? (
           error ? <p className="field-error">{error}</p> : <Loading />
         ) : (
-          <div className="ad-drawer-body">
+          <div className="lwa-drawer-body">
             <Flags p={d} />
-            <dl className="ad-dl">
+            <dl className="lwa-dl">
               <dt>Имя</dt>
               <dd>{d.name ?? '—'}</dd>
               <dt>Регистрация</dt>
@@ -422,34 +422,34 @@ function PersonPanel({ id, onClose, onChanged }: { id: string; onClose: () => vo
               <dt>Последний визит</dt>
               <dd>{d.lastDay ? fullDate(`${d.lastDay}T12:00:00Z`) : '—'}</dd>
             </dl>
-            <div className="ad-kpis small">
+            <div className="lwa-kpis small">
               <Kpi value={n(d.totals.workouts)} label="Тренировок" />
               <Kpi value={n(d.totals.volume / 1000)} label="Тонн" />
               <Kpi value={n(d.totals.sets)} label="Подходов" />
               <Kpi value={n(d.totals.trained / 3600)} label="Часов" />
             </div>
-            <h3 className="ad-h">Активность за 90 дней</h3>
+            <h3 className="lwa-h">Активность за 90 дней</h3>
             <Strip days={d.days} />
-            <h3 className="ad-h">Устройства</h3>
+            <h3 className="lwa-h">Устройства</h3>
             {d.sessions.length ? (
-              <ul className="ad-list">
+              <ul className="lwa-list">
                 {d.sessions.map((s, i) => (
                   <li key={i}>
                     <span>{PLATFORM[s.platform] ?? s.platform}</span>
-                    <span className="ad-aside">был {dateTime(s.lastSeenAt)}</span>
+                    <span className="lwa-aside">был {dateTime(s.lastSeenAt)}</span>
                   </li>
                 ))}
               </ul>
             ) : (
               <p className="hint-text">Нигде не вошёл.</p>
             )}
-            <h3 className="ad-h">Планы</h3>
+            <h3 className="lwa-h">Планы</h3>
             {d.plans.length ? (
-              <ul className="ad-list">
+              <ul className="lwa-list">
                 {d.plans.map((p, i) => (
                   <li key={i}>
                     <span>{p.name}</span>
-                    <span className="ad-aside">
+                    <span className="lwa-aside">
                       {p.imported ? 'по коду' : 'свой'}
                       {p.public ? ' · публичный' : ''}
                     </span>
@@ -461,11 +461,11 @@ function PersonPanel({ id, onClose, onChanged }: { id: string; onClose: () => vo
             )}
 
             {d.owner ? (
-              <p className="hint-text ad-own">Это твой аккаунт: действия над ним отсюда закрыты.</p>
+              <p className="hint-text lwa-own">Это твой аккаунт: действия над ним отсюда закрыты.</p>
             ) : (
               <>
-                <h3 className="ad-h">Действия</h3>
-                <div className="ad-actions">
+                <h3 className="lwa-h">Действия</h3>
+                <div className="lwa-actions">
                   <button type="button" className="btn-line" disabled={!!busy || !d.sessions.length} onClick={() => void act('signout')}>
                     Выйти на всех устройствах
                   </button>
@@ -477,14 +477,14 @@ function PersonPanel({ id, onClose, onChanged }: { id: string; onClose: () => vo
                   </button>
                   {arming ? (
                     <form
-                      className="ad-confirm"
+                      className="lwa-confirm"
                       onSubmit={(e) => {
                         e.preventDefault();
                         void act('delete');
                       }}
                     >
-                      <label htmlFor="ad-confirm">Впиши {d.email}, чтобы удалить аккаунт и всё в нём</label>
-                      <input id="ad-confirm" className="xs-in" autoComplete="off" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+                      <label htmlFor="lwa-confirm">Впиши {d.email}, чтобы удалить аккаунт и всё в нём</label>
+                      <input id="lwa-confirm" className="xs-in" autoComplete="off" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
                       <button type="submit" className="btn-line danger" disabled={!!busy || confirm.trim().toLowerCase() !== d.email.toLowerCase()}>
                         Удалить навсегда
                       </button>
@@ -526,15 +526,15 @@ function Log() {
     void adminApi.log().then((r) => setLog(r.log));
   }, []);
   if (!log) return <Loading />;
-  if (!log.length) return <p className="hint-text ad-empty">Действий ещё не было.</p>;
+  if (!log.length) return <p className="hint-text lwa-empty">Действий ещё не было.</p>;
   return (
-    <ul className="ad-list ad-log">
+    <ul className="lwa-list lwa-log">
       {log.map((l, i) => (
         <li key={i}>
           <span>
             <b>{l.email ?? '—'}</b> {ACTION[l.action] ?? l.action}
           </span>
-          <span className="ad-aside">{dateTime(l.at)}</span>
+          <span className="lwa-aside">{dateTime(l.at)}</span>
         </li>
       ))}
     </ul>
@@ -543,7 +543,7 @@ function Log() {
 
 function Loading() {
   return (
-    <div className="ad-loading" aria-busy="true">
+    <div className="lwa-loading" aria-busy="true">
       <div className="sk" style={{ height: 96 }} />
       <div className="sk" style={{ height: 180 }} />
     </div>
@@ -583,30 +583,30 @@ export function Admin() {
   const app = useMemo(appOrigin, []);
 
   return (
-    <div className="ad">
-      <header className="ad-top">
-        <span className="ad-mark disp">
+    <div className="lwa">
+      <header className="lwa-top">
+        <span className="lwa-mark disp">
           LIGHTWEIGHT <em>ADMIN</em>
         </span>
-        <nav className="ad-tabs" aria-label="Разделы">
+        <nav className="lwa-tabs" aria-label="Разделы">
           {TABS.map((t) => (
             <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
               {t.label}
             </button>
           ))}
         </nav>
-        <a className="ad-app" href={app}>
+        <a className="lwa-app" href={app}>
           В приложение →
         </a>
       </header>
-      <main className="ad-main">
+      <main className="lwa-main">
         {error && <p className="field-error">{error}</p>}
         {tab === 'overview' && <Overview stats={stats} range={range} setRange={setRange} />}
         {tab === 'people' && <People key={tick} onOpen={setOpen} />}
         {tab === 'landing' && <LandingTab landing={landing} stats={stats} range={range} setRange={setRange} />}
         {tab === 'log' && <Log key={tick} />}
       </main>
-      <footer className="ad-foot">v{__APP_VERSION__}</footer>
+      <footer className="lwa-foot">v{__APP_VERSION__}</footer>
       {open && <PersonPanel id={open} onClose={() => setOpen(null)} onChanged={() => setTick((t) => t + 1)} />}
     </div>
   );
