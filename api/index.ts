@@ -1,17 +1,18 @@
-import type { Bootstrap, History, HistoryWorkout, PlanSummary, Profile, SaveExerciseBody, SetEntry } from '../shared/types.ts';
+import type { Bootstrap, PlanSummary, Profile, SaveExerciseBody, SetEntry } from '../shared/types.ts';
 import type { Db } from '../server/db.ts';
 import type { Mailer } from '../server/mail.ts';
 import {
   createSession, deleteAccount, endOtherSessions, endSession, me, requestCode, resolveSession,
 } from './auth.ts';
 import { readDoc, type PlanDoc, validatePlan } from '../shared/plan.ts';
+import * as admin from './admin.ts';
 import { body, HttpError, json } from './http.ts';
 import { allow, LIMITS } from '../server/ratelimit.ts';
 import {
   createPlan, deletePlan, duplicatePlan, exerciseNames, importShared, loadDoc, ownPlan, publishPlan, saveInfo, savePlan, sharedPlan, unpublishPlan,
 } from './plans.ts';
 import {
-  activePlanId, BODY_FIELDS, bodySummary, exercisesByIds, getWorkout, lastFor, loadPlan, logsOfWorkout, nowIso, summary, toWorkout, workoutDetail,
+  activePlanId, BODY_FIELDS, bodySummary, exercisesByIds, getWorkout, historyFor, lastFor, loadPlan, logsOfWorkout, nowIso, summary, toWorkout, workoutDetail,
 } from './db.ts';
 
 export interface Env {
@@ -26,6 +27,8 @@ export interface Env {
   origin?: string;
   /** The session cookie's Domain (server/auth.ts). */
   cookieDomain?: string;
+  /** The one account the admin opens for (OWNER_EMAIL), lowercased. */
+  ownerEmail?: string;
 }
 
 type Handler = (ctx: { req: Request; env: Env; params: Record<string, string>; url: URL; userId: string }) => Promise<Response>;
@@ -267,6 +270,41 @@ route('PUT', '/api/exercises/:id/info', async ({ req, env, params, userId }) =>
   json(await saveInfo(env.DB, userId, params.id!, await body<{ tips?: unknown; photoId?: unknown }>(req))),
 );
 
+// ---- the owner's admin (api/admin.ts). server/main.ts only lets the owner's requests on
+// admin.* reach these; each checks again, so a slip in the routing is still a 404.
+
+async function requireOwner(env: Env, userId: string): Promise<string> {
+  const owner = env.ownerEmail;
+  const row = owner ? await env.DB.prepare('SELECT email FROM users WHERE id = ?').bind(userId).first<{ email: string }>() : null;
+  if (!owner || row?.email.toLowerCase() !== owner) throw new HttpError(404, 'not_found', 'No such endpoint');
+  if (!allow(`admin:${userId}`, LIMITS.adminPerOwner)) throw new HttpError(429, 'too_many', 'Slow down');
+  return owner;
+}
+const rangeOf = (url: URL) => {
+  const n = Number(url.searchParams.get('days'));
+  return [7, 30, 90, 365].includes(n) ? n : 30;
+};
+
+route('GET', '/api/admin/stats', async ({ env, url, userId }) => json(await admin.stats(env.DB, await requireOwner(env, userId), rangeOf(url))));
+route('GET', '/api/admin/landing', async ({ env, url, userId }) => {
+  await requireOwner(env, userId);
+  return json(await admin.landing(env.DB, rangeOf(url)));
+});
+route('GET', '/api/admin/users', async ({ env, url, userId }) =>
+  json({ users: await admin.users(env.DB, await requireOwner(env, userId), url.searchParams.get('q') ?? '') }),
+);
+route('GET', '/api/admin/users/:id', async ({ env, params, userId }) => json(await admin.user(env.DB, await requireOwner(env, userId), params.id!)));
+route('POST', '/api/admin/users/:id/:action', async ({ req, env, params, userId }) => {
+  const owner = await requireOwner(env, userId);
+  const b = await body<{ confirm?: unknown }>(req).catch(() => ({}) as { confirm?: unknown });
+  await admin.act(env.DB, owner, params.id!, params.action as admin.AdminAction, typeof b.confirm === 'string' ? b.confirm : undefined);
+  return json({ ok: true });
+});
+route('GET', '/api/admin/log', async ({ env, userId }) => {
+  await requireOwner(env, userId);
+  return json({ log: await admin.journal(env.DB) });
+});
+
 route('GET', '/api/exercise-names', async ({ env, userId }) => json({ names: await exerciseNames(env.DB, userId) }));
 
 route('GET', '/api/workouts/:id', async ({ env, params, userId }) => {
@@ -340,26 +378,7 @@ route('DELETE', '/api/workouts/:id', async ({ env, params, userId }) => {
   return json({ ok: true });
 });
 
-route('GET', '/api/history', async ({ env, userId }) => {
-  const db = env.DB;
-  const rows = (await db.prepare("SELECT * FROM workouts WHERE user_id = ? AND status = 'done' ORDER BY finished_at DESC").bind(userId).all<Record<string, unknown>>()).results;
-  const workouts: HistoryWorkout[] = [];
-  for (const r of rows) {
-    const w = toWorkout(r);
-    workouts.push({ ...w, logs: Object.values(await logsOfWorkout(db, w.id)) });
-  }
-  const bw = await db
-    .prepare('SELECT body_weight, measured_at FROM body_metrics WHERE user_id = ? AND body_weight IS NOT NULL ORDER BY measured_at')
-    .bind(userId)
-    .all<{ body_weight: number; measured_at: string }>();
-  const out: History = {
-    workouts,
-    // What the logs point at, not the active plan: history outlives the plan it was trained on.
-    exercises: await exercisesByIds(db, workouts.flatMap((w) => w.logs.map((l) => l.exerciseId))),
-    bodyWeights: bw.results.map((b) => ({ value: b.body_weight, measuredAt: b.measured_at })),
-  };
-  return json(out);
-});
+route('GET', '/api/history', async ({ env, userId }) => json(await historyFor(env.DB, userId)));
 
 route('GET', '/api/last/:exerciseId', async ({ env, params, userId }) => {
   // Small helper for debugging progression from the browser.

@@ -1,14 +1,14 @@
 {
   "name": "lightweight",
   "private": true,
-  "version": "1.16.0",
+  "version": "1.17.0",
   "type": "module",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "build": "tsc -b && vite build && vite build --ssr server/main.ts --outDir dist/server && vite build --ssr server/backup-cli.ts --outDir dist/server --emptyOutDir false",
+    "build": "tsc -b && vite build && vite build -c vite.admin.config.ts && vite build --ssr server/main.ts --outDir dist/server && vite build --ssr server/backup-cli.ts --outDir dist/server --emptyOutDir false",
     "start": "node dist/server/main.js",
     "preview": "npm run build && npm start",
     "typecheck": "tsc -b",

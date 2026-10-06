@@ -5,7 +5,7 @@ FROM node:24-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
-COPY tsconfig*.json vite.config.ts index.html ./
+COPY tsconfig*.json vite.config.ts vite.admin.config.ts index.html admin.html ./
 COPY src ./src
 COPY shared ./shared
 COPY api ./api
@@ -21,10 +21,13 @@ ENV NODE_ENV=production \
     DATA_DIR=/data \
     CLIENT_DIR=/app/client \
     LANDING_DIR=/app/landing \
+    ADMIN_DIR=/app/admin \
     MIGRATIONS_DIR=/app/migrations
 WORKDIR /app
 COPY --from=build /app/dist/server ./
 COPY --from=build /app/dist/client ./client
+# The admin's own build: served on admin.* to the owner alone (server/main.ts).
+COPY --from=build /app/dist/admin ./admin
 COPY migrations ./migrations
 # The landing is static and served as is: nothing to build.
 COPY landing ./landing

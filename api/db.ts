@@ -3,7 +3,8 @@ import { computeAchievements } from '../shared/achievements.ts';
 import { exercisesFor, nameKey } from '../shared/program.ts';
 import { logDef } from '../shared/stats.ts';
 import type {
-  BodyField, BodySummary, Equipment, ExerciseDef, ExerciseLog, Feeling, LoadMode, Measure, PastLog, Plan, SetEntry, Workout, WorkoutDetail,
+  BodyField, BodySummary, Equipment, ExerciseDef, ExerciseLog, Feeling, History, HistoryWorkout, LoadMode, Measure, PastLog, Plan, SetEntry, Workout,
+  WorkoutDetail,
   WorkoutSummary,
 } from '../shared/types.ts';
 
@@ -242,4 +243,25 @@ export async function bodySummary(db: Db, userId: string): Promise<BodySummary> 
     }
   }
   return out;
+}
+
+/** Everything one person has trained, as the logs page and the profile totals read it; the admin
+ *  sums it across accounts the same way (shared/stats.ts totalsOf). */
+export async function historyFor(db: Db, userId: string): Promise<History> {
+  const rows = (await db.prepare("SELECT * FROM workouts WHERE user_id = ? AND status = 'done' ORDER BY finished_at DESC").bind(userId).all<Row>()).results;
+  const workouts: HistoryWorkout[] = [];
+  for (const r of rows) {
+    const w = toWorkout(r);
+    workouts.push({ ...w, logs: Object.values(await logsOfWorkout(db, w.id)) });
+  }
+  const bw = await db
+    .prepare('SELECT body_weight, measured_at FROM body_metrics WHERE user_id = ? AND body_weight IS NOT NULL ORDER BY measured_at')
+    .bind(userId)
+    .all<{ body_weight: number; measured_at: string }>();
+  return {
+    workouts,
+    // What the logs point at, not the active plan: history outlives the plan it was trained on.
+    exercises: await exercisesByIds(db, workouts.flatMap((w) => w.logs.map((l) => l.exerciseId))),
+    bodyWeights: bw.results.map((b) => ({ value: b.body_weight, measuredAt: b.measured_at })),
+  };
 }

@@ -1,8 +1,10 @@
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
+import { createHash, randomBytes } from 'node:crypto';
 import { resolveSession } from '../api/auth.ts';
-import { handle } from '../api/index.ts';
+import { COOKIE, hashToken, readCookie } from './auth.ts';
+import { type Env, handle } from '../api/index.ts';
 import { BOT_UA, type Hosts, landingLang, type Lang, siteOf } from './hosts.ts';
 import { scheduleBackup } from './backup.ts';
 import { makeMailer } from './mail.ts';
@@ -15,6 +17,8 @@ const DATA_DIR = resolve(process.env.DATA_DIR ?? './data-store');
 const DB_FILE = process.env.DB_FILE ?? join(DATA_DIR, 'lightweight.db');
 const CLIENT_DIR = resolve(process.env.CLIENT_DIR ?? './dist/client');
 const LANDING_DIR = resolve(process.env.LANDING_DIR ?? './landing');
+// The admin's own build (vite.admin.config.ts), served on admin.* to the owner and nobody else.
+const ADMIN_DIR = resolve(process.env.ADMIN_DIR ?? './dist/admin');
 const MIGRATIONS_DIR = resolve(process.env.MIGRATIONS_DIR ?? './migrations');
 const BACKUP_AT = process.env.BACKUP_AT ?? '04:00';
 const PRODUCTION = process.env.NODE_ENV === 'production';
@@ -93,6 +97,9 @@ function sendFile(res: ServerResponse, file: string, immutable: boolean) {
   });
   createReadStream(file).pipe(res);
 }
+
+const clientIpOf = (req: IncomingMessage) =>
+  (req.headers['x-forwarded-for'] as string | undefined)?.split(',')[0]?.trim() || req.socket.remoteAddress || undefined;
 
 /** node:http request → the Web Request the API handler takes. */
 async function toRequest(req: IncomingMessage): Promise<Request> {
@@ -197,14 +204,116 @@ async function isOwner(req: IncomingMessage): Promise<boolean> {
   return row?.email.toLowerCase() === OWNER_EMAIL;
 }
 
-/** Until the panel itself lands (1.17): proof that the door opens for the owner and nobody else. */
-const ADMIN_PLACEHOLDER = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Admin · Lightweight</title>
-<style>html,body{margin:0;background:#0b0a09;color:#e9e1cd;font:500 13px/1.4 system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase}main{min-height:100dvh;display:grid;place-content:center;gap:8px;padding:20px;text-align:center}b{font-size:44px;letter-spacing:0;color:#db3325}</style>
-</head><body><main><b>ADMIN</b><span>Signed in as the owner. The panel arrives in 1.17.</span></main></body></html>`;
+/** The owner on admin.*: the admin's API, its files, and its page for every other path. */
+async function serveAdmin(req: IncomingMessage, res: ServerResponse, pathname: string) {
+  if (pathname.startsWith('/api/admin/')) {
+    await sendResponse(res, await handle(await toRequest(req), apiEnv(req)));
+    return;
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    notFound(req, res);
+    return;
+  }
+  const asset = pathname.startsWith('/assets/') ? resolveIn(ADMIN_DIR, pathname) : null;
+  if (asset) {
+    sendFile(res, asset, true);
+    return;
+  }
+  const page = join(ADMIN_DIR, 'admin.html');
+  if (!existsSync(page)) {
+    res.writeHead(500, { 'content-type': 'text/plain' }).end('Admin build missing. Run npm run build.');
+    return;
+  }
+  res.writeHead(200, {
+    'content-type': 'text/html; charset=utf-8',
+    'cache-control': 'no-store',
+    'x-robots-tag': 'noindex',
+    'x-content-type-options': 'nosniff',
+  });
+  createReadStream(page).pipe(res);
+}
+
+// ---- the landing's visitor count, without cookies (migrations/0011_admin.sql)
+
+/** Today's salt, made on the day's first visit; every earlier one is deleted then. */
+async function todaysSalt(day: string): Promise<string> {
+  const row = await db.prepare('SELECT salt FROM landing_salt WHERE day = ?').bind(day).first<{ salt: string }>();
+  if (row) return row.salt;
+  const salt = randomBytes(16).toString('hex');
+  await db.batch([
+    db.prepare('INSERT OR IGNORE INTO landing_salt (day, salt) VALUES (?, ?)').bind(day, salt),
+    db.prepare('DELETE FROM landing_salt WHERE day != ?').bind(day),
+  ]);
+  return (await db.prepare('SELECT salt FROM landing_salt WHERE day = ?').bind(day).first<{ salt: string }>())!.salt;
+}
+
+/** Whether the visitor is signed in as the owner or a marked account: their visits are not the audience. */
+async function insider(req: IncomingMessage): Promise<boolean> {
+  const token = readCookie(req.headers.cookie ?? null, COOKIE);
+  if (!token) return false;
+  const row = await db
+    .prepare('SELECT u.email, u.internal FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?')
+    .bind(hashToken(token))
+    .first<{ email: string; internal: number }>();
+  if (!row) return false;
+  const email = row.email.toLowerCase();
+  return row.internal === 1 || email === OWNER_EMAIL || email.endsWith('@example.com');
+}
+
+const clip = (v: unknown, n: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null);
+
+/** A view of the landing or a tap on "open the app", sent by landing/lang.js. Always 204. */
+async function recordHit(req: IncomingMessage, res: ServerResponse) {
+  // The body first: once the response has ended, the request stream is no longer there to read.
+  let b: Record<string, unknown> | null = null;
+  try {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const c of req) {
+      size += (c as Buffer).length;
+      if (size > 2048) break;
+      chunks.push(c as Buffer);
+    }
+    if (size <= 2048) b = JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>;
+  } catch {
+    b = null;
+  }
+  res.writeHead(204).end();
+  const ua = req.headers['user-agent'] ?? '';
+  if (!b || !ua || BOT_UA.test(ua) || (await insider(req))) return;
+  const kind = b.kind === 'open' ? 'open' : 'view';
+  const day = new Date().toISOString().slice(0, 10);
+  const ip = clientIpOf(req) ?? '';
+  const visitor = createHash('sha256').update(`${await todaysSalt(day)}|${ip}|${ua}`).digest('hex').slice(0, 32);
+  // Only where someone came from, never the page they were on there.
+  let referrer: string | null = null;
+  try {
+    const host = new URL(String(b.ref ?? '')).hostname.replace(/^www\./, '');
+    if (host && host !== HOSTS.landing && !host.endsWith(`.${HOSTS.landing}`)) referrer = host;
+  } catch {
+    // No referrer, or not a URL.
+  }
+  await db
+    .prepare('INSERT OR IGNORE INTO landing_hits (day, visitor, kind, lang, path, referrer, source) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(day, visitor, kind, b.lang === 'en' ? 'en' : b.lang === 'ru' ? 'ru' : null, clip(b.path, 64), referrer, clip(b.source, 64))
+    .run();
+}
 if (OWNER_EMAIL) {
   const r = db.prepare("UPDATE users SET email = ? WHERE id = 'u1' AND email = 'owner@localhost'").bind(OWNER_EMAIL);
   void r.run().then(({ changes }) => changes && console.log(`owner account claimed by ${OWNER_EMAIL}`));
 }
+
+/** What every API request runs with. */
+const apiEnv = (req: IncomingMessage): Env => ({
+  DB: db,
+  mail,
+  signups: SIGNUPS,
+  devCode: DEV_CODE,
+  clientIp: clientIpOf(req),
+  origin: APP_ORIGIN,
+  cookieDomain: COOKIE_DOMAIN,
+  ownerEmail: OWNER_EMAIL,
+});
 
 if (BACKUP_AT !== 'off') {
   scheduleBackup(BACKUP_AT, { dbFile: DB_FILE, dir: join(DATA_DIR, 'backups'), keep: Number(process.env.BACKUP_KEEP ?? 14) });
@@ -219,16 +328,21 @@ const server = createServer((req, res) => {
       const site = siteOf(req.headers.host, HOSTS);
       // The health check answers on any name: the container probes itself by its address.
       if (site !== 'app' && pathname !== '/api/health') {
-        if (req.method !== 'GET' && req.method !== 'HEAD') notFound(req, res);
+        if (site === 'landing' && req.method === 'POST' && pathname === '/api/hit') await recordHit(req, res);
+        else if (site === 'admin' && (await isOwner(req))) await serveAdmin(req, res, pathname);
+        else if (req.method !== 'GET' && req.method !== 'HEAD') notFound(req, res);
         else if (site === 'landing') serveLanding(req, res, pathname);
-        else if (site === 'admin' && (await isOwner(req))) {
-          sendHtml(res, 200, ADMIN_PLACEHOLDER, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' });
-        } else notFound(req, res);
+        else notFound(req, res);
+        return;
+      }
+      // The admin's API lives on admin.* alone. On a laptop the Vite page reaches it through
+      // localhost, which is the app, so there it is let through (api/index.ts still checks the owner).
+      if (pathname.startsWith('/api/admin/') && PRODUCTION) {
+        res.writeHead(404, { 'content-type': 'application/json' }).end(JSON.stringify({ error: 'not_found', message: 'No such endpoint' }));
         return;
       }
       if (pathname.startsWith('/api/')) {
-        const clientIp = (req.headers['x-forwarded-for'] as string | undefined)?.split(',')[0]?.trim() || req.socket.remoteAddress || undefined;
-        await sendResponse(res, await handle(await toRequest(req), { DB: db, mail, signups: SIGNUPS, devCode: DEV_CODE, clientIp, origin: APP_ORIGIN, cookieDomain: COOKIE_DOMAIN }));
+        await sendResponse(res, await handle(await toRequest(req), apiEnv(req)));
         if (process.env.LOG_REQUESTS) console.log(`${req.method} ${pathname} ${res.statusCode} ${Date.now() - started}ms`);
         return;
       }

@@ -49,6 +49,7 @@
 html,
 body {
   margin: 0;
+  overflow-x: clip;
   background: var(--ground);
   color: var(--fg);
 }
@@ -78,6 +79,8 @@ a {
 .mark {
   font-weight: 900;
   font-stretch: 75%;
+  /* The axis itself as well: Safari can leave font-stretch at the face's default width. */
+  font-variation-settings: 'wdth' 75;
   font-size: 18px;
   letter-spacing: 0.04em;
   text-decoration: none;
@@ -115,7 +118,11 @@ h1 {
   margin: 0;
   font-weight: 900;
   font-stretch: 75%;
-  font-size: clamp(52px, 15.4vw, 220px);
+  /* The axis itself as well: Safari can leave font-stretch at the face's default width. */
+  font-variation-settings: 'wdth' 75;
+  /* Sized with room to spare: Safari sets this face a touch wider than Chrome, and the word must
+     never push the page sideways. The cap keeps it inside the 1120px column on a wide screen. */
+  font-size: clamp(44px, 13.2vw, 168px);
   line-height: 0.82;
   letter-spacing: 0;
 }
@@ -134,12 +141,15 @@ h1 span {
   align-items: center;
   gap: 12px;
   min-height: 64px;
-  padding: 0 24px;
+  max-width: 100%;
+  padding: 0 clamp(16px, 5vw, 24px);
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 900;
   font-stretch: 75%;
-  font-size: clamp(22px, 6.4vw, 28px);
+  /* The axis itself as well: Safari can leave font-stretch at the face's default width. */
+  font-variation-settings: 'wdth' 75;
+  font-size: clamp(19px, 6vw, 28px);
   white-space: nowrap;
   letter-spacing: 0.02em;
   text-decoration: none;
@@ -159,5 +169,5 @@ h1 span {
 
 /* Not found: the same page, saying so. */
 .lost h1 {
-  font-size: clamp(64px, 22vw, 260px);
+  font-size: clamp(64px, 22vw, 240px);
 }

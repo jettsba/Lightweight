@@ -38,8 +38,10 @@ export async function requestCode(req: Request, env: AuthEnv): Promise<Response>
   if (!allow(`code:${email}`, LIMITS.codePerEmail)) return noContent();
   if (!allow(`code:${ip}`, LIMITS.codePerIp)) return noContent();
 
-  const known = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first<{ id: string }>();
+  const known = await env.DB.prepare('SELECT id, blocked_at FROM users WHERE email = ?').bind(email).first<{ id: string; blocked_at: string | null }>();
   if (!known && env.signups !== 'open') return noContent();
+  // Blocked from the admin: no code, and no way to tell from the outside.
+  if (known?.blocked_at) return noContent();
 
   // Only the hash is stored, so an existing code cannot be read back and resent — a new one
   // is minted. What is preserved is the expiry: asking again does not buy another fifteen
@@ -131,11 +133,11 @@ export async function resolveSession(db: Db, req: Request): Promise<string | nul
   if (!token) return null;
   const hash = hashToken(token);
   const row = await db
-    .prepare('SELECT user_id, expires_at FROM sessions WHERE token_hash = ?')
+    .prepare('SELECT s.user_id, s.expires_at, u.blocked_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?')
     .bind(hash)
-    .first<{ user_id: string; expires_at: string }>();
+    .first<{ user_id: string; expires_at: string; blocked_at: string | null }>();
   if (!row) return null;
-  if (row.expires_at <= nowIso()) {
+  if (row.expires_at <= nowIso() || row.blocked_at) {
     await db.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(hash).run();
     return null;
   }
@@ -172,20 +174,25 @@ export async function deleteAccount(req: Request, env: AuthEnv, userId: string):
   if (!typed || !row || typed !== row.email.toLowerCase()) {
     throw new HttpError(422, 'confirm', 'Type your email address to confirm');
   }
+  await removeAccount(env.DB, userId);
+  return noContent({ 'set-cookie': clearedCookie(env.cookieDomain) });
+}
+
+/** An account and everything in it: by its owner from Settings, or by the admin (api/admin.ts). */
+export async function removeAccount(db: Db, userId: string): Promise<void> {
   // Workouts and body metrics reference the user; the cascades take the rest with them.
-  await env.DB.prepare('UPDATE users SET active_plan_id = NULL WHERE id = ?').bind(userId).run();
-  await env.DB.prepare('DELETE FROM workouts WHERE user_id = ?').bind(userId).run();
-  await env.DB.prepare('DELETE FROM body_metrics WHERE user_id = ?').bind(userId).run();
+  await db.prepare('UPDATE users SET active_plan_id = NULL WHERE id = ?').bind(userId).run();
+  await db.prepare('DELETE FROM workouts WHERE user_id = ?').bind(userId).run();
+  await db.prepare('DELETE FROM body_metrics WHERE user_id = ?').bind(userId).run();
   // Plans go with the account. One that another account still has workouts on (only Batumi, from
   // before plans had owners) is orphaned and archived instead: deleting it would break their log.
   // A plan's logged exercises can only be logged by its owner now, so after the workouts above
   // nothing else of this person's holds a delete back.
-  await env.DB
+  await db
     .prepare(`UPDATE plans SET user_id = NULL, archived_at = ? WHERE user_id = ?
               AND EXISTS (SELECT 1 FROM workouts w WHERE w.plan_id = plans.id)`)
     .bind(new Date().toISOString(), userId)
     .run();
-  await env.DB.prepare('DELETE FROM plans WHERE user_id = ?').bind(userId).run();
-  await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(userId).run();
-  return noContent({ 'set-cookie': clearedCookie(env.cookieDomain) });
+  await db.prepare('DELETE FROM plans WHERE user_id = ?').bind(userId).run();
+  await db.prepare('DELETE FROM users WHERE id = ?').bind(userId).run();
 }

@@ -23,6 +23,8 @@ export const LIMITS = {
   sharedPerIp: { max: 30, windowSec: 10 * 60 },
   /** Photo uploads per account: a plan's worth, not a backup service. */
   mediaPerUser: { max: 60, windowSec: 60 * 60 },
+  /** The admin: generous for a person clicking around, a wall for a stolen session scripting it. */
+  adminPerOwner: { max: 300, windowSec: 10 * 60 },
 } satisfies Record<string, Limit>;
 
 /** Records a hit and says whether it was within the limit. Call once per attempt. */
