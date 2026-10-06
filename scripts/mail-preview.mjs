@@ -37,7 +37,7 @@ if (sendAt !== -1) {
   // A real send has to point at the real origin, or the header image 404s in the inbox.
   const mail = await (async () => {
     const m = await import('../server/mail-templates.ts');
-    return m.loginCodeEmail('123456', 15, process.env.APP_ORIGIN ?? 'https://lightweight.lol');
+    return m.loginCodeEmail('123456', 15, process.env.APP_ORIGIN ?? 'https://app.lightweight.lol');
   })();
   const mailer = makeMailer({
     transport: process.env.MAIL_TRANSPORT ?? 'resend',

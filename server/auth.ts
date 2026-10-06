@@ -28,13 +28,15 @@ export function sameHash(a: string, b: string): boolean {
 export const COOKIE = 'lw_session';
 
 /** `Secure` is unconditional: the app is HTTPS-only in production, and every current browser
- *  exempts localhost from the Secure rule, so development is unaffected. */
-export function sessionCookie(token: string, maxAgeSec: number): string {
-  return `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAgeSec}`;
+ *  exempts localhost from the Secure rule, so development is unaffected.
+ *  `domain` is the bare domain in production, so the session signed in on app.* also opens
+ *  admin.* (server/main.ts); unset, the cookie stays on the host that set it. */
+export function sessionCookie(token: string, maxAgeSec: number, domain?: string): string {
+  return `${COOKIE}=${token}; Path=/;${domain ? ` Domain=${domain};` : ''} HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAgeSec}`;
 }
 
-export function clearedCookie(): string {
-  return `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+export function clearedCookie(domain?: string): string {
+  return `${COOKIE}=; Path=/;${domain ? ` Domain=${domain};` : ''} HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 }
 
 export function readCookie(header: string | null, name: string): string | null {

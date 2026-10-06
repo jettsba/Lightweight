@@ -24,6 +24,8 @@ export interface Env {
   clientIp?: string;
   /** Public base URL, for the images the sign-in email links to. */
   origin?: string;
+  /** The session cookie's Domain (server/auth.ts). */
+  cookieDomain?: string;
 }
 
 type Handler = (ctx: { req: Request; env: Env; params: Record<string, string>; url: URL; userId: string }) => Promise<Response>;

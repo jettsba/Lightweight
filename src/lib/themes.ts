@@ -14,7 +14,7 @@ export { accentsOf, CLEAR, THEMES, type ThemeId } from './palette';
  */
 export type ThemeMode = 'auto' | ThemeId;
 
-const KEYS = { theme: 'lw.theme', accent: (t: ThemeId) => `lw.accent.${t}`, legacyAccent: 'lw.accent' };
+const KEYS = { theme: 'lw.theme', accent: (t: ThemeId) => `lw.accent.${t}` };
 
 const lightQuery = () => matchMedia('(prefers-color-scheme: light)');
 const system = (): ThemeId => (lightQuery().matches ? 'light' : 'dark');
@@ -39,15 +39,6 @@ function write(key: string, value: string | null) {
 function storedMode(): ThemeMode {
   const v = read(KEYS.theme);
   return v === 'dark' || v === 'light' ? v : 'auto';
-}
-
-/** 1.15.0 kept one accent for whichever theme was on; it becomes that theme's. */
-function migrate() {
-  const legacy = read(KEYS.legacyAccent);
-  if (legacy === null) return;
-  const theme = storedMode() === 'light' ? 'light' : 'dark';
-  if (read(KEYS.accent(theme)) === null) write(KEYS.accent(theme), legacy);
-  write(KEYS.legacyAccent, null);
 }
 
 const effective = (mode: ThemeMode): ThemeId => (mode === 'auto' ? system() : mode);
@@ -75,8 +66,6 @@ type State = {
   setMode: (mode: ThemeMode) => void;
   setAccent: (accent: string) => void;
 };
-
-migrate();
 
 export const useTheme = create<State>((set, get) => {
   const show = (mode: ThemeMode) => {

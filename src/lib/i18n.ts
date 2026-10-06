@@ -20,6 +20,15 @@ const KEY = 'lw.lang';
  *  it cannot live on the account. The device's own language until one is chosen here. */
 function stored(): Lang {
   try {
+    // Arriving from the landing, which says which language it was read in: that is a choice.
+    const url = new URL(location.href);
+    const given = url.searchParams.get('lang');
+    if (given === 'en' || given === 'ru') {
+      localStorage.setItem(KEY, given);
+      url.searchParams.delete('lang');
+      history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+      return given;
+    }
     const v = localStorage.getItem(KEY);
     if (v === 'en' || v === 'ru') return v;
   } catch {

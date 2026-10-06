@@ -22,7 +22,7 @@
 export function loginCodeEmail(
   code: string,
   minutes: number,
-  origin = 'https://lightweight.lol',
+  origin = 'https://app.lightweight.lol',
 ): { subject: string; html: string; text: string } {
   const subject = `${code} is your Lightweight code`;
 

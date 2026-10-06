@@ -27,8 +27,9 @@ services:
       MAIL_API_KEY: ${MAIL_API_KEY:?set MAIL_API_KEY in .env}
       MAIL_FROM: ${MAIL_FROM:?set MAIL_FROM in .env}
       MAIL_REPLY_TO: ${MAIL_REPLY_TO:-}
-      # Where the sign-in email points for its header image.
-      APP_ORIGIN: ${APP_ORIGIN:-https://lightweight.lol}
+      # The app's public address: the sign-in email's images and the landing's "open the app".
+      # The three sites (app., the bare domain, admin.) come from the defaults in server/main.ts.
+      APP_ORIGIN: ${APP_ORIGIN:-https://app.lightweight.lol}
       # The account that existed before accounts did; claimed once, on first start.
       OWNER_EMAIL: ${OWNER_EMAIL:-}
       SIGNUPS: ${SIGNUPS:-open}

@@ -20,11 +20,14 @@ ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     DATA_DIR=/data \
     CLIENT_DIR=/app/client \
+    LANDING_DIR=/app/landing \
     MIGRATIONS_DIR=/app/migrations
 WORKDIR /app
 COPY --from=build /app/dist/server ./
 COPY --from=build /app/dist/client ./client
 COPY migrations ./migrations
+# The landing is static and served as is: nothing to build.
+COPY landing ./landing
 
 # The database lives on a volume owned by the unprivileged user the image already ships.
 RUN mkdir -p /data && chown -R node:node /data /app

@@ -14,21 +14,8 @@
     <link rel="icon" href="/icons/icon-192.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>Lightweight</title>
-    <!-- The theme and accent before the first paint, so a light theme never flashes dark: the
-         chosen theme, else the device's. The colours are in the stylesheet (src/lib/themes.ts). -->
-    <script>
-      try {
-        var m = localStorage.getItem('lw.theme');
-        var t = m === 'light' || m === 'dark' ? m : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-        var h = document.documentElement;
-        h.dataset.theme = t;
-        h.dataset.accent = localStorage.getItem('lw.accent.' + t) || localStorage.getItem('lw.accent') || 'blood';
-        if (t === 'light') {
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ece5d4');
-          document.querySelector('meta[name="color-scheme"]').setAttribute('content', 'light');
-        }
-      } catch (e) {}
-    </script>
+    <!-- Before the first paint, and blocking on purpose: it is a few hundred bytes (public/theme-boot.js). -->
+    <script src="/theme-boot.js"></script>
   </head>
   <body>
     <div id="root"></div>

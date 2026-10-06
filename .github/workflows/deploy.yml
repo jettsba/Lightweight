@@ -114,6 +114,21 @@ jobs:
           curl -fsS http://127.0.0.1:8080/ | grep -q 'id="root"'
           curl -fsS http://127.0.0.1:8080/profile | grep -q 'id="root"'
 
+          # The same process is the landing on the bare domain: Russian at /, English sent to /en/,
+          # a 404 for anything else, and none of the app's paths.
+          curl -fsS -H 'Host: lightweight.lol' -H 'Accept-Language: ru' http://127.0.0.1:8080/ | grep -q 'lang="ru"'
+          loc=$(curl -s -o /dev/null -w '%{redirect_url}' -H 'Host: lightweight.lol' -H 'Accept-Language: en-US' http://127.0.0.1:8080/)
+          case "$loc" in */en/) ;; *) echo "::error::an English visitor was not sent to /en/ ($loc)"; exit 1 ;; esac
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: lightweight.lol' http://127.0.0.1:8080/profile)
+          [ "$code" = 404 ] || { echo "::error::the landing answered /profile with $code"; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: lightweight.lol' http://127.0.0.1:8080/api/bootstrap)
+          [ "$code" = 404 ] || { echo "::error::the landing exposed the API ($code)"; exit 1; }
+
+          # admin.* without the owner's session is the landing's 404, byte for byte.
+          a=$(curl -s -H 'Host: admin.lightweight.lol' -H 'Accept-Language: en' http://127.0.0.1:8080/)
+          b=$(curl -s -H 'Host: lightweight.lol' -H 'Accept-Language: en' http://127.0.0.1:8080/nothing-here)
+          [ "$a" = "$b" ] || { echo "::error::admin.* without a session is not the plain 404"; exit 1; }
+
           # A whole workout on the owner's Batumi (claimed by OWNER_EMAIL above): sign-in, plans,
           # progression, finish, history, refusals,
           # and that one account cannot read another's log.

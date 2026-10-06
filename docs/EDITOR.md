@@ -445,7 +445,7 @@ imported: **Update to the latest version** / Cancel. Own plan: "This is your pla
   through unpublish → publish, so a coach's link keeps working. Not the plan id.
 - Private and unknown codes give the same 404 (D9) — a private plan cannot be found by trying
   codes. The public lookup goes through the existing rate limiter.
-- Link: `https://lightweight.lol/p/1982731`. On iPhone it opens **Safari**, which has its own
+- Link: `https://app.lightweight.lol/p/1982731`. On iPhone it opens **Safari**, which has its own
   sign-in, separate from the home-screen app: one email code there, after which the plan is on
   the account and the app shows it. The in-app **Enter a code** field (numeric keypad) skips the
   detour. A native app can take the link over later.

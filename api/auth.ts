@@ -18,6 +18,8 @@ export interface AuthEnv {
   clientIp?: string;
   /** Public base URL, for the images the email links to. */
   origin?: string;
+  /** The session cookie's Domain: the bare domain in production, so admin.* shares it. */
+  cookieDomain?: string;
 }
 
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -113,13 +115,13 @@ export async function createSession(req: Request, env: AuthEnv): Promise<Respons
     .bind(hashToken(token), user.id, nowIso(), iso(Date.now() + maxAge * 1000), nowIso(), (req.headers.get('user-agent') ?? '').slice(0, 200))
     .run();
 
-  return json({ email }, 200, { 'set-cookie': sessionCookie(token, maxAge) });
+  return json({ email }, 200, { 'set-cookie': sessionCookie(token, maxAge, env.cookieDomain) });
 }
 
 export async function endSession(req: Request, env: AuthEnv): Promise<Response> {
   const token = readCookie(req.headers.get('cookie'), COOKIE);
   if (token) await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(hashToken(token)).run();
-  return noContent({ 'set-cookie': clearedCookie() });
+  return noContent({ 'set-cookie': clearedCookie(env.cookieDomain) });
 }
 
 /** The signed-in user, or null. Slides the expiry forward so an app in regular use never
@@ -185,5 +187,5 @@ export async function deleteAccount(req: Request, env: AuthEnv, userId: string):
     .run();
   await env.DB.prepare('DELETE FROM plans WHERE user_id = ?').bind(userId).run();
   await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(userId).run();
-  return noContent({ 'set-cookie': clearedCookie() });
+  return noContent({ 'set-cookie': clearedCookie(env.cookieDomain) });
 }

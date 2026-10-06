@@ -5,14 +5,17 @@
 #   docker compose -f caddy-compose.yaml up -d
 #   docker compose -f caddy-compose.yaml exec caddy caddy reload --config /etc/caddy/Caddyfile
 
-lightweight.lol {
+# Lightweight is three names on one container (server/hosts.ts tells them apart by Host):
+# the app on app., the landing on the bare domain, the owner's admin on admin. Each needs an
+# A record pointing at this box; Caddy gets a certificate for each by itself.
+(lightweight) {
 	encode zstd gzip
 
 	# The app container, by its name on the `edge` network.
 	reverse_proxy lightweight:8080
 
 	header {
-		# The app is same-origin only; it loads fonts from its own bundle.
+		# Same-origin only; fonts come from each site's own files.
 		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options nosniff
@@ -26,6 +29,10 @@ lightweight.lol {
 			roll_keep 3
 		}
 	}
+}
+
+lightweight.lol, app.lightweight.lol, admin.lightweight.lol {
+	import lightweight
 }
 
 # A second project later looks like this — no port juggling, no nginx config:
