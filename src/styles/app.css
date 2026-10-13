@@ -3153,6 +3153,135 @@ table.log tr.row {
 .xs-sug li + li {
   border-top: 1px solid var(--line-2);
 }
+/* A catalog suggestion carries its name in the other language, quietly, on the right. */
+.xs-sug button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.xs-sug button i {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+}
+/* The name and, beside it, the way into the catalog. */
+.xs-name {
+  display: flex;
+  gap: 8px;
+}
+.xs-name .xs-in {
+  flex: 1;
+  min-width: 0;
+}
+.xs-pick {
+  flex: none;
+  width: 48px;
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.xs-pick:hover {
+  box-shadow: inset 0 0 0 1.5px var(--fg);
+}
+.xs-pick:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* The catalog: over the exercise sheet, groups as a row of tabs, then the lifts. */
+.cat-layer {
+  z-index: 62;
+}
+.cat-tabs {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 12px var(--gutter);
+  border-bottom: 1.5px solid var(--line-2);
+}
+.cat-tabs::-webkit-scrollbar {
+  display: none;
+}
+.cat-tabs button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.cat-tabs button[aria-selected='true'] {
+  background: var(--fg);
+  color: var(--ink);
+  box-shadow: none;
+}
+/* The second row: the group's muscles, smaller, coming in one after another when the group
+   changes. Its own row, so the first one never moves. */
+.cat-tabs:has(+ .cat-sub) {
+  padding-bottom: 8px;
+  border-bottom: 0;
+}
+.cat-sub {
+  padding-top: 0;
+  gap: 4px;
+}
+.cat-sub button {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 12px;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  animation: cat-sub-in 260ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+.cat-sub button[aria-selected='true'] {
+  background: transparent;
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1.5px var(--fg);
+}
+@keyframes cat-sub-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cat-sub button {
+    animation: none;
+  }
+}
+.cat-list {
+  list-style: none;
+  margin: 0;
+}
+.cat-list li + li {
+  border-top: 1px solid var(--line-2);
+}
+.cat-list button {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 0;
+  text-align: left;
+}
+.cat-list b {
+  font-weight: 500;
+  font-size: 15px;
+}
+.cat-list i {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+}
+.cat-list button:active b {
+  color: var(--accent);
+}
 .xs-check {
   display: flex;
   align-items: flex-start;

@@ -3,11 +3,13 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { parseDuration, parseInteger, parseNumber } from '../../shared/format';
 import { type ExerciseDoc, type Issue, LIMITS, rptRanges, validateExercise } from '../../shared/plan';
+import { type CatalogExercise, searchCatalog } from '../../shared/exercises';
 import { nameKey } from '../../shared/program';
 import type { Equipment, LoadMode, Measure, Role, Scheme } from '../../shared/types';
 import { toast } from './Pill';
 import { api } from '../lib/api';
-import { errText, useT } from '../lib/i18n';
+import { errText, useLang, useT } from '../lib/i18n';
+import { CatalogSheet } from './CatalogSheet';
 import { mediaUrl, squarePhoto } from '../lib/photo';
 import { fmtWeight, parseWeightKg, useUnits } from '../lib/units';
 import { Icon } from './Icon';
@@ -106,6 +108,9 @@ export function ExerciseSheet({
   const [shown, setShown] = useState(!!showFirst);
   const [armed, setArmed] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const autoFilled = useRef<{ subtitle: string | null; equipment: Equipment | null }>({ subtitle: null, equipment: null });
+  const lang = useLang((s) => s.lang);
   const [phase, setPhase] = useState<'in' | 'open' | 'out'>('in');
   const bodyRef = useRef<HTMLDivElement>(null);
   const set = (p: Partial<Form>) => setF((x) => ({ ...x, ...p }));
@@ -237,8 +242,33 @@ export function ExerciseSheet({
     set({ rptMode: mode, rptValue: mode === 'pct' ? '10' : sys === 'imperial' ? '10' : '5' });
   }
 
+  /**
+   * A lift from the catalog: its name as typed or in the app's language, the other language as the
+   * subtitle when there is none yet, and what is obvious about it — the equipment, and for a new
+   * exercise how it is counted (a plank in seconds, a farmer's walk in metres).
+   */
+  function applyCatalog(item: CatalogExercise, nameLang: 'en' | 'ru' = lang) {
+    const other = nameLang === 'ru' ? 'en' : 'ru';
+    // What the catalog filled in before may be replaced by the next pick; what was typed may not.
+    const was = autoFilled.current;
+    // The other language as the subtitle only for a Russian name: an English one needs no translation.
+    const fill = nameLang === 'ru' ? item[other] : '';
+    const subtitle = !f.subtitle.trim() || f.subtitle === was.subtitle ? fill : f.subtitle;
+    const equipment = f.equipment === null || f.equipment === was.equipment ? (item.equipment ?? null) : f.equipment;
+    autoFilled.current = { subtitle, equipment };
+    set({ name: item[nameLang], subtitle, equipment });
+    if (isNew && item.measure && f.scheme === 'double' && item.measure !== f.measure) setMeasure(item.measure);
+    setSuggestOpen(false);
+  }
+
+  // This person's own names first — they are what they train — then the catalog, in whichever
+  // language the typing matched.
   const q = nameKey(f.name);
-  const suggestions = q.length < 1 ? [] : names.filter((n) => nameKey(n).includes(q) && nameKey(n) !== q).slice(0, 5);
+  const own = q.length < 1 ? [] : names.filter((n) => nameKey(n).includes(q) && nameKey(n) !== q).slice(0, 3);
+  const seen = new Set(own.map(nameKey));
+  const fromCatalog = searchCatalog(f.name, 8)
+    .filter(({ item, lang: l }) => !seen.has(nameKey(item[l])) && nameKey(item[l]) !== q)
+    .slice(0, 6 - own.length);
   const wUnit = t.fmt.weightUnit;
   const rangeInput = (i: number, side: 0 | 1, label: string) => (
     <input
@@ -260,6 +290,7 @@ export function ExerciseSheet({
   // On the body, not inside the card: a card isolates its own stacking, and the page's header and
   // action bar would paint over anything opened from within it.
   return createPortal(
+    <>
     <div className="xs-layer" data-phase={phase} onAnimationEnd={() => phase === 'in' && setPhase('open')}>
       <div className="xs" role="dialog" aria-modal="true" aria-label={isNew ? t.ex.addTitle : t.ex.editTitle}>
         <div className="xs-hd">
@@ -272,24 +303,40 @@ export function ExerciseSheet({
         <div className="xs-body" ref={bodyRef}>
           <h3 className="xs-h">{t.ex.main}</h3>
           <Field label={t.ex.name} bad={bad('name')} msg={msg('name')} field="name">
-            <input
-              className="xs-in"
-              value={f.name}
-              maxLength={LIMITS.name}
-              placeholder={t.ex.namePh}
-              autoComplete="off"
-              autoCapitalize="sentences"
-              enterKeyHint="next"
-              onFocus={() => setSuggestOpen(true)}
-              onBlur={() => setTimeout(() => setSuggestOpen(false), 150)}
-              onChange={(e) => set({ name: e.target.value })}
-            />
-            {suggestOpen && suggestions.length > 0 && (
+            <span className="xs-name">
+              <input
+                className="xs-in"
+                value={f.name}
+                maxLength={LIMITS.name}
+                placeholder={t.ex.namePh}
+                autoComplete="off"
+                autoCapitalize="sentences"
+                enterKeyHint="next"
+                onFocus={() => setSuggestOpen(true)}
+                onBlur={() => setTimeout(() => setSuggestOpen(false), 150)}
+                onChange={(e) => {
+                  set({ name: e.target.value });
+                  setSuggestOpen(true);
+                }}
+              />
+              <button type="button" className="xs-pick" aria-label={t.ex.catalog} title={t.ex.catalog} onClick={() => setCatalogOpen(true)}>
+                <Icon name="list" />
+              </button>
+            </span>
+            {suggestOpen && own.length + fromCatalog.length > 0 && (
               <ul className="xs-sug">
-                {suggestions.map((n) => (
+                {own.map((n) => (
                   <li key={n}>
                     <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (set({ name: n }), setSuggestOpen(false))}>
                       {n}
+                    </button>
+                  </li>
+                ))}
+                {fromCatalog.map(({ item, lang: l }) => (
+                  <li key={item.en}>
+                    <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => applyCatalog(item, l)}>
+                      {item[l]}
+                      {lang === 'ru' && l === 'ru' && <i>{item.en}</i>}
                     </button>
                   </li>
                 ))}
@@ -460,7 +507,9 @@ export function ExerciseSheet({
           </button>
         </div>
       </div>
-    </div>,
+    </div>
+    {catalogOpen && <CatalogSheet onPick={(item) => applyCatalog(item)} onClose={() => setCatalogOpen(false)} />}
+    </>,
     document.body,
   );
 }

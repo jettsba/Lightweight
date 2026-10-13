@@ -24,6 +24,7 @@ const PATHS = {
   reps: 'M5 5v14M10 5v14M15 5v14M3 12h19',
   bar: 'M3 19h18M3 15h18M3 11h18M3 7h18',
   flag: 'M5 21V4h12l-2 4 2 4H5',
+  list: 'M9 6h11M9 12h11M9 18h11M4 6h1.5M4 12h1.5M4 18h1.5',
 } as const;
 
 export type IconName = keyof typeof PATHS;
