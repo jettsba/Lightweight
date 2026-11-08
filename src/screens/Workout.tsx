@@ -1,8 +1,9 @@
+import clsx from 'clsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from '../components/Pill';
 import { pagesOf } from '../../shared/program';
 import type { WorkoutDetail } from '../../shared/types';
-import { Clock, useElapsed } from '../components/Clock';
+import { Clock, UnitTime, useElapsed } from '../components/Clock';
 import { ConfirmDialog } from '../components/Dialogs';
 import { buildBody, draftFromLog, ExerciseCard, freshDraft, knownWeights } from '../components/ExerciseCard';
 import { Header } from '../components/Header';
@@ -11,6 +12,7 @@ import { api } from '../lib/api';
 import { errText, useT } from '../lib/i18n';
 import { fmtWeight, parseWeightKg, useUnits } from '../lib/units';
 import { type CardDraft, clearDrafts, loadDrafts, saveDrafts } from '../lib/draft';
+import { fmtHMS, restOf, useRestTimer } from '../lib/rest';
 import { navigate } from '../lib/router';
 import { useApp } from '../lib/store';
 
@@ -30,6 +32,7 @@ export function WorkoutScreen({ id }: { id: string }) {
   const load = useApp((s) => s.load);
   const setSummary = useApp((s) => s.setSummary);
   const elapsed = useElapsed(detail?.workout.startedAt ?? null);
+  const restOn = useRestTimer((s) => s.on);
   const t = useT();
   const sys = useUnits((s) => s.sys);
 
@@ -49,7 +52,9 @@ export function WorkoutScreen({ id }: { id: string }) {
         for (const def of d.exercises) {
           const l = local[def.id];
           const log = d.logs[def.id];
-          next[def.id] = l?.dirty ? l : log ? draftFromLog(def, log, sys) : freshDraft(def, d.last[def.id] ?? null, sys);
+          const base = l?.dirty ? l : log ? draftFromLog(def, log, sys) : freshDraft(def, d.last[def.id] ?? null, sys);
+          // A saved card reloads from the server, but the rest it started is still running.
+          next[def.id] = l?.setAt !== undefined ? { ...base, setAt: l.setAt } : base;
         }
         setDrafts(next);
         setDetail(d);
@@ -127,7 +132,9 @@ export function WorkoutScreen({ id }: { id: string }) {
   }, [page]);
 
   const patch = (exId: string, p: Partial<CardDraft>) => {
-    setDrafts((d) => ({ ...d, [exId]: { ...d[exId]!, ...p, dirty: true } }));
+    // Typing a set starts the rest; the timer counts from the last one written.
+    const stamp = p.sets ? { setAt: Date.now() } : {};
+    setDrafts((d) => ({ ...d, [exId]: { ...d[exId]!, ...p, ...stamp, dirty: true } }));
     setErrors((e) => (e[exId] ? { ...e, [exId]: null } : e));
   };
 
@@ -311,7 +318,7 @@ export function WorkoutScreen({ id }: { id: string }) {
             {detail ? t.workout.srTitle(detail.workout.dayCode, detail.workout.week) : t.workout.workout}
           </h1>
           <div className="wk-bar">
-            <Clock seconds={elapsed} className="clock disp" />
+            <Clock seconds={elapsed} className="clock disp" stopwatch />
             <span className="num">
               {pages.length ? `${Math.min(page + 1, pages.length)} / ${pages.length}` : ''}
             </span>
@@ -367,6 +374,7 @@ export function WorkoutScreen({ id }: { id: string }) {
                     ) : (
                       t.workout.notSavedYet
                     )}
+                    <RestTimer rest={restOn ? restOf(defs.map((d) => ({ sets: d.sets, rest: d.rest, draft: drafts[d.id] }))) : null} />
                   </p>
                 </section>
               );
@@ -455,5 +463,39 @@ export function WorkoutScreen({ id }: { id: string }) {
         </button>
       </ConfirmDialog>
     </>
+  );
+}
+
+/** Time since the last set on this screen, at the right end of the save line. Fades in when the
+ *  first set is typed and out when the last one is; while leaving it keeps the time it stopped at. */
+function RestTimer({ rest }: { rest: { since: number; limit: number | null } | null }) {
+  const t = useT();
+  const since = rest?.since ?? null;
+  const [shown, setShown] = useState(since);
+  const [leaving, setLeaving] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (since !== null) {
+      setShown(since);
+      setLeaving(false);
+      setNow(Date.now());
+      const i = setInterval(() => setNow(Date.now()), 1000);
+      return () => clearInterval(i);
+    }
+    setLeaving(true);
+    const out = setTimeout(() => setShown(null), 220);
+    return () => clearTimeout(out);
+  }, [since]);
+
+  if (shown === null) return null;
+  const secs = (now - shown) / 1000;
+  const text = fmtHMS(secs, t.unit.hms);
+  // The planned rest is up: red, with a small shake now and then — time for the next set.
+  const over = !leaving && rest?.limit != null && secs >= rest.limit;
+  return (
+    <span className={clsx('rest-timer', leaving && 'out', over && 'over')} role="timer" aria-label={t.workout.restAria(text)}>
+      <UnitTime text={text} />
+    </span>
   );
 }

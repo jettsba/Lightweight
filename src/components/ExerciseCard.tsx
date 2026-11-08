@@ -9,6 +9,7 @@ import type { ExerciseDef, ExerciseLog, FeelingMark, SaveExerciseBody, SetEntry 
 import type { CardDraft } from '../lib/draft';
 import { fmtWeight, parseWeightKg, parseWeightNear, type UnitSystem, useUnits } from '../lib/units';
 import { type T, tNow, useT } from '../lib/i18n';
+import { SecRange } from './Clock';
 import { Icon } from './Icon';
 import { type InfoPatch, InfoSheet } from './InfoSheet';
 import { showPill, toast } from './Pill';
@@ -37,8 +38,9 @@ function parseSet(def: ExerciseDef, text: string): number | null {
   return def.measure === 'm' ? parseNumber(text) : parseInteger(text);
 }
 
-/** A stored set value as the field shows it. Time is plain seconds — "90", not "1:30": it is
- *  what fits a set's cell, and one format reads faster mid-set than two. */
+/** A stored set value as the field shows it. Mid-workout, time is plain seconds — "90", not
+ *  1m 30s: it is what fits a set's cell and reads fastest between sets. The plan, the finish
+ *  screen and the log write it out in full. */
 export function showSet(_def: Pick<ExerciseDef, 'measure'>, v: number): string {
   return String(v);
 }
@@ -148,7 +150,7 @@ function schemeText(t: T, def: ExerciseDef): { main: string; sub: string } {
   if (def.scheme === 'rpt') return { main: `${n} × RPT`, sub };
   const [lo, hi] = rangeFor(def, 0);
   const span = lo === hi ? `${hi}` : `${lo}–${hi}`;
-  const unit = def.measure === 'm' ? ` ${t.unit.m}` : def.measure === 's' ? ` ${t.unit.s}` : '';
+  const unit = def.measure === 'm' ? ` ${t.unit.m}` : '';
   return { main: `${n} × ${span}${unit}`, sub };
 }
 
@@ -465,7 +467,16 @@ export function ExerciseCard({ def, draft, last, variant, error, onChange, onInf
       <div className="load">
         <WeightBox def={def} value={draft.weight} invalid={weightInvalid} onChange={(v) => onChange({ weight: v })} />
         <div className="sbox">
-          <b className="sch disp">{scheme.main}</b>
+          <b className="sch disp">
+            {/* Mid-workout, time is seconds: 3 × 90–120s. */}
+            {def.measure === 's' && def.scheme !== 'rpt' ? (
+              <>
+                {def.sets} × <SecRange lo={rangeFor(def, 0)[0]} hi={rangeFor(def, 0)[1]} />
+              </>
+            ) : (
+              scheme.main
+            )}
+          </b>
           <span>{scheme.sub}</span>
         </div>
       </div>
@@ -519,6 +530,7 @@ export function ExerciseCard({ def, draft, last, variant, error, onChange, onInf
                   <div className={clsx('cell', shown)}>
                     <RepInput def={def} idx={i} value={v} onChange={(val) => setSet(i, val)} />
                     <Mark status={shown} />
+                    {def.measure !== 'reps' && <span className="unit">{def.measure === 'm' ? t.unit.m : t.unit.sec}</span>}
                   </div>
                 )}
               </Settled>
@@ -541,7 +553,7 @@ export function ExerciseCard({ def, draft, last, variant, error, onChange, onInf
                     <div className={clsx('cell', shown)}>
                       <RepInput def={def} idx={i} value={v} onChange={(val) => setSet(i, val)} />
                       <Mark status={shown} />
-                      {def.measure !== 'reps' && <span className="unit">{def.measure === 'm' ? t.unit.m : t.unit.s}</span>}
+                      {def.measure !== 'reps' && <span className="unit">{def.measure === 'm' ? t.unit.m : t.unit.sec}</span>}
                     </div>
                   )}
                 </Settled>

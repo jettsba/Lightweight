@@ -1,7 +1,8 @@
 import { Dialog } from '@base-ui/react/dialog';
 import clsx from 'clsx';
-import { useEffect, useState } from 'react';
-import { fmtClock, fmtKg } from '../../shared/format';
+import { Fragment, useEffect, useState } from 'react';
+import { fmtKg } from '../../shared/format';
+import { Dur } from '../components/Clock';
 import { setValue } from '../../shared/progression';
 import type { WorkoutDetail, WorkoutSummary } from '../../shared/types';
 import { QUOTES } from '../content/quotes';
@@ -68,7 +69,7 @@ export function Done({ id }: { id: string }) {
 
           <div className="done-stats">
             <div>
-              <b className="disp">{summary ? fmtClock(summary.durationSec) : '—'}</b>
+              <b className="disp">{summary ? <Dur seconds={summary.durationSec} /> : '—'}</b>
               <span>{t.done.time}</span>
             </div>
             <div>
@@ -105,9 +106,15 @@ export function Done({ id }: { id: string }) {
                     <span className="n">{e.slot}</span>
                     <span>
                       {e.name}
-                      {l.feeling !== 'normal' && <span className={l.feeling === 'heavy' ? 'fl heavy' : 'fl'}> · {l.feeling === 'heavy' ? t.card.heavy : t.card.light}</span>}
+                      {/* The space breaks, the dot does not: "· Heavy" always moves as one. */}
+                      {l.feeling !== 'normal' && (
+                        <>
+                          {' '}
+                          <span className={l.feeling === 'heavy' ? 'fl heavy' : 'fl'}>· {l.feeling === 'heavy' ? t.card.heavy : t.card.light}</span>
+                        </>
+                      )}
                     </span>
-                    {/* "88.45 kg / 12 · 12 · 12": numbers and the slash carry the row, unit words stay quiet. */}
+                    {/* "88.45kg / 12 · 12 · 12": units written as time is — attached, a step smaller. */}
                     <span className="v disp">
                       {raised.has(e.id) && <Icon name="rise" className="raised" />}
                       {l.weight !== null && (
@@ -118,15 +125,23 @@ export function Done({ id }: { id: string }) {
                             <>
                               {e.load === 'added' && '+'}
                               {t.fmt.weightNum(l.weight)}
-                              <span className="u"> {t.fmt.loadUnit(e.load)}</span>
+                              <small className="tu">{t.fmt.loadUnit(e.load)}</small>
                             </>
                           )}
                           {' / '}
                         </>
                       )}
-                      {done.map((v) => (v === null ? '—' : fmtKg(v))).join(' · ')}
+                      {e.measure === 's'
+                        ? // Time as the plan writes it: 1m 30s · 1m 45s.
+                          done.map((v, i) => (
+                            <Fragment key={i}>
+                              {i > 0 && ' · '}
+                              {v === null ? '—' : <Dur seconds={v} />}
+                            </Fragment>
+                          ))
+                        : done.map((v) => (v === null ? '—' : fmtKg(v))).join(' · ')}
                       {l.dropReps !== null && ` + ${l.dropReps}`}
-                      {e.measure !== 'reps' && <span className="u"> {e.measure === 'm' ? t.unit.m : t.unit.s}</span>}
+                      {e.measure === 'm' && <small className="tu">{t.unit.m}</small>}
                     </span>
                   </li>,
                 ];

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { toast } from '../components/Pill';
 import { LETTERS, type PlanDoc, slotsOf } from '../../shared/plan';
-import { prescription } from '../components/ExerciseSheet';
+import { Prescription } from '../components/ExerciseSheet';
 import { Header } from '../components/Header';
 import { api, ApiError } from '../lib/api';
 import { errText, useT } from '../lib/i18n';
@@ -102,7 +102,9 @@ export function SharedPlanScreen({ code, signedIn }: { code: string; signedIn: b
                   <li key={i}>
                     <span className="sp-slot disp">{slots[i]}</span>
                     <span className="sp-ex">{e.name}</span>
-                    <span className="sp-rx">{prescription(e, t.unit.m, t.unit.s)}</span>
+                    <span className="sp-rx">
+                      <Prescription e={e} />
+                    </span>
                   </li>
                 ))}
               </ol>

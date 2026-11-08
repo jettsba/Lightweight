@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { parseDuration, parseInteger, parseNumber } from '../../shared/format';
+import { parseInteger, parseNumber } from '../../shared/format';
 import { type ExerciseDoc, type Issue, LIMITS, rptRanges, validateExercise } from '../../shared/plan';
 import { type CatalogExercise, searchCatalog } from '../../shared/exercises';
 import { nameKey } from '../../shared/program';
@@ -11,6 +11,8 @@ import { api } from '../lib/api';
 import { errText, useLang, useT } from '../lib/i18n';
 import { CatalogSheet } from './CatalogSheet';
 import { mediaUrl, squarePhoto } from '../lib/photo';
+import { fmtHMS, restDigits, restFromDigits } from '../lib/rest';
+import { SecRange, TimeDigits, TimeRange } from './Clock';
 import { fmtWeight, parseWeightKg, useUnits } from '../lib/units';
 import { Icon } from './Icon';
 
@@ -32,6 +34,8 @@ interface Form {
   hasDrop: boolean;
   tips: string;
   photoId: string | null;
+  /** The digits typed into the rest field (see lib/rest). */
+  rest: string;
 }
 
 const ROLES: Role[] = ['warmup', 'anchor', 'base', 'second', 'isolation', 'finisher'];
@@ -80,8 +84,8 @@ export function ExerciseSheet({
   const t = useT();
   const sys = useUnits((s) => s.sys);
   const timed = (m: Measure) => m === 's';
-  // Seconds, as the card shows them; typing 1:30 still works and becomes 90.
-  const showRange = (_m: Measure, n: number) => String(n);
+  // A timed target is typed like the rest: digits into an mm:ss mask (see lib/rest).
+  const showRange = (m: Measure, n: number) => (timed(m) ? restDigits(n) : String(n));
   const showW = (kg: number) => fmtWeight(kg, sys);
 
   const [f, setF] = useState<Form>(() => ({
@@ -102,6 +106,7 @@ export function ExerciseSheet({
     hasDrop: initial.hasDrop,
     tips: initial.tips,
     photoId: initial.photoId,
+    rest: restDigits(initial.rest),
   }));
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -136,7 +141,7 @@ export function ExerciseSheet({
 
   /** Text back to numbers; anything unreadable becomes NaN so the shared rules flag it. */
   const doc = useMemo((): ExerciseDoc => {
-    const rangeNum = (s: string) => (s.trim() === '' ? NaN : ((timed(f.measure) ? parseDuration(s) : parseInteger(s)) ?? NaN));
+    const rangeNum = (s: string) => (s.trim() === '' ? NaN : ((timed(f.measure) ? restFromDigits(s) : parseInteger(s)) ?? NaN));
     const weight = (s: string) => parseWeightKg(s, sys) ?? NaN;
     const want = f.scheme === 'rpt' ? f.sets : 1;
     return {
@@ -156,6 +161,7 @@ export function ExerciseSheet({
       hasDrop: f.hasDrop,
       tips: f.tips.trim(),
       photoId: f.photoId,
+      rest: restFromDigits(f.rest),
     };
   }, [f, initial, sys]);
 
@@ -233,7 +239,7 @@ export function ExerciseSheet({
   function setMeasure(measure: Measure) {
     if (measure === f.measure) return;
     // Sensible starting targets in the new unit, rather than "8–12" read as seconds.
-    const preset: Record<Measure, [string, string]> = { reps: ['8', '12'], m: ['40', '40'], s: ['30', '60'] };
+    const preset: Record<Measure, [string, string]> = { reps: ['8', '12'], m: ['40', '40'], s: ['30', '100'] };
     set({ measure, ranges: [preset[measure]] });
   }
 
@@ -270,20 +276,24 @@ export function ExerciseSheet({
     .filter(({ item, lang: l }) => !seen.has(nameKey(item[l])) && nameKey(item[l]) !== q)
     .slice(0, 6 - own.length);
   const wUnit = t.fmt.weightUnit;
-  const rangeInput = (i: number, side: 0 | 1, label: string) => (
+  const setRange = (i: number, side: 0 | 1, v: string) => {
+    const ranges = f.ranges.map((r) => [...r] as [string, string]);
+    while (ranges.length <= i) ranges.push(['', '']);
+    ranges[i]![side] = v;
+    set({ ranges });
+  };
+  const rangeInput = (i: number, side: 0 | 1, label: string) =>
+    timed(f.measure) ? (
+      <TimeField digits={f.ranges[i]?.[side] ?? ''} label={label} onChange={(v) => setRange(i, side, v)} />
+    ) : (
     <input
       className="xs-in xs-num"
-      inputMode={timed(f.measure) ? 'decimal' : 'numeric'}
+      inputMode="numeric"
       autoComplete="off"
-      maxLength={timed(f.measure) ? 5 : 4}
+      maxLength={4}
       value={f.ranges[i]?.[side] ?? ''}
       aria-label={label}
-      onChange={(e) => {
-        const ranges = f.ranges.map((r) => [...r] as [string, string]);
-        while (ranges.length <= i) ranges.push(['', '']);
-        ranges[i]![side] = e.target.value.replace(timed(f.measure) ? /[^\d.,:]/g : /\D/g, '');
-        set({ ranges });
-      }}
+      onChange={(e) => setRange(i, side, e.target.value.replace(/\D/g, ''))}
     />
   );
 
@@ -372,7 +382,7 @@ export function ExerciseSheet({
               </button>
             </span>
           </Field>
-          <Field label={t.ex.range} note={timed(f.measure) ? t.ex.timeHint : undefined} bad={bad('ranges')} msg={msg('ranges')} field="ranges">
+          <Field label={t.ex.range} bad={bad('ranges')} msg={msg('ranges')} field="ranges">
             {(f.scheme === 'rpt' ? Array.from({ length: f.sets }, (_, i) => i) : [0]).map((i) => (
               <span key={i} className="xs-range">
                 {f.scheme === 'rpt' && <span className="xs-rl">{t.ex.rangeSet(i + 1)}</span>}
@@ -450,6 +460,10 @@ export function ExerciseSheet({
               />
             </span>
           </Field>
+          <Field label={t.ex.rest} note={t.editor.optional} field="rest">
+            <TimeField digits={f.rest} label={t.ex.rest} onChange={(rest) => set({ rest })} />
+            <span className="xs-note">{t.ex.restHint}</span>
+          </Field>
           <button type="button" role="switch" aria-checked={f.hasDrop} className="xs-check" data-field="hasDrop" onClick={() => set({ hasDrop: !f.hasDrop })}>
             <span className="xs-box" aria-hidden="true">
               {f.hasDrop && <Icon name="check" />}
@@ -518,10 +532,53 @@ export function ExerciseSheet({
 export function prescription(
   e: Pick<ExerciseDoc, 'scheme' | 'sets' | 'measure'> & { ranges: readonly (readonly [number, number])[] },
   metres: string,
-  seconds: string,
+  hms: { h: string; m: string; s: string },
 ): string {
   if (e.scheme === 'rpt') return `${e.sets} × RPT`;
   const [lo, hi] = e.ranges[0] ?? [0, 0];
+  if (e.measure === 's') return `${e.sets} × ${lo === hi ? fmtHMS(hi, hms) : `${fmtHMS(lo, hms)} – ${fmtHMS(hi, hms)}`}`;
   const span = lo === hi ? `${hi}` : `${lo}–${hi}`;
-  return `${e.sets} × ${span}${e.measure === 'm' ? ` ${metres}` : e.measure === 's' ? ` ${seconds}` : ''}`;
+  return `${e.sets} × ${span}${e.measure === 'm' ? ` ${metres}` : ''}`;
+}
+
+/** The prescription as shown on screen: a timed exercise's seconds unit a step smaller than the
+ *  numbers, as everywhere a length of time is written. Fragments, to sit inside any line. */
+export function Prescription({ e, secs }: { e: Parameters<typeof prescription>[0]; secs?: boolean }) {
+  const t = useT();
+  if (e.measure !== 's' || e.scheme === 'rpt') return <>{prescription(e, t.unit.m, t.unit.hms)}</>;
+  const [lo, hi] = e.ranges[0] ?? [0, 0];
+  // `secs`: inside a workout, where time is plain seconds (90–120s).
+  return (
+    <>
+      {e.sets} × {secs ? <SecRange lo={lo} hi={hi} /> : <TimeRange lo={lo} hi={hi} />}
+    </>
+  );
+}
+
+/** A length of time as mm:ss — the rest, a timed target. A number pad on a phone (a time picker
+ *  there is a clock of the day, with AM/PM — not a length); digits fill from the right and
+ *  Backspace takes the last one back. */
+function TimeField({ digits, label, onChange }: { digits: string; label: string; onChange: (d: string) => void }) {
+  // The field keeps the typed digits, unseen; the time is drawn over it in the app's one format
+  // (15m00s), since a native field cannot set its own letters smaller.
+  return (
+    <span className={digits ? 'xs-tf' : 'xs-tf ph'}>
+      <input
+        className="xs-in xs-time"
+        inputMode="numeric"
+        autoComplete="off"
+        maxLength={4}
+        aria-label={label}
+        value={digits}
+        onChange={(e) => onChange(e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 4))}
+        onBlur={() => {
+          const tidy = restDigits(restFromDigits(digits));
+          if (tidy !== digits) onChange(tidy);
+        }}
+      />
+      <span className="xs-tf-v" aria-hidden="true">
+        <TimeDigits digits={digits} />
+      </span>
+    </span>
+  );
 }

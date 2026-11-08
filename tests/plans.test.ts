@@ -27,7 +27,7 @@ const doc = (): PlanDoc => ({
   description: 'Four days',
   weeks: 8,
   days: [
-    { title: 'Upper', items: [ex('Bench press', { scheme: 'rpt', sets: 3, ranges: [[4, 6], [6, 8], [8, 10]], rpt: { mode: 'pct', value: 10 }, initialWeight: 80 }), ex('Row')] },
+    { title: 'Upper', items: [ex('Bench press', { scheme: 'rpt', sets: 3, ranges: [[4, 6], [6, 8], [8, 10]], rpt: { mode: 'pct', value: 10 }, initialWeight: 80, rest: 180 }), ex('Row')] },
     { title: 'Lower', items: [ex('Squat', { initialWeight: 100 }), ex('Leg curl', { group: 'g' }), ex('Calf raise', { group: 'g' })] },
     { title: 'Arms', items: [ex('Curl')] },
   ],
@@ -69,6 +69,7 @@ describe('saving a plan', () => {
     const back = await loadDoc(db, id);
     expect(back?.days.map((d) => d.items.map((e) => e.name))).toEqual([['Bench press', 'Row'], ['Squat', 'Leg curl', 'Calf raise'], ['Curl']]);
     expect(back?.days[0]!.items[0]!.rpt).toEqual({ mode: 'pct', value: 10 });
+    expect(back?.days[0]!.items.map((e) => e.rest)).toEqual([180, null]);
     expect(await db.prepare("SELECT active_plan_id AS a FROM users WHERE id = 'me'").first()).toEqual({ a: id });
     const slots = await db.prepare(`SELECT e.slot FROM plan_exercises e JOIN plan_days d ON d.id = e.day_id WHERE d.plan_id = ? AND d.code = 'B' ORDER BY e.position`).bind(id).all();
     expect(slots.results.map((r) => r.slot)).toEqual(['1', '2a', '2b']);

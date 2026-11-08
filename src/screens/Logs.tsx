@@ -1,9 +1,10 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, type ReactNode, useEffect, useMemo, useState } from 'react';
 import {
   Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import { topWeight } from '../../shared/achievements';
-import { fmtClock, fmtKg } from '../../shared/format';
+import { fmtKg } from '../../shared/format';
+import { Dur } from '../components/Clock';
 import { e1rm, setValue } from '../../shared/progression';
 import { logDef, workoutVolume } from '../../shared/stats';
 import type { ExerciseDef, History, HistoryWorkout, SetEntry } from '../../shared/types';
@@ -17,16 +18,28 @@ import { Link } from '../lib/router';
 import { useTokens } from '../lib/themes';
 
 
-function setsText(t: T, def: ExerciseDef | null, l: HistoryWorkout['logs'][number]): string {
+function setsText(t: T, def: ExerciseDef | null, l: HistoryWorkout['logs'][number]): ReactNode {
   const measure = def?.measure ?? 'reps';
   const parts = [...l.sets]
     .sort((a, b) => a.idx - b.idx)
     .map((s) => {
       const v = setValue({ measure }, s);
       if (v === null) return '—';
-      return measure === 'm' ? `${v} ${t.unit.m}` : measure === 's' ? `${v} ${t.unit.s}` : String(v);
+      if (measure !== 's') return measure === 'm' ? `${v} ${t.unit.m}` : String(v);
+      // Time as the plan writes it: 1m 30s.
+      return <Dur seconds={v} />;
     });
-  return parts.join(' · ') + (l.dropReps !== null ? t.logs.drop(l.dropReps) : '');
+  return (
+    <>
+      {parts.map((p, i) => (
+        <Fragment key={i}>
+          {i > 0 && ' · '}
+          {p}
+        </Fragment>
+      ))}
+      {l.dropReps !== null ? t.logs.drop(l.dropReps) : ''}
+    </>
+  );
 }
 
 /** Two sessions on one day must not share an axis label, or the chart stops telling them apart. */
@@ -400,7 +413,7 @@ export function Logs() {
                             <td>{t.fmt.date(w.finishedAt ?? w.startedAt)}</td>
                             <td className="day-cell disp">{w.dayCode}</td>
                             <td className="num mid">{w.week}</td>
-                            <td className="num">{w.finishedAt ? fmtClock((Date.parse(w.finishedAt) - Date.parse(w.startedAt)) / 1000) : '—'}</td>
+                            <td className="num">{w.finishedAt ? <Dur seconds={(Date.parse(w.finishedAt) - Date.parse(w.startedAt)) / 1000} /> : '—'}</td>
                             <td className="num mid">{w.logs.length}</td>
                             <td className="num">{showW(toW(workoutVolume(h, w, defs)))}</td>
                           </tr>

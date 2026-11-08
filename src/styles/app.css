@@ -794,6 +794,68 @@ input::placeholder {
   font-style: normal;
   color: var(--accent);
 }
+.rest-timer {
+  margin-left: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  animation: rest-in 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+/* Unit letters beside a number (25m 45s, 30 с): a step smaller so they don't merge with it. */
+/* Unit letters beside a number (25m 03s, 90s): the number's own weight and colour, only smaller,
+   sitting on the same baseline. A step smaller again beside the display font's big numerals. */
+small.tu {
+  font-size: 0.8em;
+  font-weight: inherit;
+  font-stretch: inherit;
+  vertical-align: baseline;
+  margin-left: 1px;
+}
+.disp small.tu {
+  font-size: 0.75em;
+}
+.rest-timer.out {
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 200ms ease-in,
+    transform 200ms ease-in;
+}
+.rest-timer.over {
+  color: var(--accent);
+  animation: rest-nudge 3s ease-in-out infinite;
+}
+/* A few pixels, twice, then still: noticed from the bench, not a siren. */
+@keyframes rest-nudge {
+  0%,
+  16%,
+  100% {
+    transform: translateX(0);
+  }
+  2%,
+  10% {
+    transform: translateX(-2px);
+  }
+  6%,
+  14% {
+    transform: translateX(2px);
+  }
+}
+@keyframes rest-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rest-timer,
+  .rest-timer.out,
+  .rest-timer.over {
+    animation: none;
+    transition: opacity 120ms;
+    transform: none;
+  }
+}
 .wk-actions {
   flex: none;
   display: grid;
@@ -1292,12 +1354,22 @@ input::placeholder {
   width: 14px;
   height: 14px;
 }
-.cell.top .mk {
+/* A superset's cells are narrow: the unit goes smaller and the number steps up out of its way. */
+.compact .cell .unit {
+  right: 4px;
+  bottom: 2px;
+  font-size: 10px;
+}
+.compact .cell:has(> .unit) .rin {
+  padding-bottom: 6px;
+}
+.cell.top .mk,
+.cell.top .unit {
   color: var(--ink);
 }
 .cell .unit {
   position: absolute;
-  left: 6px;
+  right: 6px;
   bottom: 3px;
   font-size: 12px;
   color: var(--muted);
@@ -1949,6 +2021,11 @@ input::placeholder {
   flex: none;
   box-shadow: inset 0 0 0 1.5px var(--line);
 }
+.seg.even {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
 .seg button {
   min-height: 44px;
   padding: 0 14px;
@@ -2277,11 +2354,6 @@ table.log tr.row {
   font-size: 20px;
   white-space: nowrap;
 }
-/* Same display face as the numbers, only smaller and paler. */
-.done-log .u {
-  font-size: 15px;
-  color: var(--muted);
-}
 .done-log .raised {
   width: 0.8em;
   height: 0.8em;
@@ -2292,6 +2364,7 @@ table.log tr.row {
 }
 .done-log .fl {
   color: var(--muted);
+  white-space: nowrap;
 }
 .done-log .fl.heavy {
   color: var(--accent);
@@ -3400,7 +3473,7 @@ table.log tr.row {
   font-size: 32px;
   line-height: 1;
 }
-.info-rx span {
+.info-rx .info-role {
   font: 500 12px/1 var(--font);
   color: var(--muted);
 }
@@ -4129,3 +4202,38 @@ table.log .mid {
   padding-top: 4px;
 }
 
+
+/* A length of time (rest, a timed target): a fixed-width clock, not a stretchy text box. */
+.xs-time {
+  width: 116px;
+  padding: 0 6px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 16px; /* iOS zooms into anything smaller */
+}
+
+/* An mm:ss field: the digits stay in the input, unseen; the time is drawn over it (15m00s). */
+.xs-tf {
+  position: relative;
+  display: inline-block;
+}
+.xs-tf .xs-in {
+  color: transparent;
+  caret-color: transparent;
+}
+.xs-tf-v {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  color: var(--fg);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Nothing typed: the empty clock as a ghost. */
+.xs-tf.ph .xs-tf-v {
+  color: var(--muted);
+}

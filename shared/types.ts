@@ -41,6 +41,8 @@ export interface ExerciseDef {
   tips: string;
   /** A square photo of the machine or the set-up; `/api/media/:id`. */
   photoId: string | null;
+  /** Planned rest between sets, in seconds; null = none set. The rest timer turns red at it. */
+  rest: number | null;
 }
 
 export interface PlanDay {

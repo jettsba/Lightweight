@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { toast } from '../components/Pill';
 import { blankExercise, type ExerciseDoc, type Issue, LETTERS, LIMITS, type PlanDoc, slotsOf, validatePlan } from '../../shared/plan';
-import { ExerciseSheet, prescription } from '../components/ExerciseSheet';
+import { ExerciseSheet, Prescription } from '../components/ExerciseSheet';
 import { Header } from '../components/Header';
 import { Icon } from '../components/Icon';
 import { api } from '../lib/api';
@@ -10,6 +10,8 @@ import { errText, useT } from '../lib/i18n';
 import { canLink, canMove, link, linked, move, removeAt, runOf, unlink } from '../lib/planEdit';
 import { navigate } from '../lib/router';
 import { useApp } from '../lib/store';
+import { fmtHMS } from '../lib/rest';
+import { UnitTime } from '../components/Clock';
 
 const empty = (): PlanDoc => ({ name: '', description: '', weeks: null, days: [{ title: '', items: [] }] });
 const draftKey = (id: string | null) => `lw.plan.${id ?? 'new'}`;
@@ -325,8 +327,14 @@ export function PlanEditor({ id }: { id: string | null }) {
                     <span className="pe-name-l">
                       <b>{it.name || '—'}</b>
                       <span>
-                        {prescription(it, t.unit.m, t.unit.s)}
+                        <Prescription e={it} />
                         {it.hasDrop ? ` · ${t.card.drop.toLowerCase()}` : ''}
+                        {it.rest ? (
+                          <>
+                            {' · '}
+                            {t.ex.restWord} <UnitTime text={fmtHMS(it.rest, t.unit.hms)} />
+                          </>
+                        ) : null}
                       </span>
                     </span>
                   </button>

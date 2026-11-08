@@ -5,7 +5,7 @@ import type { ExerciseDef } from '../../shared/types';
 import { api } from '../lib/api';
 import { errText, useT } from '../lib/i18n';
 import { mediaUrl, squarePhoto } from '../lib/photo';
-import { prescription } from './ExerciseSheet';
+import { Prescription } from './ExerciseSheet';
 import { Icon } from './Icon';
 import { showPill, toast } from './Pill';
 
@@ -169,8 +169,10 @@ export function InfoSheet({ def, onClose, onSaved }: { def: ExerciseDef; onClose
               {def.photoId && <img className="info-photo" src={mediaUrl(def.photoId)} alt={t.ex.photoAlt(def.name)} />}
               {def.subtitle && <p className="info-sub">{def.subtitle}</p>}
               <p className="info-rx disp">
-                {prescription(def, t.unit.m, t.unit.s)}
-                <span>{t.card.role[def.role]}</span>
+                <span>
+                  <Prescription e={def} secs />
+                </span>
+                <span className="info-role">{t.card.role[def.role]}</span>
               </p>
               <h3 className="xs-h">{t.info.tips}</h3>
               {def.tips ? <p className="info-tips">{def.tips}</p> : <p className="hint-text">{onSaved ? t.info.noTipsEdit : t.info.noTips}</p>}

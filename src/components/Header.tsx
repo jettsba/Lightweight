@@ -32,7 +32,7 @@ export function Header({ center }: { center?: ReactNode }) {
             // START, RESUME and STOP stay in English in every language: the owner's call.
             <button type="button" className="hd-btn resume disp" onClick={() => navigate(`/workout/${active.id}`)}>
               <span>RESUME</span>
-              <Clock seconds={running} className="small" />
+              <Clock seconds={running} className="small" stopwatch />
             </button>
           ) : (
             <button type="button" className="hd-btn disp" onClick={() => navigate('/')}>

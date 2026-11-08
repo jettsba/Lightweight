@@ -197,6 +197,7 @@ function PlanHome({ plan }: { plan: Plan }) {
             <button type="button" className="btn-go disp" onClick={start} disabled={busy}>
               {/* The start button keeps its English words in every language: the owner's call. */}
               {busy ? t.home.starting : active ? 'Resume workout' : 'Start workout'}
+              {/* The one place time stays a clock (07:45): a stopwatch on the button, the owner's call. */}
               {active && <small>{fmtClock((now - Date.parse(active.startedAt)) / 1000)}</small>}
             </button>
             <Link to="/profile/body" className="link">

@@ -22,6 +22,8 @@ export interface ExerciseDoc {
   hasDrop: boolean;
   tips: string;
   photoId: string | null;
+  /** Rest between sets in seconds, 1…REST_MAX; null = not set. */
+  rest: number | null;
   /** Superset id, local to the document: consecutive items with the same one share a screen. */
   group: string | null;
 }
@@ -57,6 +59,8 @@ export const LIMITS = {
   weight: 1000,
   step: 50,
   items: 30,
+  /** 59:59 — the editor's mm:ss field holds no more. */
+  rest: 3599,
 } as const;
 
 export type IssueCode =
@@ -84,7 +88,7 @@ export interface Issue {
 export function blankExercise(): ExerciseDoc {
   return {
     name: '', subtitle: '', scheme: 'double', measure: 'reps', role: 'base', sets: 3, ranges: [[8, 12]],
-    initialWeight: null, load: 'total', equipment: null, step: 2.5, rpt: null, hasDrop: false, tips: '', photoId: null, group: null,
+    initialWeight: null, load: 'total', equipment: null, step: 2.5, rpt: null, hasDrop: false, tips: '', photoId: null, rest: null, group: null,
   };
 }
 
@@ -194,7 +198,7 @@ export function docFromPlan(plan: Plan, dayIds: Record<string, string>): PlanDoc
         .map((e) => ({
           id: e.id, name: e.name, subtitle: e.subtitle, scheme: e.scheme, measure: e.measure, role: e.role, sets: e.sets,
           ranges: e.ranges.map((r) => [r[0], r[1]] as [number, number]), initialWeight: e.initialWeight, load: e.load,
-          equipment: e.equipment, step: e.step, rpt: e.rpt, hasDrop: e.hasDrop, tips: e.tips, photoId: e.photoId, group: e.group,
+          equipment: e.equipment, step: e.step, rpt: e.rpt, hasDrop: e.hasDrop, tips: e.tips, photoId: e.photoId, rest: e.rest, group: e.group,
         })),
     })),
   };
@@ -254,6 +258,7 @@ export function readDoc(raw: unknown): PlanDoc {
             hasDrop: x.hasDrop === true,
             tips: str(x.tips, LIMITS.tips),
             photoId: typeof x.photoId === 'string' && /^[0-9a-f]{64}$/.test(x.photoId) ? x.photoId : null,
+            rest: typeof x.rest === 'number' && Number.isInteger(x.rest) && x.rest > 0 && x.rest <= LIMITS.rest ? x.rest : null,
             group: typeof x.group === 'string' && x.group ? x.group.slice(0, 80) : null,
           } satisfies ExerciseDoc;
         }),

@@ -484,3 +484,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Unit letters beside a display-font number: only smaller, as in the app (12ч 05м 03с). */
+.lwa-kpi small.tu {
+  font-size: 0.75em;
+  margin-left: 1px;
+}

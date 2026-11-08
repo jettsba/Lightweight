@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { toast } from '../components/Pill';
-import { fmtClock, parseNumber } from '../../shared/format';
+import { parseNumber } from '../../shared/format';
+import { Dur } from '../components/Clock';
 import { totalsOf } from '../../shared/stats';
 import type { History, Profile } from '../../shared/types';
 import { AccentPicker } from '../components/AccentPicker';
@@ -8,6 +9,7 @@ import { Header } from '../components/Header';
 import { Tabs } from '../components/Tabs';
 import { api } from '../lib/api';
 import { errText, LANGS, useLang, useT } from '../lib/i18n';
+import { useRestTimer } from '../lib/rest';
 import { fmtLength, parseLengthCm, UNIT_SYSTEMS, useUnits } from '../lib/units';
 import { navigate } from '../lib/router';
 import { toggleViewportProbe } from '../lib/viewport';
@@ -181,7 +183,7 @@ function ProfileTab() {
           <span>{t.profile.sets}</span>
         </div>
         <div>
-          <b className="disp">{tot ? fmtClock(tot.trained) : '—'}</b>
+          <b className="disp">{tot ? <Dur seconds={tot.trained} /> : '—'}</b>
           <span>{t.profile.time}</span>
         </div>
         <div>
@@ -205,6 +207,8 @@ function SettingsTab() {
   const setSys = useUnits((s) => s.setSys);
   const mode = useTheme((s) => s.mode);
   const setMode = useTheme((s) => s.setMode);
+  const restOn = useRestTimer((s) => s.on);
+  const setRestOn = useRestTimer((s) => s.setOn);
 
   useEffect(() => {
     let alive = true;
@@ -283,6 +287,16 @@ function SettingsTab() {
         <li>
           <span id="accent-l">{t.settings.accent}</span>
           <AccentPicker labelledBy="accent-l" />
+        </li>
+        <li>
+          <span id="rest-l">{t.settings.restTimer}</span>
+          <span className="seg even" role="radiogroup" aria-labelledby="rest-l">
+            {([true, false] as const).map((v) => (
+              <button key={String(v)} type="button" role="radio" aria-checked={restOn === v} onClick={() => setRestOn(v)}>
+                {v ? t.settings.on : t.settings.off}
+              </button>
+            ))}
+          </span>
         </li>
         <li
           onClick={() => {

@@ -10,6 +10,8 @@ export interface CardDraft {
   /** Edited since the last successful save. */
   dirty: boolean;
   savedAt: string | null;
+  /** When a set value was last typed (ms) — the start of the rest the timer counts. */
+  setAt?: number;
 }
 
 const key = (workoutId: string) => `lw.draft.${workoutId}`;

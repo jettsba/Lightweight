@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { fmtHMS } from '../lib/rest';
 import { type Action, adminApi, type Day, type Detail, type Landing, type Person, type Stats } from './api';
 
 // The owner's admin, in the app's own type and inks. Russian only: it has one reader.
@@ -43,13 +44,30 @@ function Seg<T extends string | number>({ value, options, onChange, label }: { v
   );
 }
 
-function Kpi({ value, label, sub, accent }: { value: string; label: string; sub?: string; accent?: boolean }) {
+function Kpi({ value, label, sub, accent }: { value: ReactNode; label: string; sub?: string; accent?: boolean }) {
   return (
     <div className="lwa-kpi">
       <b className={clsx('disp', accent && 'acc')}>{value}</b>
       <span>{label}</span>
       {sub && <i>{sub}</i>}
     </div>
+  );
+}
+
+/** A length of time in the app's one format — 12ч 05м 03с — unit letters smaller and paler, as
+ *  beside every display-font number in the app. */
+function Hms({ seconds }: { seconds: number }) {
+  const text = fmtHMS(seconds, { h: 'ч', m: 'м', s: 'с' });
+  return (
+    <>
+      {[...text.matchAll(/(\d+)(\D+?)(\s|$)/g)].map(([, num, u, sp], i) => (
+        <span key={i}>
+          {num}
+          <small className="tu">{u}</small>
+          {sp}
+        </span>
+      ))}
+    </>
   );
 }
 
@@ -130,7 +148,7 @@ function Overview({ stats, range, setRange }: { stats: Stats | null; range: numb
         <Kpi value={n(users.mau)} label="За месяц" sub="активны за 30 дней" />
         <Kpi value={n(training.done)} label="Тренировок" sub={training.abandoned ? `брошено ${n(training.abandoned)}` : 'завершено'} accent />
         <Kpi value={n(training.volume / 1000)} label="Тонн" sub={`${n(training.sets)} подходов`} />
-        <Kpi value={n(training.trained / 3600)} label="Часов" sub="под железом" />
+        <Kpi value={<Hms seconds={training.trained} />} label="Время" sub="под железом" />
         <Kpi value={n(plans.total)} label="Планов" sub={`${n(plans.own)} своих · ${n(plans.imported)} по коду`} />
       </div>
 
@@ -426,7 +444,7 @@ function PersonPanel({ id, onClose, onChanged }: { id: string; onClose: () => vo
               <Kpi value={n(d.totals.workouts)} label="Тренировок" />
               <Kpi value={n(d.totals.volume / 1000)} label="Тонн" />
               <Kpi value={n(d.totals.sets)} label="Подходов" />
-              <Kpi value={n(d.totals.trained / 3600)} label="Часов" />
+              <Kpi value={<Hms seconds={d.totals.trained} />} label="Время" />
             </div>
             <h3 className="lwa-h">Активность за 90 дней</h3>
             <Strip days={d.days} />

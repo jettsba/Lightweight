@@ -41,11 +41,11 @@ function exerciseValues(e: ExerciseDoc) {
   return [
     e.name, e.subtitle, nameKey(e.name), e.scheme, e.measure, e.role, e.sets, JSON.stringify(e.ranges), e.load,
     e.load === 'bodyweight' ? 0 : e.step, e.rpt?.mode ?? null, e.rpt?.value ?? null, e.hasDrop ? 1 : 0, e.initialWeight, e.equipment, e.tips,
-    e.photoId,
+    e.photoId, e.rest,
   ];
 }
 const EX_COLS =
-  'name_en, name_ru, name_key, scheme, measure, role, sets, rep_ranges, load_mode, step, rpt_mode, rpt_value, has_drop, initial_weight, equipment, tips, photo_id';
+  'name_en, name_ru, name_key, scheme, measure, role, sets, rep_ranges, load_mode, step, rpt_mode, rpt_value, has_drop, initial_weight, equipment, tips, photo_id, rest_seconds';
 const EX_SET = EX_COLS.split(', ').map((c) => `${c} = ?`).join(', ');
 const EX_MARKS = EX_COLS.split(', ').map(() => '?').join(', ');
 
