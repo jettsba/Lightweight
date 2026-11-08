@@ -3,22 +3,16 @@ import clsx from 'clsx';
 import { useEffect, useState } from 'react';
 import { fmtClock, fmtKg } from '../../shared/format';
 import { setValue } from '../../shared/progression';
-import type { AchievementKind, WorkoutDetail, WorkoutSummary } from '../../shared/types';
+import type { WorkoutDetail, WorkoutSummary } from '../../shared/types';
 import { QUOTES } from '../content/quotes';
 import { Header } from '../components/Header';
-import { Icon, type IconName } from '../components/Icon';
+import { Icon } from '../components/Icon';
 import { api, ApiError } from '../lib/api';
 import { achievementText, drawFrom, errText, useDraw, useT } from '../lib/i18n';
 import { navigate } from '../lib/router';
 import { useApp } from '../lib/store';
 import bell from '../assets/dither/bell-stipple.png';
 
-const ICON: Record<AchievementKind, IconName> = {
-  pr: 'peak',
-  new_weight: 'plate',
-  rep_pr: 'reps',
-  maxed: 'bar',
-};
 
 export function Done({ id }: { id: string }) {
   const handed = useApp((s) => s.summary);
@@ -45,7 +39,7 @@ export function Done({ id }: { id: string }) {
         if (!alive) return;
         setSummary(s);
         const seen = sessionStorage.getItem(`lw.ach.${id}`);
-        if (s.achievements.length > 0 && !seen) setShowAch(true);
+        if (s.achievements.some((a) => a.kind === 'pr') && !seen) setShowAch(true);
       })
       .catch((e: unknown) => {
         if (!alive) return;
@@ -60,6 +54,10 @@ export function Done({ id }: { id: string }) {
   const headline = drawFrom(t.done.headlines, useDraw());
   const quote = drawFrom(QUOTES[t.lang], useDraw());
   const v = summary?.verification;
+  // The records screen shows all-time bests only; the rest of the list is noise after a heavy day.
+  const records = summary?.achievements.filter((a) => a.kind === 'pr') ?? [];
+  // Weight went up for these: the log marks them, there is no separate list of changes any more.
+  const raised = new Set(summary?.changes.filter((c) => c.to > c.from).map((c) => c.exerciseId));
 
   return (
     <>
@@ -86,29 +84,13 @@ export function Done({ id }: { id: string }) {
                 {t.done.retry}
               </button>
             </div>
-          ) : !summary ? (
-            <div className="verify" aria-busy="true">
-              {t.done.checking}
-            </div>
-          ) : v && v.exercises > 0 ? (
-            <div className="verify ok">
-              <Icon name="check" /> {t.done.savedOk}
-            </div>
           ) : (
-            <div className="verify bad">
-              <Icon name="low" /> {t.done.nothing}
-            </div>
-          )}
-
-          {summary && summary.changes.length > 0 && (
-            <ul className="changes" aria-label={t.done.changes}>
-              {summary.changes.map((c) => (
-                <li key={c.exerciseId}>
-                  <span>{c.name}</span>
-                  <span className={c.to > c.from ? 'num' : 'num red'}>{t.fmt.loadChange(c.load, c.from, c.to)}</span>
-                </li>
-              ))}
-            </ul>
+            summary &&
+            !(v && v.exercises > 0) && (
+              <div className="verify bad">
+                <Icon name="low" /> {t.done.nothing}
+              </div>
+            )
           )}
 
           {detail && (
@@ -125,11 +107,26 @@ export function Done({ id }: { id: string }) {
                       {e.name}
                       {l.feeling !== 'normal' && <span className={l.feeling === 'heavy' ? 'fl heavy' : 'fl'}> · {l.feeling === 'heavy' ? t.card.heavy : t.card.light}</span>}
                     </span>
+                    {/* "88.45 kg / 12 · 12 · 12": numbers and the slash carry the row, unit words stay quiet. */}
                     <span className="v disp">
-                      {l.weight !== null && `${t.fmt.load(e.load, l.weight)} · `}
+                      {raised.has(e.id) && <Icon name="rise" className="raised" />}
+                      {l.weight !== null && (
+                        <>
+                          {e.load === 'added' && l.weight === 0 ? (
+                            t.unit.bodyweight
+                          ) : (
+                            <>
+                              {e.load === 'added' && '+'}
+                              {t.fmt.weightNum(l.weight)}
+                              <span className="u"> {t.fmt.loadUnit(e.load)}</span>
+                            </>
+                          )}
+                          {' / '}
+                        </>
+                      )}
                       {done.map((v) => (v === null ? '—' : fmtKg(v))).join(' · ')}
-                      {e.measure === 'm' ? ` ${t.unit.m}` : e.measure === 's' ? ` ${t.unit.s}` : ''}
                       {l.dropReps !== null && ` + ${l.dropReps}`}
+                      {e.measure !== 'reps' && <span className="u"> {e.measure === 'm' ? t.unit.m : t.unit.s}</span>}
                     </span>
                   </li>,
                 ];
@@ -137,14 +134,26 @@ export function Done({ id }: { id: string }) {
             </ul>
           )}
 
+          {!error && (
+            <p className="verify-note" aria-busy={!summary}>
+              {!summary ? (
+                t.done.checking
+              ) : v && v.exercises > 0 ? (
+                <>
+                  <Icon name="check" /> {t.done.savedOk}
+                </>
+              ) : null}
+            </p>
+          )}
+
+          {/* Free room goes here, under the log: the quote and Finish sit together at the bottom. */}
+          <div style={{ flex: 1, minHeight: 0 }} />
           <blockquote className="quote">
             <span className="mask" style={{ ['--m' as string]: `url(${bell})` }} aria-hidden="true" />
             {/* Sized by length, so a long line costs lines rather than pushing Finish off the screen. */}
             <p className={clsx('disp', quote.text.length > 64 ? 'long' : quote.text.length > 36 && 'mid')}>“{quote.text}”</p>
             <cite>{quote.who}</cite>
           </blockquote>
-
-          <div style={{ flex: 1, minHeight: 12 }} />
           <button type="button" className="btn-go disp" onClick={() => navigate('/')}>
             {t.done.finish}
           </button>
@@ -163,10 +172,10 @@ export function Done({ id }: { id: string }) {
             <div className="ach-in">
               <Dialog.Title className="disp">{t.done.brokeThrough}</Dialog.Title>
               <ol>
-                {summary?.achievements.map((a, i) => (
-                  <li key={a.exerciseId} className={clsx('stamp', a.kind === 'pr' && 'pr')} style={{ ['--i' as string]: i }}>
+                {records.map((a, i) => (
+                  <li key={a.exerciseId} className="stamp pr" style={{ ['--i' as string]: i }}>
                     <span className="badge">
-                      <Icon name={ICON[a.kind]} />
+                      <Icon name="star" />
                     </span>
                     <div>
                       <span className="kind">{t.done.kind[a.kind]}</span>

@@ -283,7 +283,8 @@ input::placeholder {
   overflow: hidden;
 }
 .app.fixed-height .screen {
-  padding-bottom: calc(6px + max(0px, var(--safe-bottom) - var(--vh-gap, 0px)));
+  /* 24px over the home indicator, the same as a scrolled screen: every bottom button sits at one height. */
+  padding-bottom: calc(24px + max(0px, var(--safe-bottom) - var(--vh-gap, 0px)));
 }
 
 .hd {
@@ -629,10 +630,13 @@ input::placeholder {
 }
 .day {
   position: relative;
-  display: grid;
-  grid-template-rows: auto auto;
-  align-content: space-between;
-  min-height: 110px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  /* Square, whatever the title: it takes the lines that fit and ends in "…". */
+  aspect-ratio: 1;
+  min-width: 0;
   padding: 12px;
   text-align: left;
   overflow: hidden;
@@ -647,11 +651,29 @@ input::placeholder {
   position: relative;
   font-size: 12px;
   line-height: 1.25;
+  /* A third of a phone is about 85px of text: a long word breaks rather than runs out of the card. */
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 .day:disabled {
   opacity: 1;
   color: var(--muted);
   box-shadow: inset 0 0 0 2px var(--line-2);
+}
+/* A desktop column makes a square card about 260px: lots of nothing. There it keeps a fixed height. */
+@media (min-width: 900px) {
+  .day {
+    aspect-ratio: auto;
+    height: 140px;
+  }
+  .day span {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
 }
 .day[aria-checked='true'] {
   color: var(--accent);
@@ -663,7 +685,9 @@ input::placeholder {
 .day[aria-checked='true']::before {
   content: '';
   position: absolute;
-  inset: 0 0 46% 0;
+  /* Grain behind the letter only (padding + its 0.78 line box), never under the title text. */
+  inset: 0 0 auto 0;
+  height: 62px;
   background: var(--accent);
   opacity: 0.34;
   -webkit-mask-image: var(--grain-50);
@@ -782,14 +806,14 @@ input::placeholder {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  height: 64px;
+  height: 68px;
   font-size: 28px;
   background: var(--accent);
   color: var(--on-accent);
 }
 /* Plain navigation, either way. Red is for the action; these only move you. */
 .btn-step {
-  height: 64px;
+  height: 68px;
   display: grid;
   place-items: center;
   box-shadow: inset 0 0 0 2px var(--line);
@@ -1548,7 +1572,8 @@ input::placeholder {
 }
 .done h1 {
   margin: 0;
-  font-size: 72px;
+  /* "ПОХВАЛЬНО." is 388px at 72px: on a phone the longest word sets the size, or it widens the page. */
+  font-size: min(72px, 16vw);
   line-height: 0.84;
 }
 .done-stats {
@@ -1580,24 +1605,25 @@ input::placeholder {
   padding: 0 12px;
   box-shadow: inset 0 0 0 1.5px var(--line);
 }
-.verify.ok .i {
-  color: var(--fg);
-}
 .verify.bad {
   color: var(--accent);
   box-shadow: inset 0 0 0 2px var(--accent);
 }
-.changes {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.changes li {
+.verify-note {
+  margin: -8px 0 0;
+  min-height: 1.4em;
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1.5px solid var(--line-2);
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  opacity: 0.7;
+}
+.verify-note .i {
+  width: 14px;
+  height: 14px;
+  --sw: 2.5;
 }
 .quote {
   position: relative;
@@ -1642,9 +1668,11 @@ input::placeholder {
   position: fixed;
   z-index: 61;
   inset: 0;
+  /* Sized and padded like the workout's fixed box, so HELL YEAH lands where every bottom button does. */
+  height: var(--app-h, auto);
   display: flex;
   flex-direction: column;
-  padding: calc(var(--safe-top) + 28px) var(--gutter) calc(20px + var(--safe-bottom));
+  padding: calc(var(--safe-top) + 28px) var(--gutter) calc(24px + max(0px, var(--safe-bottom) - var(--vh-gap, 0px)));
   background: var(--ground);
   transition: opacity 220ms var(--ease-out);
 }
@@ -1664,6 +1692,8 @@ input::placeholder {
 }
 .ach h2 {
   margin: 0;
+  padding-bottom: 18px;
+  border-bottom: 1.5px solid var(--line);
   font-size: 64px;
   line-height: 0.84;
 }
@@ -2141,11 +2171,11 @@ table.log tr.row {
   .days {
     margin-top: 14px;
   }
-  .day {
-    min-height: 88px;
-  }
   .day b {
     font-size: 46px;
+  }
+  .day[aria-checked='true']::before {
+    height: 50px;
   }
   .c-no {
     font-size: 58px;
@@ -2159,18 +2189,21 @@ table.log tr.row {
   .compact .c-en {
     font-size: 27px;
   }
-  .btn-next {
-    height: 56px;
-  }
-  .btn-step {
-    height: 56px;
-  }
   .set {
     min-height: 54px;
   }
   .flag,
   .flag > * {
     min-height: 38px;
+  }
+  /* The row gives up 6px here; the Go-up chip's touch area doesn't. */
+  .flag .hint {
+    position: relative;
+  }
+  .flag .hint::after {
+    content: '';
+    position: absolute;
+    inset: -3px 0;
   }
 }
 
@@ -2220,15 +2253,20 @@ table.log tr.row {
 /* Finish screen: what the session actually put in the log. */
 .done-log {
   list-style: none;
-  margin: 0;
+  /* Cancels the column gap: the first row sits under the stats rule like every row under its own. */
+  margin: -18px 0 0;
   padding: 0;
-  border-top: 1.5px solid var(--line);
+}
+/* Rules between rows only: the stats block above already closes with one. */
+.done-log li:last-child {
+  border-bottom: 0;
 }
 .done-log li {
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr) auto;
   gap: 10px;
-  align-items: baseline;
+  /* A two-line name sets the row height; the number and the load centre on all of it. */
+  align-items: center;
   padding: 11px 0;
   border-bottom: 1.5px solid var(--line-2);
 }
@@ -2238,6 +2276,19 @@ table.log tr.row {
 .done-log .v {
   font-size: 20px;
   white-space: nowrap;
+}
+/* Same display face as the numbers, only smaller and paler. */
+.done-log .u {
+  font-size: 15px;
+  color: var(--muted);
+}
+.done-log .raised {
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 6px;
+  vertical-align: -0.05em;
+  color: var(--accent);
+  --sw: 3;
 }
 .done-log .fl {
   color: var(--muted);

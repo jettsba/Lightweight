@@ -8,6 +8,8 @@ const PATHS = {
   check: 'M4 12.5l5 5L20 6.5',
   low: 'M3 7l6 6 4-4 8 8M21 11v6h-6',
   up: 'M12 20V5M6 11l6-6 6 6',
+  // A rising line with one dip: the weight went up.
+  rise: 'M2.5 18.5l7-7 4 4 8-9',
   goup: 'M6 13l6-6 6 6M6 19l6-6 6 6',
   next: 'M12 4v15M6 13l6 6 6-6',
   drop: 'M12 4v10M7 9.5l5 5 5-5M5 20h14',
@@ -19,7 +21,8 @@ const PATHS = {
   share: 'M12 3v12M7.5 7.5L12 3l4.5 4.5M6 11H4.5v9.5h15V11H18',
   pencil: 'M4 20h4l11-11-4-4L4 16zM14 6l4 4',
   // achievement badges
-  peak: 'M3 20l6.5-11 4 6.5L17 10l4 10zM9.5 9l1.5-5',
+  // A five-point star: an all-time best.
+  star: 'M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z',
   plate: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
   reps: 'M5 5v14M10 5v14M15 5v14M3 12h19',
   bar: 'M3 19h18M3 15h18M3 11h18M3 7h18',

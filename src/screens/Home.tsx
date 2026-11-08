@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { toast } from '../components/Pill';
 import { fmtClock } from '../../shared/format';
 import { localDate, nextDay, weekOf } from '../../shared/program';
@@ -174,7 +174,19 @@ function PlanHome({ plan }: { plan: Plan }) {
                 onClick={() => setDay(d.code)}
               >
                 <b className="disp">{d.code}</b>
-                <span>{d.title}</span>
+                {/* A break allowed after each "+": "Quads+glutes" is one word to the browser and ran out of the card. */}
+                <span>
+                  {d.title.split('+').map((part, i) => (
+                    <Fragment key={i}>
+                      {i > 0 && (
+                        <>
+                          +<wbr />
+                        </>
+                      )}
+                      {part}
+                    </Fragment>
+                  ))}
+                </span>
               </button>
             ))}
           </div>
