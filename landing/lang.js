@@ -20,3 +20,15 @@ const hit = (kind) => {
 };
 if (!document.querySelector('main.lost')) hit('view');
 for (const a of document.querySelectorAll('.go')) a.addEventListener('click', () => hit('open'));
+
+// Safari on the Mac draws a light rim round a dark-edged tab icon and a white plate under a dim one;
+// there it gets a solid red kettlebell. iPadOS also says Macintosh, but has touch. Chrome, Edge and
+// Firefox carry no "Version/". Deferred, it still runs before the page loads, when Safari asks for the icon.
+{
+  const ua = navigator.userAgent;
+  if (/Macintosh/.test(ua) && /Version\/[\d.]+.*Safari/.test(ua) && !(navigator.maxTouchPoints > 0)) {
+    for (const l of document.querySelectorAll('link[rel="icon"]')) {
+      l.setAttribute('href', l.getAttribute('href').replace('/favicon-', '/favicon-mac-') + '?v=2');
+    }
+  }
+}
