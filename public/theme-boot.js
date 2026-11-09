@@ -12,3 +12,12 @@ try {
     document.querySelector('meta[name="color-scheme"]').setAttribute('content', 'light');
   }
 } catch (e) {}
+
+// Safari on the Mac draws a light rim round a dark-edged tab icon; there it gets a solid bright kettlebell (a dim one gets a white plate).
+// iPadOS also says Macintosh, but has touch. Chrome, Edge and Firefox carry no "Version/".
+(function () {
+  var ua = navigator.userAgent;
+  if (!/Macintosh/.test(ua) || !/Version\/[\d.]+.*Safari/.test(ua) || navigator.maxTouchPoints > 0) return;
+  var links = document.querySelectorAll('link[rel="icon"]');
+  for (var i = 0; i < links.length; i++) links[i].setAttribute('href', links[i].getAttribute('href').replace('/favicon-', '/favicon-mac-') + '?v=2');
+})();
