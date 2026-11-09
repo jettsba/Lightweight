@@ -283,8 +283,12 @@ input::placeholder {
   overflow: hidden;
 }
 .app.fixed-height .screen {
-  /* 24px over the home indicator, the same as a scrolled screen: every bottom button sits at one height. */
-  padding-bottom: calc(24px + max(0px, var(--safe-bottom) - var(--vh-gap, 0px)));
+  /* The workout's button sits low, just over the home indicator; the finish screen and the
+     records screen put theirs at this same height. */
+  padding-bottom: calc(6px + max(0px, var(--safe-bottom) - var(--vh-gap, 0px)));
+}
+.screen.done-screen {
+  padding-bottom: calc(6px + max(0px, var(--safe-bottom) - var(--vh-gap, 0px)));
 }
 
 .hd {
@@ -776,6 +780,9 @@ input::placeholder {
   display: flex;
   align-items: center;
   gap: 8px;
+  /* The same air above and below on every page: 20px to the card (the page's 8px gap + 12px)
+     and 20px to the button (12px + the bar's 8px). Set here, not left to a <p>'s default. */
+  margin: 12px 0;
   min-height: 18px;
   font-size: 12px;
   color: var(--muted);
@@ -1744,7 +1751,7 @@ small.tu {
   height: var(--app-h, auto);
   display: flex;
   flex-direction: column;
-  padding: calc(var(--safe-top) + 28px) var(--gutter) calc(24px + max(0px, var(--safe-bottom) - var(--vh-gap, 0px)));
+  padding: calc(var(--safe-top) + 28px) var(--gutter) calc(6px + max(0px, var(--safe-bottom) - var(--vh-gap, 0px)));
   background: var(--ground);
   transition: opacity 220ms var(--ease-out);
 }
@@ -3513,6 +3520,10 @@ table.log tr.row {
 }
 .page:has(> .card.compact) {
   gap: 16px;
+}
+/* A superset's page has a wider gap; the save line keeps its 20px all the same. */
+.page:has(> .card.compact) > .page-state {
+  margin-top: 4px;
 }
 .c-last {
   display: inline-flex;
