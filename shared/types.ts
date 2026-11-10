@@ -159,9 +159,13 @@ export interface Profile {
   age: number | null;
   /** Centimetres. */
   height: number | null;
+  /** For the body-fat estimate, whose formula differs by sex. */
+  sex: Sex | null;
 }
 
-export type BodyField = 'body_weight' | 'neck' | 'chest' | 'arm' | 'waist' | 'hips' | 'thigh' | 'calf';
+export type Sex = 'm' | 'f';
+
+export type BodyField = 'body_weight' | 'neck' | 'shoulders' | 'chest' | 'arm' | 'waist' | 'hips' | 'thigh' | 'calf';
 
 export interface BodyValue {
   value: number;

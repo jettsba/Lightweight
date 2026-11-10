@@ -16,6 +16,7 @@ import { errText, type T, useT } from '../lib/i18n';
 import { kgToLb, useUnits } from '../lib/units';
 import { Link } from '../lib/router';
 import { useTokens } from '../lib/themes';
+import { csv, download } from '../lib/download';
 
 
 function setsText(t: T, def: ExerciseDef | null, l: HistoryWorkout['logs'][number]): ReactNode {
@@ -67,15 +68,6 @@ function niceScale(values: number[]): { domain: [number, number]; ticks: number[
 /** Charts follow an exercise by name and by how it is loaded — 20 kg a side is not 20 kg. */
 const keyOf = (d: Pick<ExerciseDef, 'nameKey' | 'load'>) => `${d.nameKey}|${d.load}`;
 
-function download(name: string, type: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 /** What a set produced: reps for most lifts, metres for a loaded carry, seconds for a hold —
  *  one column, with the `measure` column saying which. Weights stay in kilograms: a data export is
  *  canonical, not what the screen happens to show. */
@@ -100,7 +92,7 @@ function toCsv(h: History): string {
       }
     }
   }
-  return rows.map((r) => r.map((c) => (/[",\n]/.test(c) ? `"${c.replaceAll('"', '""')}"` : c)).join(',')).join('\n');
+  return csv(rows);
 }
 
 /** The JSON export, with each set folded to one `result` and the separate distance dropped — the
@@ -260,14 +252,14 @@ export function Logs() {
         <div className="logs-top">
           <h1 className="disp">{t.logs.title}</h1>
           <div className="acts">
-            <button type="button" className="btn-line" disabled={!h?.workouts.length} onClick={() => h && download('lightweight-log.csv', 'text/csv', toCsv(h))}>
+            <button type="button" className="btn-line" disabled={!h?.workouts.length} onClick={() => h && download('lightweight-journal-log.csv', 'text/csv', toCsv(h))}>
               <Icon name="download" /> CSV
             </button>
             <button
               type="button"
               className="btn-line"
               disabled={!h?.workouts.length}
-              onClick={() => h && download('lightweight-log.json', 'application/json', JSON.stringify(toJsonExport(h), null, 2))}
+              onClick={() => h && download('lightweight-journal-log.json', 'application/json', JSON.stringify(toJsonExport(h), null, 2))}
             >
               <Icon name="download" /> JSON
             </button>
@@ -292,7 +284,7 @@ export function Logs() {
             <div className="logs-grid">
               <section className="panel" aria-labelledby="prog-h">
                 <h2 id="prog-h" className="disp">
-                  {t.logs.progress(current?.name ?? '—')}
+                  {t.logs.progress}
                 </h2>
                 <div className="ex-select" role="group" aria-label={t.logs.exercise}>
                   {logged.map(({ def }) => (
@@ -324,7 +316,7 @@ export function Logs() {
                           <Line
                             type="linear" dataKey="e1rm" name={t.logs.e1rm} stroke={MUTED} strokeWidth={2} strokeDasharray="5 5" dot={false}
                             activeDot={{ r: 4, fill: MUTED, stroke: tok.ground, strokeWidth: 2 }} isAnimationActive={false}
-                            label={endLabel(series.length, t.logs.e1rmShort, MUTED, 11, 500)}
+                            label={endLabel(series.length, showW(Math.round(series[series.length - 1]!.e1rm * 10) / 10), MUTED, 13, 700)}
                           />
                           <Line
                             type="linear" dataKey="top" name={t.logs.topSet} stroke={RED} strokeWidth={2}

@@ -164,6 +164,28 @@ function ProfileTab() {
           numeric
           onSave={(text) => save({ height: text === '' ? null : parseLengthCm(text, sys) })}
         />
+        {/* Only the body-fat estimate reads it: its formula differs for men and women. */}
+        <div className="erow static">
+          <span className="erow-l" id="sex-l">
+            {t.profile.sex}
+          </span>
+          <span className="seg even" role="radiogroup" aria-labelledby="sex-l">
+            {(['m', 'f'] as const).map((x) => (
+              <button
+                key={x}
+                type="button"
+                role="radio"
+                aria-label={t.profile.sexNames[x]}
+                aria-checked={p.sex === x}
+                onClick={() =>
+                  p.sex !== x && save({ sex: x }).catch((err: unknown) => toast.error(errText(t, err, t.profile.couldNotSave(t.profile.sex))))
+                }
+              >
+                {t.profile.sexes[x]}
+              </button>
+            ))}
+          </span>
+        </div>
         {boot.plan && (
           <div className="erow static">
             <span className="erow-l">{t.profile.started}</span>
@@ -240,85 +262,93 @@ function SettingsTab() {
   }
 
   return (
-    <section className="narrow">
+    <section>
       <h1 className="section-h disp">{t.settings.title}</h1>
-      <ul className="list-rows">
-        <li>
-          <span>{t.settings.signedInAs}</span>
-          <span>{me?.email ?? '…'}</span>
-        </li>
-        <li>
-          <span id="lang-l">{t.settings.language}</span>
-          {/* Each name in its own language, so it can be found by someone who reads only that one. */}
-          <span className="seg" role="radiogroup" aria-labelledby="lang-l">
-            {LANGS.map((l) => (
-              <button key={l.code} type="button" role="radio" aria-label={l.name} aria-checked={lang === l.code} onClick={() => setLang(l.code)}>
-                {l.short}
-              </button>
-            ))}
-          </span>
-        </li>
-        <li>
-          <span id="units-l">{t.settings.units}</span>
-          <span className="seg" role="radiogroup" aria-labelledby="units-l">
-            {UNIT_SYSTEMS.map((u) => (
-              <button
-                key={u.code}
-                type="button"
-                role="radio"
-                aria-checked={sys === u.code}
-                onClick={() => setSys(u.code)}
-              >
-                {u.code === 'metric' ? t.settings.unitsMetric : t.settings.unitsImperial}
-              </button>
-            ))}
-          </span>
-        </li>
-        <li>
-          <span id="theme-l">{t.settings.theme}</span>
-          <span className="seg" role="radiogroup" aria-labelledby="theme-l">
-            {(['dark', 'auto', 'light'] as const).map((id) => (
-              <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => setMode(id)}>
-                {id === 'auto' ? t.settings.auto : id === 'dark' ? t.settings.dark : t.settings.light}
-              </button>
-            ))}
-          </span>
-        </li>
-        <li>
-          <span id="accent-l">{t.settings.accent}</span>
-          <AccentPicker labelledBy="accent-l" />
-        </li>
-        <li>
-          <span id="rest-l">{t.settings.restTimer}</span>
-          <span className="seg even" role="radiogroup" aria-labelledby="rest-l">
-            {([true, false] as const).map((v) => (
-              <button key={String(v)} type="button" role="radio" aria-checked={restOn === v} onClick={() => setRestOn(v)}>
-                {v ? t.settings.on : t.settings.off}
-              </button>
-            ))}
-          </span>
-        </li>
-        <li
-          onClick={() => {
-            // Five taps on the version: the viewport readout for diagnosing on a phone.
-            const now = Date.now();
-            taps.current = now - taps.current.at < 1500 ? { n: taps.current.n + 1, at: now } : { n: 1, at: now };
-            if (taps.current.n >= 5) toggleViewportProbe();
-          }}
-        >
-          <span>{t.settings.version}</span>
-          <span className="num">{__APP_VERSION__}</span>
-        </li>
-      </ul>
-      <button
-        type="button"
-        className={armed ? 'btn-line danger' : 'btn-line'}
-        style={{ width: '100%', marginTop: 20 }}
-        disabled={busy}
-        onClick={() => (armed ? void signOut() : setArmed(true))}
-      >
-        {busy ? t.settings.signingOut : armed ? t.settings.tapSignOut : t.settings.signOut}
-      </button>
+      {/* How the app looks and behaves on the left; the account, the version and signing out on
+          the right. A phone reads them in that order, one under the other. */}
+      <div className="page-cols">
+        <ul className="list-rows">
+          <li>
+            <span id="lang-l">{t.settings.language}</span>
+            {/* Each name in its own language, so it can be found by someone who reads only that one. */}
+            <span className="seg" role="radiogroup" aria-labelledby="lang-l">
+              {LANGS.map((l) => (
+                <button key={l.code} type="button" role="radio" aria-label={l.name} aria-checked={lang === l.code} onClick={() => setLang(l.code)}>
+                  {l.short}
+                </button>
+              ))}
+            </span>
+          </li>
+          <li>
+            <span id="units-l">{t.settings.units}</span>
+            <span className="seg" role="radiogroup" aria-labelledby="units-l">
+              {UNIT_SYSTEMS.map((u) => (
+                <button
+                  key={u.code}
+                  type="button"
+                  role="radio"
+                  aria-checked={sys === u.code}
+                  onClick={() => setSys(u.code)}
+                >
+                  {u.code === 'metric' ? t.settings.unitsMetric : t.settings.unitsImperial}
+                </button>
+              ))}
+            </span>
+          </li>
+          <li>
+            <span id="theme-l">{t.settings.theme}</span>
+            <span className="seg" role="radiogroup" aria-labelledby="theme-l">
+              {(['dark', 'auto', 'light'] as const).map((id) => (
+                <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => setMode(id)}>
+                  {id === 'auto' ? t.settings.auto : id === 'dark' ? t.settings.dark : t.settings.light}
+                </button>
+              ))}
+            </span>
+          </li>
+          <li>
+            <span id="accent-l">{t.settings.accent}</span>
+            <AccentPicker labelledBy="accent-l" />
+          </li>
+          <li>
+            <span id="rest-l">{t.settings.restTimer}</span>
+            <span className="seg even" role="radiogroup" aria-labelledby="rest-l">
+              {([true, false] as const).map((v) => (
+                <button key={String(v)} type="button" role="radio" aria-checked={restOn === v} onClick={() => setRestOn(v)}>
+                  {v ? t.settings.on : t.settings.off}
+                </button>
+              ))}
+            </span>
+          </li>
+        </ul>
+        <div>
+          <ul className="list-rows">
+            <li>
+              <span>{t.settings.signedInAs}</span>
+              <span>{me?.email ?? '…'}</span>
+            </li>
+            <li
+              onClick={() => {
+                // Five taps on the version: the viewport readout for diagnosing on a phone.
+                const now = Date.now();
+                taps.current = now - taps.current.at < 1500 ? { n: taps.current.n + 1, at: now } : { n: 1, at: now };
+                if (taps.current.n >= 5) toggleViewportProbe();
+              }}
+            >
+              <span>{t.settings.version}</span>
+              <span className="num">{__APP_VERSION__}</span>
+            </li>
+          </ul>
+          <button
+            type="button"
+            className={armed ? 'btn-line danger' : 'btn-line'}
+            style={{ width: '100%', marginTop: 20 }}
+            disabled={busy}
+            onClick={() => (armed ? void signOut() : setArmed(true))}
+          >
+            {busy ? t.settings.signingOut : armed ? t.settings.tapSignOut : t.settings.signOut}
+          </button>
+        </div>
+      </div>
     </section>
   );
 }
@@ -360,66 +390,74 @@ export function AccountScreen() {
     <>
       <Header />
       <main className="screen">
-        <div className="narrow">
+        <div>
           <button type="button" className="link back" onClick={() => navigate('/profile')}>
             {t.account.back}
           </button>
           <h1 className="section-h disp">{t.account.title}</h1>
-          <ul className="list-rows">
-            <li>
-              <span>{t.account.email}</span>
-              <span>{me?.email ?? '…'}</span>
-            </li>
-            <li>
-              <span>{t.account.signIn}</span>
-              <span>{t.account.codeByEmail}</span>
-            </li>
-            <li>
-              <span>{t.account.memberSince}</span>
-              <span>{me?.createdAt ? t.fmt.fullDate(me.createdAt) : '…'}</span>
-            </li>
-            <li>
-              <span>{t.account.signedInOn}</span>
-              <span className="num">{me ? t.account.devices(me.sessions) : '…'}</span>
-            </li>
-          </ul>
+          {/* What the account is and where it is signed in on the left; deleting it on the right,
+              apart from everything else. */}
+          <div className="page-cols">
+            <div>
+              <ul className="list-rows">
+                <li>
+                  <span>{t.account.email}</span>
+                  <span>{me?.email ?? '…'}</span>
+                </li>
+                <li>
+                  <span>{t.account.signIn}</span>
+                  <span>{t.account.codeByEmail}</span>
+                </li>
+                <li>
+                  <span>{t.account.memberSince}</span>
+                  <span>{me?.createdAt ? t.fmt.fullDate(me.createdAt) : '…'}</span>
+                </li>
+                <li>
+                  <span>{t.account.signedInOn}</span>
+                  <span className="num">{me ? t.account.devices(me.sessions) : '…'}</span>
+                </li>
+              </ul>
 
-          <button
-            type="button"
-            className="btn-line"
-            style={{ width: '100%', marginTop: 18 }}
-            disabled={busy || (me?.sessions ?? 0) < 2}
-            onClick={() => void act('others')}
-          >
-            {t.account.signOutOthers}
-          </button>
-          <p className="hint-text" style={{ marginTop: 10 }}>
-            {t.account.othersHint}
-          </p>
-
-          <h2 className="section-h disp" style={{ fontSize: 30, marginTop: 34 }}>
-            {t.account.deleteTitle}
-          </h2>
-          <p className="hint-text">{t.account.deleteHint}</p>
-          {arm ? (
-            <form
-              className="field"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void act('delete');
-              }}
-            >
-              <label htmlFor="confirm">{t.account.typeToConfirm(me?.email ?? t.account.yourEmail)}</label>
-              <input id="confirm" autoComplete="off" autoCapitalize="off" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-              <button type="submit" className="btn-line danger" disabled={busy || !confirm.trim()}>
-                {busy ? t.account.deleting : t.account.deleteAll}
+              <button
+                type="button"
+                className="btn-line"
+                style={{ width: '100%', marginTop: 18 }}
+                disabled={busy || (me?.sessions ?? 0) < 2}
+                onClick={() => void act('others')}
+              >
+                {t.account.signOutOthers}
               </button>
-            </form>
-          ) : (
-            <button type="button" className="btn-line danger" style={{ width: '100%' }} onClick={() => setArm(true)}>
-              {t.account.deleteTitle}
-            </button>
-          )}
+              <p className="hint-text" style={{ marginTop: 10 }}>
+                {t.account.othersHint}
+              </p>
+            </div>
+
+            <div className="acc-danger">
+              <h2 className="section-h disp" style={{ fontSize: 30 }}>
+                {t.account.deleteTitle}
+              </h2>
+              <p className="hint-text">{t.account.deleteHint}</p>
+              {arm ? (
+                <form
+                  className="field"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void act('delete');
+                  }}
+                >
+                  <label htmlFor="confirm">{t.account.typeToConfirm(me?.email ?? t.account.yourEmail)}</label>
+                  <input id="confirm" autoComplete="off" autoCapitalize="off" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+                  <button type="submit" className="btn-line danger" disabled={busy || !confirm.trim()}>
+                    {busy ? t.account.deleting : t.account.deleteAll}
+                  </button>
+                </form>
+              ) : (
+                <button type="button" className="btn-line danger" style={{ width: '100%' }} onClick={() => setArm(true)}>
+                  {t.account.deleteTitle}
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       </main>
     </>

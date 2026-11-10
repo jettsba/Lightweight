@@ -93,7 +93,7 @@ route('GET', '/api/bootstrap', async ({ env, userId }) => {
   const planId = await activePlanId(db, userId);
   const [plan, profile, plans, active, lastDone, done, body] = await Promise.all([
     planId ? loadPlan(db, planId) : null,
-    db.prepare('SELECT name, age, height FROM users WHERE id = ?').bind(userId).first<{ name: string | null; age: number | null; height: number | null }>(),
+    db.prepare('SELECT name, age, height, sex FROM users WHERE id = ?').bind(userId).first<Profile>(),
     db
       .prepare(`SELECT p.id, p.name, p.description, p.weeks, p.is_public, p.share_code, p.share_weights,
                   (SELECT count(*) FROM plan_days d WHERE d.plan_id = p.id AND d.archived_at IS NULL) AS days
@@ -111,7 +111,7 @@ route('GET', '/api/bootstrap', async ({ env, userId }) => {
     bodySummary(db, userId),
   ]);
   const out: Bootstrap = {
-    profile: { name: profile?.name ?? null, age: profile?.age ?? null, height: profile?.height ?? null },
+    profile: { name: profile?.name ?? null, age: profile?.age ?? null, height: profile?.height ?? null, sex: profile?.sex ?? null },
     plans: plans.results.map(
       (p): PlanSummary => ({
         id: p.id, name: p.name, description: p.description, days: Number(p.days), weeks: Number(p.weeks), active: p.id === planId,
@@ -388,7 +388,7 @@ route('GET', '/api/last/:exerciseId', async ({ env, params, userId }) => {
 });
 
 route('PUT', '/api/profile', async ({ req, env, userId }) => {
-  const b = await body<{ name?: unknown; age?: unknown; height?: unknown }>(req);
+  const b = await body<{ name?: unknown; age?: unknown; height?: unknown; sex?: unknown }>(req);
   // Each field is optional and patched on its own: the profile screen saves one row at a time.
   const sets: string[] = [];
   const args: unknown[] = [];
@@ -404,14 +404,23 @@ route('PUT', '/api/profile', async ({ req, env, userId }) => {
     sets.push('height = ?');
     args.push(optNum(b.height, 260, 'height'));
   }
+  if ('sex' in b) {
+    if (b.sex !== null && b.sex !== 'm' && b.sex !== 'f') throw new HttpError(422, 'invalid', 'Sex is m, f or null');
+    sets.push('sex = ?');
+    args.push(b.sex);
+  }
   if (sets.length === 0) throw new HttpError(422, 'invalid', 'Nothing to save');
   await env.DB.prepare(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`).bind(...args, userId).run();
-  const row = await env.DB.prepare('SELECT name, age, height FROM users WHERE id = ?').bind(userId).first<Profile>();
-  return json(row ?? { name: null, age: null, height: null });
+  const row = await env.DB.prepare('SELECT name, age, height, sex FROM users WHERE id = ?').bind(userId).first<Profile>();
+  return json(row ?? { name: null, age: null, height: null, sex: null });
 });
 
-route('GET', '/api/body', async ({ env, userId }) => {
-  const rows = await env.DB.prepare('SELECT * FROM body_metrics WHERE user_id = ? ORDER BY measured_at DESC LIMIT 200').bind(userId).all();
+route('GET', '/api/body', async ({ req, env, userId }) => {
+  // The history page and the export want every reading; the body tab only needs the recent ones.
+  const all = new URL(req.url).searchParams.get('all') === '1';
+  const rows = await env.DB.prepare(
+    `SELECT * FROM body_metrics WHERE user_id = ? ORDER BY measured_at DESC${all ? '' : ' LIMIT 200'}`,
+  ).bind(userId).all();
   return json({ entries: rows.results, summary: await bodySummary(env.DB, userId) });
 });
 

@@ -59,7 +59,7 @@ export const api = {
   /** One field at a time: the profile screen unlocks and saves a single row. */
   saveProfile: (patch: Partial<Profile>) => req<Profile>('PUT', '/api/profile', patch),
   addBody: (values: Partial<Record<BodyField, number>>) => req<{ summary: BodySummary }>('POST', '/api/body', values),
-  body: () => req<{ entries: BodyEntry[]; summary: BodySummary }>('GET', '/api/body'),
+  body: (all = false) => req<{ entries: BodyEntry[]; summary: BodySummary }>('GET', all ? '/api/body?all=1' : '/api/body'),
 
   auth: {
     requestCode: (email: string) => req<null>('POST', '/api/auth/code', { email }),

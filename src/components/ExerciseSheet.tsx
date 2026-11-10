@@ -301,6 +301,9 @@ export function ExerciseSheet({
   // action bar would paint over anything opened from within it.
   return createPortal(
     <>
+    {/* On a monitor the sheet is a drawer and the plan shows beside it: dimmed and grained like
+        behind the value sheet, and a click on it closes the drawer as Escape does. */}
+    <button type="button" className="xs-scrim" data-phase={phase} aria-label={t.common.close} tabIndex={-1} onClick={() => close()} />
     <div className="xs-layer" data-phase={phase} onAnimationEnd={() => phase === 'in' && setPhase('open')}>
       <div className="xs" role="dialog" aria-modal="true" aria-label={isNew ? t.ex.addTitle : t.ex.editTitle}>
         <div className="xs-hd">

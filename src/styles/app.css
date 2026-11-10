@@ -1976,6 +1976,223 @@ small.tu {
 }
 .figure .guide {
   stroke: var(--line);
+.bw-history {
+  width: 100%;
+}
+/* Body fat and lean mass. A phone gets one line of text, and none when neither is known, so
+   the figure keeps the room; a wide screen gets cards under the weight chart, with what each
+   number means. */
+.bw-line {
+  display: grid;
+  /* Lean mass first and wider, body fat after it; one of them alone takes the whole line. */
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  margin: 0;
+  border-bottom: 1.5px solid var(--line);
+  color: var(--muted);
+}
+.bw-line span {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 6px;
+  white-space: nowrap;
+}
+.bw-line span:only-child {
+  grid-column: 1 / -1;
+}
+.bw-line span + span {
+  border-left: 1.5px solid var(--line-2);
+}
+.bw-line b {
+  font-size: 22px;
+  line-height: 1;
+  color: var(--fg);
+}
+/* The unit in the number's own face, a step smaller. */
+.bw-line b small {
+  font-size: 0.72em;
+  margin-left: 2px;
+}
+@media (min-width: 900px) {
+  .bw-line {
+    display: none;
+  }
+}
+.bw-stats {
+  display: none;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  border-bottom: 1.5px solid var(--line);
+}
+.bw-stat {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 10px 10px 10px 0;
+  min-width: 0;
+}
+.bw-stat + .bw-stat {
+  padding-left: 10px;
+  border-left: 1.5px solid var(--line-2);
+}
+.bw-stat-l {
+  color: var(--muted);
+}
+.bw-stat b .info-tip {
+  margin-left: 10px;
+  vertical-align: 0.2em;
+}
+/* On a phone a note opens under its heading, as wide as the column, so it never runs off the
+   screen whatever word the (i) sits after. */
+@media (max-width: 899px) {
+  .hist-block h2,
+  .hist-head {
+    position: relative;
+  }
+  .hist-block .hist-head h2,
+  .hist-block .info-tip {
+    position: static;
+  }
+  .hist-block .info-pop {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: none;
+  }
+}
+.bw-stat b {
+  font-size: 28px;
+  line-height: 0.9;
+}
+.bw-stat b small {
+  font: 500 12px/1 var(--font);
+  font-stretch: 100%;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-left: 4px;
+}
+.bw-stat em {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-style: normal;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bw-stat em.up {
+  color: var(--fg);
+}
+.bw-stat em.down {
+  color: var(--accent);
+}
+.trend-ic {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: square;
+}
+.bw-stat-i {
+  display: none;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--fg) 55%, transparent);
+}
+.bw-stat-i span {
+  color: var(--fg);
+}
+@media (min-width: 900px) {
+  /* Wide: one card per row, the number on the left and what it means on the right. */
+  .bw-stats {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    border-bottom: 0;
+  }
+  .bw-stat,
+  .bw-stat + .bw-stat {
+    grid-template-columns: minmax(150px, 0.8fr) minmax(0, 1.2fr);
+    column-gap: 18px;
+    row-gap: 8px;
+    padding: 16px;
+    border-left: 0;
+    box-shadow: inset 0 0 0 1.5px var(--line);
+  }
+  .bw-stat > :not(.bw-stat-i) {
+    grid-column: 1;
+  }
+  .bw-stat b {
+    font-size: 40px;
+    margin-top: 2px;
+  }
+  .bw-stat em {
+    font-size: 12px;
+  }
+  .bw-stat-i {
+    display: block;
+    grid-column: 2;
+    grid-row: 1 / 4;
+    align-self: center;
+    padding-left: 18px;
+    border-left: 1.5px solid var(--line-2);
+  }
+}
+/* The weight line only has room beside the figure on a wide screen. */
+.bw-chart {
+  display: none;
+}
+/* Wide: the weight and its BMI on the left, the figure on the right with the history button
+   under it, both columns ending on the same line. The charts and the figure share whatever
+   height the screen has, so nothing scrolls. */
+@media (min-width: 900px) {
+  .body-screen > .data-tab {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    /* Weight, its chart, then the cards on the left; the figure spans all three on the right,
+       leaving room at its foot for the history button, which ends level with the cards. */
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    column-gap: 48px;
+    padding-top: 8px;
+    overflow: visible;
+  }
+  .data-tab > .bw {
+    grid-area: 1 / 1;
+  }
+  .data-tab > .bw-chart {
+    grid-area: 2 / 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding-top: 18px;
+  }
+  .data-tab > .bw-stats {
+    grid-area: 3 / 1;
+    margin-top: 16px;
+  }
+  .data-tab > .bw-history {
+    grid-area: 3 / 2;
+    align-self: end;
+    margin: 0;
+    /* The figure spans this row too and is positioned: without this it sits on top of the
+       button and takes its clicks. */
+    position: relative;
+    z-index: 1;
+  }
+  .data-tab > .figure-wrap {
+    grid-area: 1 / 2 / 4 / 3;
+    margin: 0;
+    padding-bottom: 66px;
+    min-height: 0;
+    /* Sized by the grid, never by the figure: otherwise a tall figure would stretch the rows. */
+    contain: size;
+  }
+}
   stroke-width: 1;
   stroke-dasharray: 3 4;
 }
@@ -2018,6 +2235,33 @@ small.tu {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
+/* Settings and the account: one column on a phone, two side by side once there is room. */
+.page-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.page-cols > * + * > .list-rows:first-child {
+  border-top: 0;
+}
+.acc-danger {
+  margin-top: 34px;
+}
+@media (min-width: 900px) {
+  .page-cols {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 56px;
+    align-items: start;
+  }
+  .page-cols > * + * > .list-rows:first-child {
+    border-top: 1.5px solid var(--line);
+  }
+  /* Starts on the same rule as the list beside it. */
+  .acc-danger {
+    margin-top: 0;
+    padding-top: 16px;
+    border-top: 1.5px solid var(--line);
+  }
+}
   min-height: 52px;
   border-bottom: 1.5px solid var(--line);
 }
@@ -2053,10 +2297,12 @@ small.tu {
 .logs-top {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin: 0 0 18px;
+  margin: 0 0 22px;
+  padding-bottom: 18px;
+  border-bottom: 1.5px solid var(--line);
 }
 .logs-top h1 {
   margin: 0;
@@ -2112,8 +2358,22 @@ small.tu {
 }
 @media (min-width: 900px) {
   .logs-grid {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-    align-items: start;
+    /* Progress gets three fifths: its exercise buttons and its lines need the room. */
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: stretch;
+  }
+  .logs-grid > .panel {
+    display: flex;
+    flex-direction: column;
+  }
+  .logs-grid > .panel > .chart-box {
+    flex: 1;
+    height: auto;
+    min-height: 200px;
+  }
+  .logs-grid > .panel:last-child > .chart-box {
+    flex: none;
+    height: 330px;
   }
 }
 .panel h2 {
@@ -2121,6 +2381,8 @@ small.tu {
   font-size: 30px;
   line-height: 0.9;
 }
+/* Wide: two columns of equal height. The volume chart sets the height; the progress chart
+   gives up what its exercise buttons take. */
 .chart-box {
   height: 260px;
   margin: 0 -6px;
@@ -2138,6 +2400,8 @@ small.tu {
   width: 18px;
   height: 0;
   margin-right: 6px;
+  justify-content: center;
+  text-align: center;
   vertical-align: middle;
   border-top: 2px solid var(--accent);
 }
@@ -2414,6 +2678,15 @@ table.log tr.row {
   color: var(--muted);
   margin-left: 4px;
 }
+.erow .seg {
+  grid-column: 2 / -1;
+  justify-self: end;
+}
+/* As wide as the edit buttons above it, so the right edge of the rows stays one line. */
+.erow .seg button {
+  min-width: 50px;
+  padding: 0;
+}
 .erow-in {
   min-width: 0;
   width: 100%;
@@ -2426,7 +2699,8 @@ table.log tr.row {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 .erow-b {
-  min-width: 68px;
+  /* Fits «Сохранить», so the button keeps its width when it turns from edit to save. */
+  min-width: 100px;
   min-height: 44px;
   padding: 0 12px;
   font-size: 12px;
@@ -2447,7 +2721,6 @@ table.log tr.row {
 
 .mchart {
   display: block;
-  width: 100%;
   overflow: visible;
 }
 .mchart .grid {
@@ -2456,11 +2729,96 @@ table.log tr.row {
 }
 .mchart .fill {
   fill: var(--accent);
+.mchart-box {
+  position: relative;
+  touch-action: pan-y;
+  outline: none;
+}
+.mchart-box:focus-visible {
+  box-shadow: 0 0 0 1.5px var(--fg);
+}
   opacity: 0.14;
 }
 .mchart .line {
   fill: none;
   stroke: var(--accent);
+.mchart .target line {
+  stroke: var(--fg);
+  stroke-width: 1;
+  stroke-dasharray: 4 5;
+  opacity: 0.6;
+}
+.mchart .target text {
+  fill: var(--muted);
+  font: 500 12px var(--font);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.mchart .cursor {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+.mchart .dot.on {
+  fill: var(--accent);
+  stroke: var(--ground);
+  stroke-width: 2;
+}
+.mchart-box.fill {
+  flex: 1;
+  min-height: 120px;
+}
+.mchart-box.stub .line {
+  stroke: var(--line);
+  stroke-dasharray: 6 6;
+}
+.mchart-veil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0 24px;
+  color: var(--muted);
+  text-align: center;
+}
+/* The (i) beside a chart heading: a short note on hover, or while it holds focus after a tap. */
+.info-tip {
+  position: relative;
+  display: inline-flex;
+  margin-left: 10px;
+  vertical-align: 0.12em;
+}
+.info-pop {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: -8px;
+  z-index: 5;
+  width: max-content;
+  max-width: min(300px, 80vw);
+  padding: 10px 12px;
+  background: var(--ground);
+  box-shadow: inset 0 0 0 1.5px var(--fg);
+  font: 500 12px/1.45 var(--font);
+  font-stretch: 100%;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--fg);
+  white-space: normal;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.12s, visibility 0.12s;
+}
+.info-tip:hover .info-pop,
+.info-tip:focus-within .info-pop {
+  opacity: 1;
+  visibility: visible;
+}
+.mchart-tip {
+  position: absolute;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 2;
+}
   stroke-width: 2;
   stroke-linejoin: round;
 }
@@ -2472,7 +2830,7 @@ table.log tr.row {
 }
 .mchart .ax {
   fill: var(--muted);
-  font: 500 10px var(--font);
+  font: 500 12px var(--font);
   letter-spacing: 0.05em;
 }
 .mchart .ax.end {
@@ -2489,10 +2847,6 @@ table.log tr.row {
 .chart-empty p {
   margin: 0;
   max-width: 34ch;
-}
-.figure-note {
-  margin: 0;
-  text-align: center;
 }
 
 /* ---------------------------------------------------------------- value sheet */
@@ -2629,7 +2983,38 @@ table.log tr.row {
 
 /* ---------------------------------------------------------------- body history */
 
-.hist-block {
+.hist-screen .back {
+  margin-top: 8px;
+}
+/* A heading with a switch on its right, no taller than a plain heading, so the charts of the
+   two columns still start on one line. */
+.hist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 30px;
+  margin-bottom: 10px;
+}
+.hist-block .hist-head h2 {
+  margin: 0;
+  white-space: nowrap;
+}
+/* A phone has the heading, its (i) and the switch on one line only a size down. */
+@media (max-width: 899px) {
+  .hist-block .hist-head h2 {
+    font-size: 25px;
+  }
+}
+.hist-head .seg button {
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+.hist-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
   margin-bottom: 26px;
 }
 .hist-block h2 {
@@ -2643,6 +3028,63 @@ table.log tr.row {
   flex-wrap: wrap;
   gap: 4px 12px;
   margin: 10px 0 12px;
+@media (min-width: 900px) {
+  .hist-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    grid-auto-flow: column;
+    gap: 36px 40px;
+    align-items: start;
+  }
+}
+.hist-block {
+  container-type: inline-size;
+}
+/* Measurements pick: four and three of equal width above the chart on a phone; a column of
+   equal buttons beside it once there is room, so the column is no taller than the weight's. */
+.meas-row {
+  display: grid;
+  grid-template-areas: 'pick' 'chart';
+  gap: 8px;
+}
+.meas-row > .field-select {
+  grid-area: pick;
+}
+.meas-row > :not(.field-select) {
+  grid-area: chart;
+  min-width: 0;
+}
+.field-select {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+@container (min-width: 460px) {
+  .meas-row {
+    grid-template-columns: minmax(0, 1fr) 104px;
+    grid-template-areas: 'chart pick';
+    gap: 14px;
+  }
+  .meas-row .field-select {
+    grid-template-columns: 1fr;
+    grid-auto-rows: 1fr;
+    gap: 4px;
+  }
+  .meas-row .field-select button {
+    min-height: 0;
+  }
+}
+.field-select button {
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 12px;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.field-select button[aria-pressed='true'] {
+  background: var(--fg);
+  color: var(--ink);
+  box-shadow: none;
+}
   color: var(--muted);
 }
 .hist-now b {
@@ -2656,6 +3098,14 @@ table.log tr.row {
   letter-spacing: 0.05em;
   color: var(--muted);
   margin-left: 4px;
+/* On a narrow column the change wraps under the number; keep room for it either way so the
+   chart below sits still when a measurement with no readings shows only a dash. */
+@container (max-width: 459px) {
+  .hist-now {
+    min-height: 62px;
+    align-content: flex-start;
+  }
+}
 }
 .hist-now em {
   font-style: normal;
@@ -2668,6 +3118,9 @@ table.log tr.row {
 }
 
 /* The number and its unit sit on the centre line together; the field is only as wide as
+.hist-now .extra {
+  color: var(--fg);
+}
    what has been typed, so nothing drifts as digits are added. */
 .big-in {
   display: flex;
@@ -3101,6 +3554,10 @@ table.log tr.row {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+/* Only a drawer leaves anything to dim; on a phone the sheet covers the screen. */
+.xs-scrim {
+  display: none;
+}
   .xs-layer,
   .xs-layer[data-phase='out'] {
     animation-duration: 1ms;
@@ -3812,25 +4269,10 @@ table.log .mid {
     --col: 1120px;
     --gutter: 40px;
   }
-  /* Settings, the account, body and data share one centred measure under the full-width tabs. */
-  .narrow {
-    width: 100%;
-    max-width: 760px;
-    margin-inline: auto;
-  }
-  .narrow-screen,
   .done-screen,
   .signin {
     max-width: calc(760px + 2 * var(--gutter));
   }
-  /* Body keeps the tab bar as wide as on the other profile tabs, so switching tabs does not make
-     it jump; only the figure below takes a narrower measure. */
-  .body-screen > .data-tab {
-    width: 100%;
-    max-width: 760px;
-    margin: 0 auto;
-  }
-
   /* Home: the photograph on the left, everything you do on the right, Start at the bottom. */
   .home-screen {
     padding-bottom: 40px;
@@ -4105,6 +4547,37 @@ table.log .mid {
     max-width: calc(100vw - 32px);
     padding: 26px 24px 24px;
     translate: -50% -50%;
+  /* The plan beside the drawer: the same dim and grain as behind the value sheet. */
+  .xs-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 59;
+    width: 100%;
+    cursor: default;
+    background: color-mix(in srgb, var(--ground) 74%, transparent);
+    animation: v-dim 260ms var(--ease-out) both;
+  }
+  .xs-scrim::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--ground);
+    opacity: 0.6;
+    -webkit-mask-image: var(--grain-50);
+    mask-image: var(--grain-50);
+    -webkit-mask-size: 52px;
+    mask-size: 52px;
+    -webkit-mask-repeat: repeat;
+    mask-repeat: repeat;
+    animation: v-print 240ms steps(3, end) both;
+  }
+  .xs-scrim[data-phase='out'] {
+    animation: v-undim 240ms var(--ease-out) both;
+  }
+  .xs-scrim[data-phase='out']::after {
+    animation: v-unprint 200ms steps(3, end) both;
+  }
     transition: none;
     box-shadow: inset 0 0 0 2px var(--fg);
     animation: v-pop 200ms var(--ease-out) both;

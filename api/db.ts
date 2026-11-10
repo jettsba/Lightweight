@@ -11,7 +11,7 @@ import type {
 const str = (v: unknown) => (v === null || v === undefined ? null : String(v));
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 
-export const BODY_FIELDS: BodyField[] = ['body_weight', 'neck', 'chest', 'arm', 'waist', 'hips', 'thigh', 'calf'];
+export const BODY_FIELDS: BodyField[] = ['body_weight', 'neck', 'shoulders', 'chest', 'arm', 'waist', 'hips', 'thigh', 'calf'];
 
 export function nowIso(): string {
   return new Date().toISOString();
