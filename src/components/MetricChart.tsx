@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useT } from '../lib/i18n';
 
 export interface Point {
@@ -51,6 +51,16 @@ export function MetricChart({
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [active, setActive] = useState<number | null>(null);
+  // A finger reads a point only on a tap: a touch that moves is a scroll and lights nothing up.
+  const touch = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  useEffect(() => {
+    if (active === null) return;
+    const away = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' && !box.current?.contains(e.target as Node)) setActive(null);
+    };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [active]);
 
   useLayoutEffect(() => {
     const el = box.current;
@@ -158,9 +168,27 @@ export function MetricChart({
       tabIndex={0}
       role="img"
       aria-label={t.body.chartAria(points.length, fmt(Math.min(...points.map((p) => p.value))), fmt(Math.max(...points.map((p) => p.value))), unit)}
-      onPointerDown={(e) => pick(e.clientX)}
-      onPointerMove={(e) => pick(e.clientX)}
-      onPointerLeave={() => setActive(null)}
+      onPointerDown={(e) => {
+        if (e.pointerType === 'mouse') pick(e.clientX);
+        else touch.current = { x: e.clientX, y: e.clientY, moved: false };
+      }}
+      onPointerMove={(e) => {
+        if (e.pointerType === 'mouse') return pick(e.clientX);
+        const t = touch.current;
+        if (t && !t.moved && Math.hypot(e.clientX - t.x, e.clientY - t.y) > 8) {
+          t.moved = true;
+          setActive(null);
+        }
+      }}
+      onPointerUp={(e) => {
+        if (e.pointerType !== 'mouse' && touch.current && !touch.current.moved) pick(e.clientX);
+        touch.current = null;
+      }}
+      onPointerCancel={() => {
+        touch.current = null;
+        setActive(null);
+      }}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && setActive(null)}
       onBlur={() => setActive(null)}
       onKeyDown={(e) => {
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;

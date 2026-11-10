@@ -1965,17 +1965,6 @@ small.tu {
   flex: none;
   margin-bottom: 2px;
 }
-.pt .v .u {
-  font: 500 9px var(--font);
-  font-stretch: 100%;
-  letter-spacing: 0.05em;
-  fill: var(--muted);
-}
-.figure .body {
-  fill: var(--fg);
-}
-.figure .guide {
-  stroke: var(--line);
 .bw-history {
   width: 100%;
 }
@@ -2193,6 +2182,17 @@ small.tu {
     contain: size;
   }
 }
+.pt .v .u {
+  font: 500 9px var(--font);
+  font-stretch: 100%;
+  letter-spacing: 0.05em;
+  fill: var(--muted);
+}
+.figure .body {
+  fill: var(--fg);
+}
+.figure .guide {
+  stroke: var(--line);
   stroke-width: 1;
   stroke-dasharray: 3 4;
 }
@@ -2224,17 +2224,6 @@ small.tu {
 .pt circle {
   fill: var(--accent);
 }
-.list-rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1.5px solid var(--line);
-}
-.list-rows li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
 /* Settings and the account: one column on a phone, two side by side once there is room. */
 .page-cols {
   display: grid;
@@ -2262,6 +2251,17 @@ small.tu {
     border-top: 1.5px solid var(--line);
   }
 }
+.list-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1.5px solid var(--line);
+}
+.list-rows li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
   min-height: 52px;
   border-bottom: 1.5px solid var(--line);
 }
@@ -2356,6 +2356,8 @@ small.tu {
 .panel {
   min-width: 0; /* the scrolling exercise row must not widen the column past the screen */
 }
+/* Wide: two columns of equal height. The volume chart sets the height; the progress chart
+   gives up what its exercise buttons take. */
 @media (min-width: 900px) {
   .logs-grid {
     /* Progress gets three fifths: its exercise buttons and its lines need the room. */
@@ -2381,14 +2383,14 @@ small.tu {
   font-size: 30px;
   line-height: 0.9;
 }
-/* Wide: two columns of equal height. The volume chart sets the height; the progress chart
-   gives up what its exercise buttons take. */
 .chart-box {
   height: 260px;
   margin: 0 -6px;
 }
 .chart-legend {
   display: flex;
+  justify-content: center;
+  text-align: center;
   gap: 18px;
   flex-wrap: wrap;
   margin: 8px 0 0;
@@ -2400,8 +2402,6 @@ small.tu {
   width: 18px;
   height: 0;
   margin-right: 6px;
-  justify-content: center;
-  text-align: center;
   vertical-align: middle;
   border-top: 2px solid var(--accent);
 }
@@ -2667,6 +2667,15 @@ table.log tr.row {
   line-height: 1;
   overflow-wrap: anywhere;
 }
+.erow .seg {
+  grid-column: 2 / -1;
+  justify-self: end;
+}
+/* As wide as the edit buttons above it, so the right edge of the rows stays one line. */
+.erow .seg button {
+  min-width: 50px;
+  padding: 0;
+}
 .erow-v.empty {
   font-size: 20px;
   color: var(--muted);
@@ -2677,15 +2686,6 @@ table.log tr.row {
   letter-spacing: 0.05em;
   color: var(--muted);
   margin-left: 4px;
-}
-.erow .seg {
-  grid-column: 2 / -1;
-  justify-self: end;
-}
-/* As wide as the edit buttons above it, so the right edge of the rows stays one line. */
-.erow .seg button {
-  min-width: 50px;
-  padding: 0;
 }
 .erow-in {
   min-width: 0;
@@ -2719,16 +2719,6 @@ table.log tr.row {
 
 /* ---------------------------------------------------------------- body charts */
 
-.mchart {
-  display: block;
-  overflow: visible;
-}
-.mchart .grid {
-  stroke: var(--line-2);
-  stroke-width: 1;
-}
-.mchart .fill {
-  fill: var(--accent);
 .mchart-box {
   position: relative;
   touch-action: pan-y;
@@ -2737,11 +2727,10 @@ table.log tr.row {
 .mchart-box:focus-visible {
   box-shadow: 0 0 0 1.5px var(--fg);
 }
-  opacity: 0.14;
+.mchart {
+  display: block;
+  overflow: visible;
 }
-.mchart .line {
-  fill: none;
-  stroke: var(--accent);
 .mchart .target line {
   stroke: var(--fg);
   stroke-width: 1;
@@ -2766,6 +2755,9 @@ table.log tr.row {
 .mchart-box.fill {
   flex: 1;
   min-height: 120px;
+  /* Sized by the layout alone: the chart drawn inside must never feed back into the box's
+     height, or each redraw makes the box, and so the chart, a little taller. */
+  contain: size;
 }
 .mchart-box.stub .line {
   stroke: var(--line);
@@ -2819,6 +2811,17 @@ table.log tr.row {
   white-space: nowrap;
   z-index: 2;
 }
+.mchart .grid {
+  stroke: var(--line-2);
+  stroke-width: 1;
+}
+.mchart .fill {
+  fill: var(--accent);
+  opacity: 0.14;
+}
+.mchart .line {
+  fill: none;
+  stroke: var(--accent);
   stroke-width: 2;
   stroke-linejoin: round;
 }
@@ -3017,17 +3020,6 @@ table.log tr.row {
   gap: 28px;
   margin-bottom: 26px;
 }
-.hist-block h2 {
-  margin: 0 0 10px;
-  font-size: 30px;
-  line-height: 1;
-}
-.hist-now {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin: 10px 0 12px;
 @media (min-width: 900px) {
   .hist-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -3085,7 +3077,26 @@ table.log tr.row {
   color: var(--ink);
   box-shadow: none;
 }
+.hist-block h2 {
+  margin: 0 0 10px;
+  font-size: 30px;
+  line-height: 1;
+}
+.hist-now {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 10px 0 12px;
   color: var(--muted);
+}
+/* On a narrow column the change wraps under the number; keep room for it either way so the
+   chart below sits still when a measurement with no readings shows only a dash. */
+@container (max-width: 459px) {
+  .hist-now {
+    min-height: 62px;
+    align-content: flex-start;
+  }
 }
 .hist-now b {
   font-size: 40px;
@@ -3098,14 +3109,9 @@ table.log tr.row {
   letter-spacing: 0.05em;
   color: var(--muted);
   margin-left: 4px;
-/* On a narrow column the change wraps under the number; keep room for it either way so the
-   chart below sits still when a measurement with no readings shows only a dash. */
-@container (max-width: 459px) {
-  .hist-now {
-    min-height: 62px;
-    align-content: flex-start;
-  }
 }
+.hist-now .extra {
+  color: var(--fg);
 }
 .hist-now em {
   font-style: normal;
@@ -3118,9 +3124,6 @@ table.log tr.row {
 }
 
 /* The number and its unit sit on the centre line together; the field is only as wide as
-.hist-now .extra {
-  color: var(--fg);
-}
    what has been typed, so nothing drifts as digits are added. */
 .big-in {
   display: flex;
@@ -3543,6 +3546,10 @@ table.log tr.row {
 .xs-layer[data-phase='out'] {
   animation: xs-out 240ms var(--ease-out) both;
 }
+/* Only a drawer leaves anything to dim; on a phone the sheet covers the screen. */
+.xs-scrim {
+  display: none;
+}
 @keyframes xs-in {
   from {
     transform: translateY(100%);
@@ -3554,10 +3561,6 @@ table.log tr.row {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-/* Only a drawer leaves anything to dim; on a phone the sheet covers the screen. */
-.xs-scrim {
-  display: none;
-}
   .xs-layer,
   .xs-layer[data-phase='out'] {
     animation-duration: 1ms;
@@ -4536,17 +4539,6 @@ table.log .mid {
   .xs-layer[data-phase='out'] {
     animation-name: xs-side-out;
   }
-  /* One number is a small centred dialog on a monitor, not a strip along the bottom. */
-  .v-sheet,
-  .v-layer[data-phase='out'] .v-sheet {
-    top: 50%;
-    bottom: auto;
-    left: 50%;
-    right: auto;
-    width: 440px;
-    max-width: calc(100vw - 32px);
-    padding: 26px 24px 24px;
-    translate: -50% -50%;
   /* The plan beside the drawer: the same dim and grain as behind the value sheet. */
   .xs-scrim {
     display: block;
@@ -4578,6 +4570,17 @@ table.log .mid {
   .xs-scrim[data-phase='out']::after {
     animation: v-unprint 200ms steps(3, end) both;
   }
+  /* One number is a small centred dialog on a monitor, not a strip along the bottom. */
+  .v-sheet,
+  .v-layer[data-phase='out'] .v-sheet {
+    top: 50%;
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    width: 440px;
+    max-width: calc(100vw - 32px);
+    padding: 26px 24px 24px;
+    translate: -50% -50%;
     transition: none;
     box-shadow: inset 0 0 0 2px var(--fg);
     animation: v-pop 200ms var(--ease-out) both;

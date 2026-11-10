@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode, useEffect, useMemo, useState } from 'react';
+import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
@@ -137,6 +137,45 @@ function endLabel(count: number, text: string, fill: string, size: number, weigh
     );
 }
 
+/** On a touch screen a chart reads out a point only on a tap: a finger that moves is scrolling
+ *  the page, and lighting up bars and dots under it is noise. A mouse keeps its hover. */
+function useTapTip() {
+  const box = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(false);
+  const start = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const [fine] = useState(() => typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches);
+  useEffect(() => {
+    if (!shown) return;
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setShown(false);
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [shown]);
+  if (fine) return { props: { ref: box }, active: undefined };
+  return {
+    props: {
+      ref: box,
+      onPointerDown: (e: React.PointerEvent) => (start.current = { x: e.clientX, y: e.clientY, moved: false }),
+      onPointerMove: (e: React.PointerEvent) => {
+        const s = start.current;
+        if (s && !s.moved && Math.hypot(e.clientX - s.x, e.clientY - s.y) > 8) {
+          s.moved = true;
+          setShown(false);
+        }
+      },
+      onPointerUp: () => {
+        if (start.current && !start.current.moved) setShown(true);
+        start.current = null;
+      },
+      onPointerCancel: () => {
+        start.current = null;
+        setShown(false);
+      },
+    },
+    // Undefined lets the chart follow the tap; false keeps it quiet through a scroll.
+    active: shown ? undefined : false,
+  };
+}
+
 /** The last history this page saw. Coming back shows it at once and refreshes underneath,
  *  instead of making every visit wait on the network for numbers it already had. */
 let cached: History | null = null;
@@ -159,6 +198,8 @@ export function Logs() {
   const [open, setOpen] = useState<string | null>(null);
   // Only content that arrived while the page waited develops in; a cached page is just there.
   const [develop] = useState(cached === null);
+  const progTip = useTapTip();
+  const volTip = useTapTip();
 
   useEffect(() => {
     let alive = true;
@@ -299,7 +340,7 @@ export function Logs() {
                   </p>
                 ) : (
                   <>
-                    <div className="chart-box">
+                    <div className="chart-box" {...progTip.props}>
                       <ResponsiveContainer width="100%" height="100%">
                         <LineChart data={series} margin={{ top: 12, right: 44, bottom: 0, left: 0 }}>
                           <CartesianGrid stroke={GRID} vertical={false} />
@@ -312,7 +353,7 @@ export function Logs() {
                             {...niceScale(series.flatMap((p) => [p.top, p.e1rm]))}
                             allowDecimals={false}
                           />
-                          <Tooltip content={<Tip unit={unit} fmt={showW} />} cursor={{ stroke: MUTED, strokeWidth: 1 }} />
+                          <Tooltip active={progTip.active} content={<Tip unit={unit} fmt={showW} />} cursor={{ stroke: MUTED, strokeWidth: 1 }} />
                           <Line
                             type="linear" dataKey="e1rm" name={t.logs.e1rm} stroke={MUTED} strokeWidth={2} strokeDasharray="5 5" dot={false}
                             activeDot={{ r: 4, fill: MUTED, stroke: tok.ground, strokeWidth: 2 }} isAnimationActive={false}
@@ -345,13 +386,14 @@ export function Logs() {
                 <h2 id="vol-h" className="disp">
                   {t.logs.volumeTitle(t.fmt.weightUnit)}
                 </h2>
-                <div className="chart-box">
+                <div className="chart-box" {...volTip.props}>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={volumes} margin={{ top: 12, right: 0, bottom: 0, left: 0 }} barCategoryGap={2}>
                       <CartesianGrid stroke={GRID} vertical={false} />
                       <XAxis dataKey="date" tick={AXIS} tickLine={false} axisLine={{ stroke: GRID }} />
                       <YAxis tick={AXIS} tickLine={false} axisLine={false} width={48} tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 100) / 10}${t.unit.thousands}` : String(v))} />
                       <Tooltip
+                        active={volTip.active}
                         cursor={{ fill: tok.line2 }}
                         content={({ active, payload }) =>
                           active && payload?.[0] ? (
