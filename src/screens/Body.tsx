@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from '../components/Pill';
 
 import type { BodyField, Sex } from '../../shared/types';
@@ -9,7 +9,7 @@ import { ADONIS_GOAL, adonisSeries, fatSeries, leanSeries } from '../../shared/b
 import { CX, figureFactors, figurePath, figurePoints } from '../../shared/figure';
 import { Tabs } from '../components/Tabs';
 import { primeKeyboard, ValueSheet } from '../components/ValueSheet';
-import { api, type BodyEntry } from '../lib/api';
+import { api, type BodyEntry, useBodyEntries } from '../lib/api';
 import { csv, download } from '../lib/download';
 import { cmToIn, kgToLb, useUnits } from '../lib/units';
 import { type T, useT } from '../lib/i18n';
@@ -21,9 +21,26 @@ import grain from '../assets/dither/grain-w-50.png';
 const FIG_W = 380;
 const FIG_H = 460;
 
-/** Wide enough for "104.5 cm" with its label above it. */
-const BOX_W = 96;
-const BOX_H = 46;
+/** Wide enough for "104.5 cm" with its label above it, tall enough for a thumb. */
+const BOX_W = 100;
+const BOX_H = 52;
+/** The least air between two boxes on one side: they never touch, however close their dots. */
+const BOX_GAP = 8;
+
+/** Each box's centre on its side: at its dot's height, pushed down just enough to clear the one
+ *  above it. The guide then bends from the dot to wherever its box landed. */
+function boxRows(points: { field: BodyField; y: number; side: 'l' | 'r' }[]): Map<BodyField, number> {
+  const out = new Map<BodyField, number>();
+  for (const side of ['l', 'r'] as const) {
+    let floor = -Infinity;
+    for (const p of points.filter((q) => q.side === side).sort((a, b) => a.y - b.y)) {
+      const y = Math.max(p.y, floor);
+      out.set(p.field, y);
+      floor = y + BOX_H + BOX_GAP;
+    }
+  }
+  return out;
+}
 
 const unitOfField = (t: T, f: BodyField) => (f === 'body_weight' ? t.fmt.weightUnit : t.fmt.lengthUnit);
 
@@ -33,23 +50,6 @@ function seriesOf(entries: BodyEntry[], field: BodyField): Point[] {
     .filter((e) => typeof e[field] === 'number')
     .map((e) => ({ at: e.measured_at, value: e[field] as number }))
     .sort((a, b) => a.at.localeCompare(b.at));
-}
-
-/** Every reading, or the recent ones; `reload` fetches again after a save. */
-function useEntries(all: boolean): [BodyEntry[] | null, () => void] {
-  const [entries, setEntries] = useState<BodyEntry[] | null>(null);
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    let alive = true;
-    api
-      .body(all)
-      .then((r) => alive && setEntries(r.entries))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [all, n]);
-  return [entries, () => setN((x) => x + 1)];
 }
 
 /** Display-unit scales for the chart axes: stored values are kg and cm. */
@@ -236,7 +236,12 @@ export function BodyScreen() {
   const t = useT();
   const sc = useScales();
   // The weight line beside the figure on a wide screen; a phone keeps to the figure.
-  const [entries, reload] = useEntries(true);
+  // Cached across the tabs; a save drops it and this fetches again (see cache.ts).
+  const read = useBodyEntries();
+  const entries = read.data ?? null;
+  // The fat and lean line sits above the figure and squeezes it: the page waits for the readings
+  // rather than draw without the line and jump when it lands.
+  const wait = !entries && !read.error;
   const weights = useMemo(() => (entries ? seriesOf(entries, 'body_weight') : []), [entries]);
   const fat = useFat(entries);
   // The figure leans a little towards the person's own girths, from the latest of each.
@@ -262,6 +267,9 @@ export function BodyScreen() {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  // The dot rides on the grown figure; its box stays at the edge, the same size.
+  const dots = useMemo(() => shape.points.map((pt) => ({ ...pt, x: CX + (pt.x - CX) * grow, y: pt.y * grow })), [shape, grow]);
+  const rows = useMemo(() => boxRows(dots), [dots]);
   const lastFat = fat.fat[fat.fat.length - 1];
   const lastLean = fat.lean[fat.lean.length - 1];
 
@@ -275,7 +283,6 @@ export function BodyScreen() {
     const r = await api.addBody({ [editing!]: value });
     patch((b) => ({ ...b, body: r.summary }));
     toast(t.body.saved(t.body.field[editing!]));
-    reload();
   }
 
   return (
@@ -283,7 +290,7 @@ export function BodyScreen() {
       <Header />
       <main className="screen body-screen">
         <Tabs tab="body" />
-        <section className="data-tab">
+        <section className={wait ? 'data-tab wait' : 'data-tab'}>
           <h1 className="sr-only">{t.body.sr}</h1>
 
           <div className="bw">
@@ -354,9 +361,8 @@ export function BodyScreen() {
                 <path d={shape.path} className="body" mask="url(#grain-mask)" opacity="0.5" />
                 <path d={shape.path} fill="none" stroke="var(--fg)" strokeWidth="1.5" />
               </g>
-              {shape.points.map((pt) => {
-                // The dot rides on the grown figure; its box stays at the edge, the same size.
-                const p = { ...pt, x: CX + (pt.x - CX) * grow, y: pt.y * grow };
+              {dots.map((p) => {
+                const by = rows.get(p.field) ?? p.y;
                 const v = body[p.field];
                 const label = t.body.field[p.field];
                 const tx = p.side === 'r' ? 380 - BOX_W - 2 : 2;
@@ -370,13 +376,13 @@ export function BodyScreen() {
                     onClick={() => open(p.field)}
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open(p.field))}
                   >
-                    <line className="guide" x1={p.x} y1={p.y} x2={p.side === 'r' ? tx : tx + BOX_W} y2={p.y} />
+                    <line className="guide" x1={p.x} y1={p.y} x2={p.side === 'r' ? tx : tx + BOX_W} y2={by} />
                     <circle cx={p.x} cy={p.y} r="5" />
-                    <rect x={tx} y={p.y - BOX_H / 2} width={BOX_W} height={BOX_H} />
-                    <text x={tx + 9} y={p.y - 6}>
+                    <rect x={tx} y={by - BOX_H / 2} width={BOX_W} height={BOX_H} />
+                    <text x={tx + 10} y={by - 7}>
                       {label}
                     </text>
-                    <text className="v" x={tx + 9} y={p.y + 14}>
+                    <text className="v" x={tx + 10} y={by + 16}>
                       {v ? t.fmt.lengthNum(v.value) : 'X'}
                       {v && <tspan className="u"> {t.fmt.lengthUnit}</tspan>}
                     </text>
@@ -412,7 +418,8 @@ const MEASUREMENTS: BodyField[] = ['shoulders', 'chest', 'arm', 'waist', 'hips',
 
 /** Everything charted, on the page you go to when you want to look rather than log. */
 export function BodyHistoryScreen() {
-  const [entries] = useEntries(true);
+  const read = useBodyEntries();
+  const entries = read.data ?? null;
   const [field, setField] = useState<BodyField>('chest');
   const sc = useScales();
 
@@ -452,7 +459,8 @@ export function BodyHistoryScreen() {
           </div>
         </div>
 
-        <div className="hist-grid">
+        {/* Blank until the readings come, never empty charts that fill a moment later. */}
+        <div className={entries || read.error ? 'hist-grid' : 'hist-grid wait'}>
           <section className="panel hist-block" aria-labelledby="hw-h">
             <h2 id="hw-h" className="disp">{t.body.field.body_weight}</h2>
             <TrendLine points={weights} trend={wTrend} period="week" unit={t.fmt.weightUnit} fmt={t.fmt.weightNum} />

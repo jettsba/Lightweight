@@ -3,11 +3,11 @@ import { toast } from '../components/Pill';
 import { parseNumber } from '../../shared/format';
 import { Dur } from '../components/Clock';
 import { totalsOf } from '../../shared/stats';
-import type { History, Profile } from '../../shared/types';
+import type { Profile } from '../../shared/types';
 import { AccentPicker } from '../components/AccentPicker';
 import { Header } from '../components/Header';
 import { Tabs } from '../components/Tabs';
-import { api } from '../lib/api';
+import { api, useHistory } from '../lib/api';
 import { errText, LANGS, useLang, useT } from '../lib/i18n';
 import { useRestTimer } from '../lib/rest';
 import { fmtLength, parseLengthCm, UNIT_SYSTEMS, useUnits } from '../lib/units';
@@ -105,22 +105,12 @@ function EditRow({
 function ProfileTab() {
   const boot = useApp((s) => s.boot)!;
   const patch = useApp((s) => s.patch);
-  const [hist, setHist] = useState<History | null>(null);
+  // The totals are the reward for finishing sessions, so they live here rather than buried in
+  // the logs page. Cached with the journal: coming back shows them at once (see cache.ts).
+  const read = useHistory();
+  const hist = read.data ?? null;
   const t = useT();
   const sys = useUnits((s) => s.sys);
-
-  // The totals are the reward for finishing sessions, so they live here rather than buried
-  // in the logs page. One extra request, on a screen nobody opens mid-set.
-  useEffect(() => {
-    let alive = true;
-    api
-      .history()
-      .then((h) => alive && setHist(h))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   const save = async (p: Partial<Profile>) => {
     const next = await api.saveProfile(p);
@@ -195,7 +185,8 @@ function ProfileTab() {
       </div>
       </div>
 
-      <div className="kpis">
+      {/* Held blank, in place, until the totals come: never a row of dashes that then fills in. */}
+      <div className={hist || read.error ? 'kpis' : 'kpis wait'}>
         <div>
           <b className="disp">{tot ? tot.workouts : boot.doneCount}</b>
           <span>{t.profile.workouts}</span>

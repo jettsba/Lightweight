@@ -2,6 +2,7 @@ import type { PlanDoc } from '../../shared/plan';
 import type {
   BodyField, BodySummary, Bootstrap, ExerciseLog, History, Profile, SaveExerciseBody, WorkoutDetail, WorkoutSummary,
 } from '../../shared/types';
+import { dropCache, useCached, warm } from './cache';
 
 /** One row of body_metrics: every field that was filled in at that moment. */
 export type BodyEntry = { id: string; measured_at: string } & Partial<Record<BodyField, number | null>>;
@@ -23,6 +24,9 @@ async function req<T>(method: string, path: string, body?: unknown): Promise<T> 
   } catch {
     throw new ApiError(0, 'offline', "Can't reach the server. Check the connection and try again.");
   }
+  // A write may change anything a page read: drop what is cached once the server answered,
+  // even with an error, since it may have got halfway.
+  if (method !== 'GET') dropCache();
   const data = res.status === 204 ? null : ((await res.json().catch(() => null)) as Record<string, unknown> | null);
   if (!res.ok) {
     throw new ApiError(res.status, String(data?.error ?? 'error'), String(data?.message ?? `Request failed (${res.status})`), data ?? undefined);
@@ -70,3 +74,14 @@ export const api = {
     deleteAccount: (email: string) => req<null>('DELETE', '/api/auth/account', { email }),
   },
 };
+
+/** The journal and the body log, cached across the profile tabs (see cache.ts). */
+const readHistory = () => api.history();
+const readBody = () => api.body(true).then((r) => r.entries);
+export const useHistory = () => useCached('history', readHistory);
+export const useBodyEntries = () => useCached('body', readBody);
+/** Both, fetched ahead while any profile tab is open, so the next tab has them on its first paint. */
+export function warmProfile() {
+  warm('history', readHistory);
+  warm('body', readBody);
+}

@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { Link } from '../lib/router';
 import { useT } from '../lib/i18n';
+import { warmProfile } from '../lib/api';
+import { onDrop } from '../lib/cache';
 import { Icon } from './Icon';
 
 // Warm the logs page's code while any profile tab is open: it is the one behind a lazy
@@ -14,6 +16,11 @@ export type ProfileTab = 'profile' | 'body' | 'data' | 'settings';
 export function Tabs({ tab }: { tab: ProfileTab }) {
   const t = useT();
   useEffect(preloadLogs, []);
+  // The other tabs' data, fetched while this one is read, and again after a save here.
+  useEffect(() => {
+    warmProfile();
+    return onDrop(() => setTimeout(warmProfile));
+  }, []);
   return (
     <nav className="tabs" aria-label={t.tabs.label}>
       <Link to="/profile" aria-current={tab === 'profile' ? 'page' : undefined}>

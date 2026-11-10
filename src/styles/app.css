@@ -1924,6 +1924,10 @@ small.tu {
   margin-top: 8px;
   color: var(--muted);
 }
+/* Held in place, unseen, until the data it shows has come: the layout never jumps when it lands. */
+.wait {
+  visibility: hidden;
+}
 .figure-wrap {
   position: relative;
   margin: 18px 0;
@@ -2184,7 +2188,7 @@ small.tu {
   }
 }
 .pt .v .u {
-  font: 500 9px var(--font);
+  font: 500 10px var(--font);
   font-stretch: 100%;
   letter-spacing: 0.05em;
   fill: var(--muted);
@@ -2211,11 +2215,11 @@ small.tu {
 }
 .pt text {
   fill: var(--fg);
-  font: 500 11px var(--font);
+  font: 500 12px var(--font);
   letter-spacing: 0.05em;
 }
 .pt .v {
-  font: 900 17px var(--font);
+  font: 900 19px var(--font);
   font-stretch: 75%;
   letter-spacing: 0;
 }

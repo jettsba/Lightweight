@@ -12,7 +12,7 @@ import type { ExerciseDef, History, HistoryWorkout, SetEntry } from '../../share
 import { Header } from '../components/Header';
 import { Icon } from '../components/Icon';
 import { Tabs } from '../components/Tabs';
-import { api } from '../lib/api';
+import { useHistory } from '../lib/api';
 import { errText, type T, useT } from '../lib/i18n';
 import { kgToLb, useUnits } from '../lib/units';
 import { Link } from '../lib/router';
@@ -180,9 +180,6 @@ function useTapTip() {
   };
 }
 
-/** The last history this page saw. Coming back shows it at once and refreshes underneath,
- *  instead of making every visit wait on the network for numbers it already had. */
-let cached: History | null = null;
 
 export function Logs() {
   const t = useT();
@@ -196,30 +193,17 @@ export function Logs() {
   // Weights in the logs are stored in kg; charts, tables and tooltips show the active unit.
   const toW = (kg: number) => (sys === 'imperial' ? kgToLb(kg) : kg);
   const showW = (displayNum: number) => (sys === 'imperial' ? String(Math.round(displayNum * 10) / 10) : fmtKg(displayNum));
-  const [h, setH] = useState<History | null>(cached);
-  const [error, setError] = useState<string | null>(null);
+  // The last history seen shows at once and refreshes underneath (see cache.ts).
+  const hist = useHistory();
+  const h = hist.data ?? null;
+  // A failed refresh keeps the page it already has; only a page with nothing shows the error.
+  const error = !h && hist.error ? errText(t, hist.error, t.logs.couldNotLoad) : null;
   const [exKey, setExKey] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   // Only content that arrived while the page waited develops in; a cached page is just there.
-  const [develop] = useState(cached === null);
+  const develop = !hist.hadIt;
   const progTip = useTapTip();
   const volTip = useTapTip();
-
-  useEffect(() => {
-    let alive = true;
-    api
-      .history()
-      .then((next) => {
-        cached = next;
-        if (alive) setH(next);
-      })
-      .catch((e: unknown) => alive && !cached && setError(errText(t, e, t.logs.couldNotLoad)));
-    return () => {
-      alive = false;
-    };
-    // The language is read when a load fails; a change of language does not need a refetch.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const defs = useMemo(() => new Map((h?.exercises ?? []).map((e) => [e.id, e])), [h]);
 
