@@ -2089,6 +2089,7 @@ small.tu {
 .bw-stat-i {
   display: none;
   margin: 0;
+  white-space: pre-line;
   font-size: 12px;
   line-height: 1.45;
   color: color-mix(in srgb, var(--fg) 55%, transparent);

@@ -26,6 +26,9 @@ export function navyFat(sex: Sex, heightCm: number, waist: number, neck: number,
   return bf >= 2 && bf <= 70 ? bf : null;
 }
 
+/** Readings saved this close to each other are one sitting with the tape. */
+const SITTING_MS = 30 * 60 * 1000;
+
 /** A value worked out from several fields, each the latest reading at the time: a new reading
  *  of any one of them moves it. Points start once every field has a reading. */
 export function combined(rows: BodyRow[], fields: BodyField[], fn: (v: Record<BodyField, number>) => number | null): Point[] {
@@ -44,8 +47,10 @@ export function combined(rows: BodyRow[], fields: BodyField[], fn: (v: Record<Bo
     const value = fn(now as Record<BodyField, number>);
     if (value === null || !Number.isFinite(value)) continue;
     const p = { at: r.measured_at, value };
-    // Two rows saved at the same moment are one reading.
-    if (out[out.length - 1]?.at === p.at) out[out.length - 1] = p;
+    // Each girth is saved as its own row, a few seconds or minutes apart: rows within one
+    // sitting are one reading, shown at the last of them with every field it took.
+    const prev = out[out.length - 1];
+    if (prev && Date.parse(p.at) - Date.parse(prev.at) <= SITTING_MS) out[out.length - 1] = p;
     else out.push(p);
   }
   return out;

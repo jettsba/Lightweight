@@ -70,7 +70,10 @@ function useFat(entries: BodyEntry[] | null) {
   const fat = useMemo(() => (entries && cm && sex ? fatSeries(entries, sex, cm) : []), [entries, cm, sex]);
   const lean = useMemo(() => (entries && cm && sex ? leanSeries(entries, sex, cm) : []), [entries, cm, sex]);
   const missing = !cm && !sex ? 'both' : !cm ? 'height' : !sex ? 'sex' : null;
-  return { fat, lean, missing, female: sex === 'f' } as const;
+  // Fat-free mass index: lean kg over height in metres squared, from the latest lean mass.
+  const last = lean[lean.length - 1];
+  const ffmi = last && cm ? (last.value / (cm / 100) ** 2).toFixed(1) : null;
+  return { fat, lean, missing, ffmi, female: sex === 'f' } as const;
 }
 
 type FatView = 'fat' | 'lean';
@@ -300,7 +303,7 @@ export function BodyScreen() {
             <Stat title={t.body.fat} info={t.body.fatInfo} points={fat.fat} unit="%" fmt={fmtPct} round={10} why={fatWhy(t, fat, 'fat')} />
             <Stat
               title={t.body.leanTitle}
-              info={t.body.leanInfo}
+              info={{ head: t.body.leanInfo.head, body: t.body.leanInfo.body(fat.ffmi) }}
               points={fat.lean}
               unit={t.fmt.weightUnit}
               fmt={t.fmt.weightNum}
@@ -460,7 +463,7 @@ export function BodyHistoryScreen() {
             <div className="hist-head">
               <h2 id="hb-h" className="disp">
                 {fatView === 'fat' ? t.body.fat : t.body.leanTitle}
-                <InfoTip name={fatView === 'fat' ? t.body.fat : t.body.leanTitle} text={(({ head, body }) => `${head} ${body}`)(fatView === 'fat' ? t.body.fatInfo : t.body.leanInfo)} />
+                <InfoTip name={fatView === 'fat' ? t.body.fat : t.body.leanTitle} text={fatView === 'fat' ? `${t.body.fatInfo.head} ${t.body.fatInfo.body}` : `${t.body.leanInfo.head} ${t.body.leanInfo.body(fat.ffmi)}`} />
               </h2>
               <span className="seg even" role="radiogroup" aria-label={t.body.chartPick}>
                 {(['fat', 'lean'] as const).map((v) => (

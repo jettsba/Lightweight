@@ -35,4 +35,16 @@ describe('combined series', () => {
     expect(lean.map((p) => p.at.slice(8, 10))).toEqual(['04', '05', '06']);
     expect(lean[2]!.value).toBeCloseTo(69 * (1 - navyFat('m', 167, 78, 37)! / 100), 5);
   });
+
+  it('folds the girths of one sitting into one point', () => {
+    const sitting = [
+      { measured_at: '2026-10-01T18:00:00Z', waist: 80, shoulders: 120, neck: 37 },
+      { measured_at: '2026-11-01T13:52:00Z', waist: 76 },
+      { measured_at: '2026-11-01T13:53:40Z', shoulders: 117 },
+      { measured_at: '2026-11-09T09:52:00Z', waist: 75 },
+    ];
+    const v = adonisSeries(sitting);
+    expect(v.map((p) => p.at)).toEqual(['2026-10-01T18:00:00Z', '2026-11-01T13:53:40Z', '2026-11-09T09:52:00Z']);
+    expect(v[1]!.value).toBeCloseTo(117 / 76, 5);
+  });
 });

@@ -511,7 +511,10 @@ export const en = {
     fatShort: 'Fat',
     leanTitle: 'Lean mass',
     leanShort: 'Lean',
-    leanInfo: { head: 'Weight × (1 − body fat).', body: 'Weight down with lean mass steady means fat is going; both down means muscle is going too.' },
+    leanInfo: {
+      head: 'US Navy formula estimate.',
+      body: (ffmi: string | null): string => `Everything that is not fat: muscle, bone, organs and water.${ffmi ? `\nFFMI = ${ffmi}.` : ''}`,
+    },
     chartPick: 'What the chart shows',
     fatInfo: { head: 'US Navy formula estimate.', body: 'Off by ±3–4%, but what matters is the trend of the chart.' },
     needProfile: (what: string) => `Add your ${what} in the profile`,
