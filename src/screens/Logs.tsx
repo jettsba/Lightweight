@@ -4,6 +4,7 @@ import {
 } from 'recharts';
 import { topWeight } from '../../shared/achievements';
 import { fmtKg } from '../../shared/format';
+import { localDate } from '../../shared/program';
 import { Dur } from '../components/Clock';
 import { e1rm, setValue } from '../../shared/progression';
 import { logDef, workoutVolume } from '../../shared/stats';
@@ -84,7 +85,8 @@ function toCsv(h: History): string {
       for (const s of [...l.sets].sort((a, b) => a.idx - b.idx)) {
         const result = setResult(s);
         rows.push([
-          (w.finishedAt ?? w.startedAt).slice(0, 10), w.planName ?? '', w.dayCode, String(w.week), def?.name ?? l.exerciseId, String(s.idx + 1),
+          // The day it was trained where it was trained: a UTC date slips back for a late session.
+          localDate(new Date(w.startedAt)), w.planName ?? '', w.dayCode, String(w.week), def?.name ?? l.exerciseId, String(s.idx + 1),
           s.weight === null ? '' : String(s.weight), def?.load ?? '', result === null ? '' : String(result), def?.measure ?? '',
           l.feeling ?? '', s.idx === 0 && l.dropWeight !== null ? String(l.dropWeight) : '',
           s.idx === 0 && l.dropReps !== null ? String(l.dropReps) : '',
@@ -100,6 +102,8 @@ function toCsv(h: History): string {
  *  reshaped. */
 function toJsonExport(h: History) {
   return {
+    // A set's `result` is in its exercise's `measure`: reps, metres (m) or seconds (s).
+    units: { weight: 'kg', distance: 'm', time: 's' },
     ...h,
     workouts: h.workouts.map((w) => ({
       ...w,
