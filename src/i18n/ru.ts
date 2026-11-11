@@ -205,7 +205,7 @@ export const ru: Dict = {
     copied: 'Ссылка скопирована',
     copyCode: 'Скопировать код',
     codeCopied: 'Код скопирован',
-    shareText: (name) => `${name} — тренировочный план в Lightweight`,
+    shareText: (name) => `${name} — тренировочный план в Lightweight!`,
     couldNotChange: 'Не получилось изменить доступ',
     done: 'Готово',
     meta: (code) => `Публичный · ${code}`,

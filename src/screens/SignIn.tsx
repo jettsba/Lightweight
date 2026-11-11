@@ -85,7 +85,7 @@ export function SignIn() {
 
       {step === 'email' ? (
         <form className="si-body" onSubmit={sendCode}>
-          <h1 className="si-h disp">Lightweight</h1>
+          <h1 className="si-h disp">Lightweight!</h1>
           <p className="si-sub">{t.signIn.sub}</p>
           <label className="si-field">
             <span>{t.signIn.email}</span>

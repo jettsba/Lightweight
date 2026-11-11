@@ -206,7 +206,7 @@ export const en = {
     copied: 'Link copied',
     copyCode: 'Copy the code',
     codeCopied: 'Code copied',
-    shareText: (name: string) => `${name} — a training plan on Lightweight`,
+    shareText: (name: string) => `${name} — a training plan on Lightweight!`,
     couldNotChange: 'Could not change sharing',
     done: 'Done',
     meta: (code: string) => `Public · ${code}`,
