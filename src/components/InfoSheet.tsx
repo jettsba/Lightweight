@@ -141,7 +141,6 @@ export function InfoSheet({ def, onClose, onSaved }: { def: ExerciseDef; onClose
                   if (file) void upload(file);
                 }}
               />
-              <p className="xs-note info-note">{t.ex.photoHint}</p>
 
               <h3 className="xs-h">{t.info.tips}</h3>
               <textarea

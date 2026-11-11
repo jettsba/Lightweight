@@ -1,4 +1,4 @@
-export type Role = 'warmup' | 'anchor' | 'base' | 'second' | 'isolation' | 'finisher';
+export type Role = 'warmup' | 'anchor' | 'base' | 'isolation' | 'finisher';
 export type Scheme = 'rpt' | 'double';
 /** What the set counter counts: repetitions, metres (a loaded carry) or seconds (a hold). */
 export type Measure = 'reps' | 'm' | 's';
@@ -13,6 +13,8 @@ export type LoadMode = 'total' | 'per_side' | 'added' | 'bodyweight';
 export type Feeling = 'light' | 'normal' | 'heavy';
 /** The two that are marked by hand; no mark means 'normal'. */
 export type FeelingMark = Exclude<Feeling, 'normal'>;
+/** A target range in the unit of `measure`. `[0, 0]` is the one special pair: no target at all,
+ *  the set goes to failure (see `toFailure`). */
 export type Range = readonly [lo: number, hi: number];
 
 export interface ExerciseDef {

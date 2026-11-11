@@ -171,27 +171,29 @@ export async function savePlan(db: Db, userId: string, planId: string, docIn: Pl
   await db.batch(stmts);
 }
 
-/** An independent copy on the same account. Start weights go only where the exercise was never
- *  trained: a trained one picks up its history by name instead of starting over. */
+/** An independent copy on the same account. A plan's progress is its own (docs/EDITOR.md §3.2), so
+ *  the copy carries no history: where an exercise was trained here, the last weight it was trained
+ *  with becomes the copy's start weight, and the copy goes on from there by itself. */
 export async function duplicatePlan(db: Db, userId: string, planId: string, copyName: (name: string) => string): Promise<string> {
   await ownPlan(db, planId, userId);
   const doc = await loadDoc(db, planId);
   if (!doc) throw new HttpError(404, 'not_found', 'Plan not found');
-  const logged = new Set(
-    (
-      await db
-        .prepare(`SELECT DISTINCT l.exercise_id AS id FROM exercise_logs l JOIN plan_exercises e ON e.id = l.exercise_id
-                  JOIN plan_days d ON d.id = e.day_id WHERE d.plan_id = ?`)
-        .bind(planId)
-        .all<{ id: string }>()
-    ).results.map((r) => r.id),
-  );
+  const trained = new Map<string, number>();
+  const rows = (
+    await db
+      .prepare(`SELECT l.exercise_id AS id, l.weight FROM exercise_logs l JOIN workouts w ON w.id = l.workout_id
+                JOIN plan_exercises e ON e.id = l.exercise_id JOIN plan_days d ON d.id = e.day_id
+                WHERE d.plan_id = ? AND w.status = 'done' AND l.weight IS NOT NULL ORDER BY w.finished_at DESC`)
+      .bind(planId)
+      .all<{ id: string; weight: number }>()
+  ).results;
+  for (const r of rows) if (!trained.has(r.id)) trained.set(r.id, r.weight);
   const copy: PlanDoc = {
     ...doc,
     name: copyName(doc.name).slice(0, 60),
     days: doc.days.map((d) => ({
       title: d.title,
-      items: d.items.map(({ id, ...e }) => ({ ...e, initialWeight: id && logged.has(id) ? null : e.initialWeight })),
+      items: d.items.map(({ id, ...e }) => ({ ...e, initialWeight: (id ? trained.get(id) : undefined) ?? e.initialWeight })),
     })),
   };
   return createPlan(db, userId, copy, { sourcePlanId: undefined });

@@ -1,6 +1,6 @@
 // Progression rules taken from the Batumi program itself (rules tab), plus the
 // author's feeling marks: Light (old 🟢) pushes the weight up, Heavy (old 🔴) holds it.
-import { rangeFor } from './program.ts';
+import { rangeFor, toFailure } from './program.ts';
 import type { ExerciseDef, ExerciseLog, SetEntry } from './types.ts';
 
 export type SetStatus = 'top' | 'in' | 'low';
@@ -43,7 +43,11 @@ export function setValue(def: Pick<ExerciseDef, 'measure'>, s: SetEntry | undefi
 
 export function evaluateSet(def: ExerciseDef, idx: number, value: number | null): SetStatus | null {
   if (value === null || Number.isNaN(value)) return null;
-  const [lo, hi] = rangeFor(def, idx);
+  const range = rangeFor(def, idx);
+  // Taken to failure: whatever came out is what the set had, neither topped nor short. The weight
+  // then moves on the Light / Heavy mark alone, never on its own.
+  if (toFailure(range)) return null;
+  const [lo, hi] = range;
   if (value >= hi) return 'top';
   if (value < lo) return 'low';
   return 'in';

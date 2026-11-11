@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { parseDuration, parseInteger, parseNumber } from '../../shared/format';
-import { rangeFor } from '../../shared/program';
+import { rangeFor, toFailure } from '../../shared/program';
 import {
   defaultWeight, dropWeight, evaluateSet, roundTo, type SetStatus, setValue, setWeights, suggest, type Suggestion, usesWeight,
 } from '../../shared/progression';
@@ -148,8 +148,9 @@ function schemeText(t: T, def: ExerciseDef): { main: string; sub: string } {
   const sub = t.card.role[def.role];
   // The prescription itself is the program's, so "RPT" and the numbers stay as written.
   if (def.scheme === 'rpt') return { main: `${n} × RPT`, sub };
-  const [lo, hi] = rangeFor(def, 0);
-  const span = lo === hi ? `${hi}` : `${lo}–${hi}`;
+  const range = rangeFor(def, 0);
+  const [lo, hi] = range;
+  const span = toFailure(range) ? '∞' : lo === hi ? `${hi}` : `${lo}–${hi}`;
   const unit = def.measure === 'm' ? ` ${t.unit.m}` : '';
   return { main: `${n} × ${span}${unit}`, sub };
 }
@@ -330,7 +331,9 @@ function RepInput({
   def, idx, value, onChange, className,
 }: { def: ExerciseDef; idx: number; value: string; onChange: (v: string) => void; className?: string }) {
   const t = useT();
-  const [lo, hi] = rangeFor(def, idx);
+  const range = rangeFor(def, idx);
+  const [lo, hi] = range;
+  const fail = toFailure(range);
   const status = evaluateSet(def, idx, parseSet(def, value));
   const timed = def.measure === 's';
   return (
@@ -340,10 +343,13 @@ function RepInput({
       enterKeyHint="next"
       autoComplete="off"
       maxLength={timed || def.measure === 'm' ? 4 : 3}
-      placeholder={showSet(def, hi)}
+      // Nothing to hit: the field asks for however many came out.
+      placeholder={fail ? '∞' : showSet(def, hi)}
       value={value}
       aria-label={
-        def.measure === 'm'
+        fail
+          ? t.card.failAria(def.name, idx + 1)
+          : def.measure === 'm'
           ? t.card.walkAria(def.name, idx + 1, hi, statusText(t, status))
           : timed
             ? t.card.timeAria(def.name, idx + 1, String(lo), String(hi), statusText(t, status))
@@ -504,9 +510,7 @@ export function ExerciseCard({ def, draft, last, variant, error, onChange, onInf
                     <li className={clsx('set', shown, shown && 'marked', moved && 'moved')}>
                       <span className="sn">{i + 1}</span>
                       <span className="sw disp">{w === null || w === undefined ? '—' : <Kg value={w} />}</span>
-                      <span className="sr num">
-                        {lo}–{hi}
-                      </span>
+                      <span className="sr num">{toFailure(rangeFor(def, i)) ? '∞' : `${lo}–${hi}`}</span>
                       <RepInput def={def} idx={i} value={v} onChange={(val) => setSet(i, val)} />
                       <Mark status={shown} />
                     </li>

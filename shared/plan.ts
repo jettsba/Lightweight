@@ -10,7 +10,8 @@ export interface ExerciseDoc {
   measure: Measure;
   role: Role;
   sets: number;
-  /** Double: one pair for every set. RPT: one pair per set. In the unit of `measure`. */
+  /** Double: one pair for every set. RPT: one pair per set. In the unit of `measure`;
+   *  `[0, 0]` means the set is taken to failure. */
   ranges: [number, number][];
   /** Kilograms; null = "find your working weight". */
   initialWeight: number | null;
@@ -139,7 +140,9 @@ export function validateExercise(e: ExerciseDoc, prefix = ''): Issue[] {
   const want = e.scheme === 'rpt' ? e.sets : 1;
   for (let i = 0; i < want; i++) {
     const r = e.ranges[i];
-    if (!r || !isInt(r[0]) || !isInt(r[1]) || r[0] < 1 || r[0] > r[1] || r[1] > LIMITS.range) at(`ranges.${i}`, 'range');
+    // [0, 0] is "to failure": no target to be in or out of.
+    if (!r || !isInt(r[0]) || !isInt(r[1]) || (!(r[0] === 0 && r[1] === 0) && (r[0] < 1 || r[0] > r[1] || r[1] > LIMITS.range)))
+      at(`ranges.${i}`, 'range');
   }
   if (e.load !== 'bodyweight' && !(e.step > 0 && e.step <= LIMITS.step)) at('step', 'step');
   if (e.initialWeight !== null && !(e.initialWeight >= 0 && e.initialWeight <= LIMITS.weight)) at('initialWeight', 'weight');
@@ -208,7 +211,7 @@ export function docFromPlan(plan: Plan, dayIds: Record<string, string>): PlanDoc
 
 const SCHEMES: Scheme[] = ['double', 'rpt'];
 const MEASURES: Measure[] = ['reps', 'm', 's'];
-const ROLES: Role[] = ['warmup', 'anchor', 'base', 'second', 'isolation', 'finisher'];
+const ROLES: Role[] = ['warmup', 'anchor', 'base', 'isolation', 'finisher'];
 const LOADS: LoadMode[] = ['total', 'per_side', 'added', 'bodyweight'];
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max * 2) : '');

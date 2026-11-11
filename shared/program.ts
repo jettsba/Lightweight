@@ -61,6 +61,13 @@ export function nextDay(days: PlanDay[], lastDayCode: string | null): string {
   return i >= 0 ? (ordered[(i + 1) % ordered.length]?.code ?? first) : first;
 }
 
+/** `[0, 0]`: the set has no target and is taken to failure. Written this way so a log's snapshot
+ *  carries it like any other range, and an older client reads it as "no target" rather than as a
+ *  number it must honour. */
+export function toFailure(r: Range): boolean {
+  return r[0] === 0 && r[1] === 0;
+}
+
 export function rangeFor(def: ExerciseDef, idx: number): Range {
   return def.ranges[idx] ?? def.ranges[def.ranges.length - 1] ?? [0, 0];
 }

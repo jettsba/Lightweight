@@ -199,6 +199,8 @@ export function Logs() {
   // A failed refresh keeps the page it already has; only a page with nothing shows the error.
   const error = !h && hist.error ? errText(t, hist.error, t.logs.couldNotLoad) : null;
   const [exKey, setExKey] = useState<string | null>(null);
+  // Progress is read one plan at a time; 'all' merges the same exercise across every plan.
+  const [planPick, setPlanPick] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   // Only content that arrived while the page waited develops in; a cached page is just there.
   const develop = !hist.hadIt;
@@ -207,12 +209,26 @@ export function Logs() {
 
   const defs = useMemo(() => new Map((h?.exercises ?? []).map((e) => [e.id, e])), [h]);
 
-  // One chart per exercise as named and loaded, across every plan it was trained in: weighted rep
+  // Every plan the logs come from, most recently trained first, named as its newest workout named
+  // it: an archived or deleted plan still has its history, and still answers to its name.
+  const plans = useMemo(() => {
+    const by = new Map<string, string>();
+    for (const w of h?.workouts ?? []) if (!by.has(w.planId)) by.set(w.planId, w.planName ?? t.logs.planGone);
+    return [...by].map(([id, name]) => ({ id, name }));
+  }, [h, t]);
+  // The plan last trained is what opens; a pick that no longer has logs falls back to it.
+  const plan = planPick === 'all' || plans.some((p) => p.id === planPick) ? planPick! : (plans[0]?.id ?? 'all');
+  const workouts = useMemo(
+    () => (plan === 'all' ? (h?.workouts ?? []) : (h?.workouts ?? []).filter((w) => w.planId === plan)),
+    [h, plan],
+  );
+
+  // One chart per exercise as named and loaded, inside the chosen plan — or, under All, across
+  // every plan it was trained in, the repeats merged into one button and one line. Weighted rep
   // work only, most-logged first, anchors leading on ties. The newest log names it.
   const logged = useMemo(() => {
-    if (!h) return [];
     const by = new Map<string, { def: ExerciseDef; n: number }>();
-    for (const w of h.workouts) {
+    for (const w of workouts) {
       for (const l of w.logs) {
         const def = logDef(l, defs);
         if (!def || l.weight === null || def.load === 'bodyweight' || def.measure !== 'reps') continue;
@@ -223,14 +239,14 @@ export function Logs() {
       }
     }
     return [...by.values()].sort((a, b) => Number(b.def.role === 'anchor') - Number(a.def.role === 'anchor') || b.n - a.n);
-  }, [h, defs]);
+  }, [workouts, defs]);
 
   const current = (exKey ? logged.find((x) => keyOf(x.def) === exKey) : logged[0])?.def;
 
   const series = useMemo(() => {
-    if (!h || !current) return [];
+    if (!current) return [];
     const k = keyOf(current);
-    const rows = [...h.workouts]
+    const rows = [...workouts]
       .reverse()
       .flatMap((w) => {
         const l = w.logs.find((x) => {
@@ -246,7 +262,7 @@ export function Logs() {
       });
     const labels = axisLabels(t, rows.map((r) => r.iso));
     return rows.map((r, i) => ({ ...r, date: labels[i]! }));
-  }, [h, current, defs, t, sys]);
+  }, [workouts, current, defs, t, sys]);
 
   const volumes = useMemo(() => {
     if (!h) return [];
@@ -312,9 +328,25 @@ export function Logs() {
           <div className={develop ? 'develop' : undefined}>
             <div className="logs-grid">
               <section className="panel" aria-labelledby="prog-h">
-                <h2 id="prog-h" className="disp">
-                  {t.logs.progress}
-                </h2>
+                <div className="panel-top">
+                  <h2 id="prog-h" className="disp">
+                    {t.logs.progress}
+                  </h2>
+                  {plans.length > 1 && (
+                    <label className="plan-pick">
+                      <span className="sr-only">{t.logs.plan}</span>
+                      <select value={plan} onChange={(e) => setPlanPick(e.target.value)}>
+                        <option value="all">{t.logs.allPlans}</option>
+                        {plans.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name}
+                          </option>
+                        ))}
+                      </select>
+                      <Icon name="next" />
+                    </label>
+                  )}
+                </div>
                 <div className="ex-select" role="group" aria-label={t.logs.exercise}>
                   {logged.map(({ def }) => (
                     <button key={keyOf(def)} type="button" aria-pressed={current !== undefined && keyOf(def) === keyOf(current)} onClick={() => setExKey(keyOf(def))}>

@@ -33,13 +33,16 @@ const doc = (): PlanDoc => ({
   ],
 });
 
-async function train(planId: string, dayCode: string, exerciseId: string, status: 'done' | 'active' = 'done') {
+async function train(planId: string, dayCode: string, exerciseId: string, status: 'done' | 'active' = 'done', weight = 80) {
   const w = crypto.randomUUID();
   await db
     .prepare('INSERT INTO workouts (id, plan_id, day_code, week, started_at, finished_at, status, user_id, day_title) VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?)')
     .bind(w, planId, dayCode, '2026-10-02T08:00:00Z', status === 'done' ? '2026-10-02T09:00:00Z' : null, status, 'me', `day ${dayCode}`)
     .run();
-  await db.prepare('INSERT INTO exercise_logs (id, workout_id, exercise_id, weight, saved_at) VALUES (?, ?, ?, 80, ?)').bind(crypto.randomUUID(), w, exerciseId, '2026-10-02T08:10:00Z').run();
+  await db
+    .prepare('INSERT INTO exercise_logs (id, workout_id, exercise_id, weight, saved_at) VALUES (?, ?, ?, ?, ?)')
+    .bind(crypto.randomUUID(), w, exerciseId, weight, '2026-10-02T08:10:00Z')
+    .run();
   return w;
 }
 
@@ -60,6 +63,13 @@ describe('the plan document', () => {
       'days.1.items.1 superset',
       'days.2.items empty_day',
     ]);
+  });
+  it('takes 0–0 as "to failure" and still refuses a half-open range', () => {
+    const d = doc();
+    d.days[0]!.items[1]!.ranges = [[0, 0]];
+    expect(validatePlan(d)).toEqual([]);
+    d.days[0]!.items[1]!.ranges = [[0, 8]];
+    expect(validatePlan(d).map((i) => `${i.path} ${i.code}`)).toEqual(['days.0.items.1.ranges.0 range']);
   });
 });
 
@@ -123,13 +133,13 @@ describe('saving a plan', () => {
 });
 
 describe('copies and deletes', () => {
-  it('a copy drops the start weight only where the exercise was trained', async () => {
+  it('a copy starts a trained exercise at its last weight and leaves the rest as written', async () => {
     const id = await createPlan(db, 'me', doc());
     const d = (await loadDoc(db, id))!;
-    await train(id, 'A', d.days[0]!.items[0]!.id!);
+    await train(id, 'A', d.days[0]!.items[0]!.id!, 'done', 95);
     const copy = (await loadDoc(db, await duplicatePlan(db, 'me', id, (n) => `${n} 2`)))!;
     expect(copy.name).toBe('Upper / lower 2');
-    expect(copy.days[0]!.items[0]!.initialWeight).toBeNull(); // bench: trained
+    expect(copy.days[0]!.items[0]!.initialWeight).toBe(95); // bench: trained, carries its last weight
     expect(copy.days[1]!.items[0]!.initialWeight).toBe(100); // squat: not yet
   });
 

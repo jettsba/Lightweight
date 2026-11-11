@@ -140,42 +140,16 @@ export async function historyOf(db: Db, exerciseIds: string[], excludeWorkoutId:
   return out;
 }
 
-/** Earlier finished logs of the same name, load and measure, from any plan, newest first. */
-async function lastByName(db: Db, defs: ExerciseDef[], excludeWorkoutId: string | null, userId: string): Promise<Record<string, PastLog>> {
-  const keys = [...new Set(defs.map((d) => d.nameKey))];
-  if (keys.length === 0) return {};
-  const rows = (
-    await db
-      .prepare(`SELECT el.*, w.finished_at, w.week FROM exercise_logs el JOIN workouts w ON w.id = el.workout_id
-                WHERE w.user_id = ? AND w.status = 'done' AND w.id != ? AND el.name_key IN (${keys.map(() => '?').join(',')})
-                ORDER BY w.finished_at DESC`)
-      .bind(userId, excludeWorkoutId ?? '', ...keys)
-      .all<Row>()
-  ).results;
-  const picked = defs.flatMap((d) => {
-    const r = rows.find((x) => x.name_key === d.nameKey && x.load_mode === d.load && (x.measure ?? 'reps') === d.measure);
-    return r ? [[d.id, r] as const] : [];
-  });
-  const sets = await attachSets(db, picked.map(([, r]) => r));
-  const out: Record<string, PastLog> = {};
-  for (const [id, r] of picked) {
-    out[id] = { ...toLog(r, sets.get(String(r.id)) ?? []), workoutId: String(r.workout_id), finishedAt: String(r.finished_at), week: Number(r.week) };
-  }
-  return out;
-}
-
 /**
- * The log each card's progression reads (docs/EDITOR.md §3.2), in order: this plan exercise's
- * last log; else, when the plan sets a start weight, nothing (the plan's number wins); else the
- * last log under the same name, load and measure from anywhere; else nothing.
+ * The log each card's progression reads (docs/EDITOR.md §3.2): this plan exercise's last log, else
+ * the plan's start weight, else nothing. Progress is a plan's own — a new plan starts clean, and
+ * two plans that share an exercise never feed each other's weights.
  */
 export async function lastFor(
   db: Db, exercises: ExerciseDef[], excludeWorkoutId: string | null, userId: string, own?: Record<string, PastLog[]>,
 ): Promise<Record<string, PastLog | null>> {
   const mine = own ?? (await historyOf(db, exercises.map((e) => e.id), excludeWorkoutId, userId));
-  const orphans = exercises.filter((e) => !mine[e.id]?.length && e.initialWeight === null);
-  const byName = await lastByName(db, orphans, excludeWorkoutId, userId);
-  return Object.fromEntries(exercises.map((e) => [e.id, mine[e.id]?.[0] ?? byName[e.id] ?? null]));
+  return Object.fromEntries(exercises.map((e) => [e.id, mine[e.id]?.[0] ?? null]));
 }
 
 export async function workoutDetail(db: Db, workout: Workout, userId: string): Promise<WorkoutDetail | null> {

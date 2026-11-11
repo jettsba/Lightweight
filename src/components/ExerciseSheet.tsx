@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { parseInteger, parseNumber } from '../../shared/format';
 import { type ExerciseDoc, type Issue, LIMITS, rptRanges, validateExercise } from '../../shared/plan';
 import { type CatalogExercise, searchCatalog } from '../../shared/exercises';
-import { nameKey } from '../../shared/program';
+import { nameKey, toFailure } from '../../shared/program';
 import type { Equipment, LoadMode, Measure, Role, Scheme } from '../../shared/types';
 import { toast } from './Pill';
 import { api } from '../lib/api';
@@ -38,7 +38,9 @@ interface Form {
   rest: string;
 }
 
-const ROLES: Role[] = ['warmup', 'anchor', 'base', 'second', 'isolation', 'finisher'];
+
+/** The two edges of a session, then the three that make its body. */
+const ROLE_ROWS: Role[][] = [['warmup', 'finisher'], ['anchor', 'base', 'isolation']];
 const LOADS: LoadMode[] = ['total', 'per_side', 'added', 'bodyweight'];
 
 function Seg<V extends string>({
@@ -282,6 +284,23 @@ export function ExerciseSheet({
     ranges[i]![side] = v;
     set({ ranges });
   };
+  const roleButton = (r: Role) => (
+    <button key={r} type="button" role="radio" aria-checked={f.role === r} onClick={() => set({ role: r })}>
+      {t.card.role[r]}
+    </button>
+  );
+  /** A set with no target: 0–0 on the wire, ∞ on screen. */
+  const failing = (i: number) => {
+    const r = f.ranges[i];
+    return !!r && toFailure([parseInteger(r[0]) ?? -1, parseInteger(r[1]) ?? -1]);
+  };
+  const setFailure = (i: number, on: boolean) => {
+    const ranges = f.ranges.map((r) => [...r] as [string, string]);
+    while (ranges.length <= i) ranges.push(['', '']);
+    // Switched off: back to a sensible window — for RPT, this set's place in the ladder.
+    ranges[i] = on ? ['0', '0'] : f.scheme === 'rpt' ? [String(4 + 2 * i), String(6 + 2 * i)] : ['8', '12'];
+    set({ ranges });
+  };
   const rangeInput = (i: number, side: 0 | 1, label: string) =>
     timed(f.measure) ? (
       <TimeField digits={f.ranges[i]?.[side] ?? ''} label={label} onChange={(v) => setRange(i, side, v)} />
@@ -372,7 +391,12 @@ export function ExerciseSheet({
             />
           </Field>
           <Field label={t.ex.role} field="role">
-            <Seg value={f.role} label={t.ex.role} onChange={(role) => set({ role })} options={ROLES.map((r) => ({ v: r, label: t.card.role[r] }))} />
+            {/* Two rows, not one wrapping strip: the two edges of a session on top, the three
+                that make its body underneath, with the plainest of them narrowest. */}
+            <div className="xs-roles" role="radiogroup" aria-label={t.ex.role}>
+              <span className="r2">{(ROLE_ROWS[0] ?? []).map(roleButton)}</span>
+              <span className="r3">{(ROLE_ROWS[1] ?? []).map(roleButton)}</span>
+            </div>
           </Field>
           <Field label={t.ex.sets} bad={bad('sets')} msg={msg('sets')} field="sets">
             <span className="xs-step">
@@ -389,32 +413,56 @@ export function ExerciseSheet({
             {(f.scheme === 'rpt' ? Array.from({ length: f.sets }, (_, i) => i) : [0]).map((i) => (
               <span key={i} className="xs-range">
                 {f.scheme === 'rpt' && <span className="xs-rl">{t.ex.rangeSet(i + 1)}</span>}
-                {rangeInput(i, 0, `${t.ex.range} ${t.ex.from}`)}
-                <span aria-hidden="true">–</span>
-                {rangeInput(i, 1, `${t.ex.range} ${t.ex.to}`)}
-                <span className="xs-u">{f.measure === 'm' ? t.unit.m : f.measure === 'reps' ? t.ex.reps.toLowerCase() : ''}</span>
+                {failing(i) ? (
+                  <span className="xs-inf disp" aria-label={t.ex.failure}>
+                    ∞
+                  </span>
+                ) : (
+                  <>
+                    {rangeInput(i, 0, `${t.ex.range} ${t.ex.from}`)}
+                    <span aria-hidden="true">–</span>
+                    {rangeInput(i, 1, `${t.ex.range} ${t.ex.to}`)}
+                    <span className="xs-u">{f.measure === 'm' ? t.unit.m : f.measure === 'reps' ? t.ex.reps.toLowerCase() : ''}</span>
+                  </>
+                )}
+                {/* Reps only: a carry or a hold is measured, not taken to failure. */}
+                {f.measure === 'reps' && (
+                  <button type="button" role="switch" aria-checked={failing(i)} className="xs-check xs-mini" onClick={() => setFailure(i, !failing(i))}>
+                    <span className="xs-box" aria-hidden="true">
+                      {failing(i) && <Icon name="check" />}
+                    </span>
+                    <span>{t.ex.failure}</span>
+                  </button>
+                )}
               </span>
             ))}
           </Field>
           <Field label={t.ex.load} field="load">
             <Seg value={f.load} label={t.ex.load} onChange={(load) => set({ load })} options={LOADS.map((l) => ({ v: l, label: t.ex.loads[l] }))} />
           </Field>
-          {f.load !== 'bodyweight' && (
-            <Field label={t.ex.startWeight} note={t.editor.optional} bad={bad('initialWeight')} msg={msg('initialWeight')} field="initialWeight">
-              <span className="xs-unit">
-                <input
-                  className="xs-in xs-num"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  maxLength={6}
-                  value={f.start}
-                  placeholder={t.ex.startWeightPh}
-                  onChange={(e) => set({ start: e.target.value.replace(/[^\d.,]/g, '') })}
-                />
-                <span className="xs-u">{f.load === 'per_side' ? t.fmt.loadUnit('per_side') : wUnit}</span>
-              </span>
+          {/* Two optional numbers, side by side: both are small, and neither deserves a line. */}
+          <div className="xs-two">
+            {f.load !== 'bodyweight' && (
+              <Field label={t.ex.startWeight} note={t.editor.optional} bad={bad('initialWeight')} msg={msg('initialWeight')} field="initialWeight">
+                <span className="xs-unit">
+                  <input
+                    className="xs-in xs-num"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    maxLength={6}
+                    value={f.start}
+                    placeholder={t.ex.startWeightPh}
+                    onChange={(e) => set({ start: e.target.value.replace(/[^\d.,]/g, '') })}
+                  />
+                  <span className="xs-u">{f.load === 'per_side' ? t.fmt.loadUnit('per_side') : wUnit}</span>
+                </span>
+              </Field>
+            )}
+            {/* No "optional" note: an empty clock says it, and the label is long enough already. */}
+            <Field label={t.ex.rest} field="rest">
+              <TimeField digits={f.rest} label={t.ex.rest} onChange={(rest) => set({ rest })} />
             </Field>
-          )}
+          </div>
 
           <h3 className="xs-h">{t.ex.more}</h3>
           <Field label={t.ex.equipment} field="equipment">
@@ -441,32 +489,24 @@ export function ExerciseSheet({
               </span>
             </Field>
           )}
-          <Field label={t.ex.backoff} bad={bad('rpt')} msg={msg('rpt')} field="rpt">
-            <span className={clsx('xs-unit', f.scheme !== 'rpt' && 'off')}>
-              <input
-                className="xs-in xs-num"
-                inputMode="decimal"
-                autoComplete="off"
-                maxLength={5}
-                disabled={f.scheme !== 'rpt'}
-                value={f.scheme === 'rpt' ? f.rptValue : ''}
-                placeholder="—"
-                aria-label={t.ex.backoff}
-                onChange={(e) => set({ rptValue: e.target.value.replace(/[^\d.,]/g, '') })}
-              />
-              <Seg
-                value={f.rptMode}
-                label={t.ex.backoff}
-                disabled={f.scheme !== 'rpt'}
-                onChange={setRptMode}
-                options={[{ v: 'pct', label: t.ex.pct }, { v: 'kg', label: wUnit }]}
-              />
-            </span>
-          </Field>
-          <Field label={t.ex.rest} note={t.editor.optional} field="rest">
-            <TimeField digits={f.rest} label={t.ex.rest} onChange={(rest) => set({ rest })} />
-            <span className="xs-note">{t.ex.restHint}</span>
-          </Field>
+          {/* Only RPT backs off, so only RPT shows the field. */}
+          {f.scheme === 'rpt' && (
+            <Field label={t.ex.backoff} bad={bad('rpt')} msg={msg('rpt')} field="rpt">
+              <span className="xs-unit">
+                <input
+                  className="xs-in xs-num"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  maxLength={5}
+                  value={f.rptValue}
+                  placeholder="—"
+                  aria-label={t.ex.backoff}
+                  onChange={(e) => set({ rptValue: e.target.value.replace(/[^\d.,]/g, '') })}
+                />
+                <Seg value={f.rptMode} label={t.ex.backoff} onChange={setRptMode} options={[{ v: 'pct', label: t.ex.pct }, { v: 'kg', label: wUnit }]} />
+              </span>
+            </Field>
+          )}
           <button type="button" role="switch" aria-checked={f.hasDrop} className="xs-check" data-field="hasDrop" onClick={() => set({ hasDrop: !f.hasDrop })}>
             <span className="xs-box" aria-hidden="true">
               {f.hasDrop && <Icon name="check" />}
@@ -501,7 +541,6 @@ export function ExerciseSheet({
                 if (file) void upload(file);
               }}
             />
-            <span className="xs-note">{t.ex.photoHint}</span>
           </Field>
           <Field label={t.ex.tips} note={t.editor.optional} bad={bad('tips')} msg={msg('tips')} field="tips">
             <textarea className="xs-in xs-ta" rows={3} maxLength={LIMITS.tips} value={f.tips} placeholder={t.ex.tipsPh} onChange={(e) => set({ tips: e.target.value })} />
@@ -539,6 +578,7 @@ export function prescription(
 ): string {
   if (e.scheme === 'rpt') return `${e.sets} × RPT`;
   const [lo, hi] = e.ranges[0] ?? [0, 0];
+  if (toFailure([lo, hi])) return `${e.sets} × ∞`;
   if (e.measure === 's') return `${e.sets} × ${lo === hi ? fmtHMS(hi, hms) : `${fmtHMS(lo, hms)} – ${fmtHMS(hi, hms)}`}`;
   const span = lo === hi ? `${hi}` : `${lo}–${hi}`;
   return `${e.sets} × ${span}${e.measure === 'm' ? ` ${metres}` : ''}`;

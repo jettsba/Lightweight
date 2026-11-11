@@ -36,6 +36,13 @@ describe('suggest', () => {
   it('Heavy holds the weight (the old 🔴)', () => {
     expect(suggest(ex('a2'), log(20, [10, 10, 10], { feeling: 'heavy' }))).toEqual({ kind: 'hold', weight: 20, why: 'heavy' });
   });
+  it('a set taken to failure neither tops out nor falls short; only the mark moves the weight', () => {
+    const amrap = { ...ex('a2'), ranges: [[0, 0]] as [number, number][] };
+    expect(suggest(amrap, log(20, [30, 28, 25]))).toEqual({ kind: 'hold', weight: 20, why: 'chase' });
+    expect(suggest(amrap, log(20, [3, 2, 2]))).toEqual({ kind: 'hold', weight: 20, why: 'chase' });
+    expect(suggest(amrap, log(20, [12, 11, 10], { feeling: 'light' }))).toMatchObject({ kind: 'go_up', weight: 25, why: 'light' });
+    expect(suggest(amrap, log(20, [12, 11, 10], { feeling: 'heavy' }))).toEqual({ kind: 'hold', weight: 20, why: 'heavy' });
+  });
   it('inside the range holds and chases reps', () => {
     expect(suggest(ex('a2'), log(20, [10, 9, 8]))).toEqual({ kind: 'hold', weight: 20, why: 'chase' });
   });

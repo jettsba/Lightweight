@@ -2383,6 +2383,56 @@ small.tu {
     height: 330px;
   }
 }
+/* The panel's heading with its own control on the right: the plan the progress is read in. */
+.panel-top {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.panel-top h2 {
+  margin-bottom: 12px;
+}
+.plan-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 55%;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.plan-pick select {
+  appearance: none;
+  min-height: 40px;
+  max-width: 100%;
+  padding: 0 34px 0 12px;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: 500 12px var(--font);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.plan-pick select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.plan-pick .i {
+  position: absolute;
+  right: 9px;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+  color: var(--muted);
+}
+/* A native menu paints itself: the options need a readable pair of their own. */
+.plan-pick option {
+  background: var(--ground);
+  color: var(--fg);
+}
 .panel h2 {
   margin: 0 0 12px;
   font-size: 30px;
@@ -3710,10 +3760,107 @@ table.log tr.row {
   font-size: 32px;
   line-height: 1;
 }
+/* The role, in two rows: warm-up | finisher, then anchor | base | isolation, the plainest of the
+   three held narrowest so the two that shape a session read first. */
+.xs-roles {
+  display: grid;
+  gap: 6px;
+}
+.xs-roles > span {
+  display: grid;
+  gap: 6px;
+}
+.xs-roles > .r2 {
+  grid-template-columns: 1fr 1fr;
+}
+.xs-roles > .r3 {
+  grid-template-columns: 1fr 0.78fr 1fr;
+}
+.xs-roles button {
+  min-height: 44px;
+  padding: 0 10px;
+  color: var(--muted);
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.xs-roles button[aria-checked='true'] {
+  background: var(--fg);
+  color: var(--ink);
+  box-shadow: none;
+}
+.xs-roles button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.xs-f.bad .xs-roles button {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+/* Two small numbers that each waste a line of their own: the start weight and the rest. The two
+   fields share the row's lines, so a label that wraps to two lines cannot push its own box below
+   its neighbour's: label, box and error each sit on a line of their own. */
+.xs-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto auto;
+  column-gap: 18px;
+  row-gap: 8px;
+  margin-bottom: 18px;
+}
+.xs-two > .xs-f {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+  gap: 0;
+  margin: 0;
+  min-width: 0;
+}
+.xs-two .xs-l {
+  align-self: end;
+  overflow-wrap: anywhere;
+}
+.xs-two .xs-num,
+.xs-two .xs-time {
+  width: 100%;
+}
+.xs-two .xs-tf {
+  width: 100%;
+}
 .xs-range {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
+}
+/* A set with no target: the field pair gives way to the sign for it. */
+.xs-inf {
+  min-width: 92px;
+  font-size: 26px;
+  line-height: 48px;
+  text-align: center;
+}
+/* The same switch as the drop set's, sized to ride at the end of a range row — and, on a phone
+   where that row is already full, to drop under it rather than hang off the edge. */
+.xs-check.xs-mini {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+.xs-check.xs-mini .xs-box {
+  width: 20px;
+  height: 20px;
+}
+.xs-check.xs-mini .xs-box .i {
+  width: 14px;
+  height: 14px;
+}
+@media (min-width: 560px) {
+  .xs-check.xs-mini {
+    margin-left: auto;
+  }
 }
 .xs-range + .xs-range {
   margin-top: 8px;
@@ -4708,6 +4855,10 @@ table.log .mid {
 .xs-tf {
   position: relative;
   display: inline-block;
+  /* A grid item stretches, and the clock drawn at inset 0 would centre itself over the empty rest
+     of the row instead of over the field. Shrink the wrapper to the field. */
+  justify-self: start;
+  width: max-content;
 }
 .xs-tf .xs-in {
   color: transparent;

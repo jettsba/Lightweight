@@ -197,6 +197,8 @@ unchanged, every snapshot column non-null, `foreign_key_check` empty, `integrity
 - RPT `setWeights`: `pct` → `roundTo(top × (1 − value/100 × i), step)`; `kg` →
   `max(0, roundTo(top − value × i, 0.5))`. **Regression test:** byte-identical to the old rules
   for every Batumi RPT exercise, top weights 0–200.
+- Roles: `warmup`, `anchor`, `base`, `isolation`, `finisher`. *Second base* is gone (0014 makes
+  every row that had it a `base`): it said nothing a base exercise does not.
 - `measure`: `setValue` reads `reps`, `distance_m` or `seconds`; ranges mean reps, metres or
   seconds; progression is unchanged (every set at the top of the range → one step up). Volume
   counts reps only. RPT requires `reps`.
@@ -205,19 +207,22 @@ unchanged, every snapshot column non-null, `foreign_key_check` empty, `integrity
 `nameKey(name) = name.normalize('NFKC').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim()`,
 computed in JS (SQLite's `lower()` does not fold Cyrillic).
 
-For a card, in order:
+Progress belongs to the plan it was made on. For a card, in order:
 1. the last log of **this plan exercise** (`exercise_id = def.id`) — two "Pull-up" rows in one
    plan, heavy and light, never feed each other;
-2. else the plan's **start weight**, if set (a coach's number beats old history);
-3. else the last log with the **same `name_key`, `load_mode` and `measure`**, any plan — per-side
-   kilos never read as totals;
-4. else "find your working weight".
+2. else the plan's **start weight**, if set;
+3. else "find your working weight".
+
+Nothing crosses plans: the same bench press in two plans keeps two sets of weights, and a new plan
+starts clean. *Duplicate* is the bridge — the copy's start weight for an exercise trained on the
+original is the last weight it was trained with, after which the copy goes on by itself.
 
 ### 3.3 Self-contained logs
 - Starting a workout writes `plan_name` and `day_title`; saving an exercise writes the snapshot
   columns of §2.1.
-- Logs, charts and export read the snapshots, never the plan. Charts group by `name_key` across
-  plans. Export gains a `plan` column.
+- Logs, charts and export read the snapshots, never the plan. The Progress panel reads one plan at
+  a time (the one trained last opens); **All plans** merges exercises across plans by `name_key`
+  and `load_mode` into one button and one line. Export gains a `plan` column.
 
 ### 3.4 Accounts and bootstrap
 - `activePlanId(db, userId)` reads `users.active_plan_id`, ignoring archived plans.
@@ -251,9 +256,9 @@ interface ExerciseDoc {
   subtitle: string;                // 0–80
   scheme: 'double' | 'rpt';
   measure: 'reps' | 'm' | 's';     // rpt ⇒ reps
-  role: 'anchor' | 'base' | 'second' | 'isolation' | 'finisher';
+  role: 'warmup' | 'anchor' | 'base' | 'isolation' | 'finisher';
   sets: number;                    // 1–10
-  ranges: [number, number][];      // double: one pair; rpt: one per set
+  ranges: [number, number][];      // double: one pair; rpt: one per set; [0, 0] = to failure
   initialWeight: number | null;    // kg; entered in the active unit
   load: 'total' | 'per_side' | 'added' | 'bodyweight';
   equipment: 'plates' | 'cable' | null;
@@ -268,7 +273,9 @@ interface ExerciseDoc {
 
 **`validatePlan(doc): Issue[]`** in `shared/plan.ts`, used by the editor inline and by the server
 as the gate. Each issue names its field path, so the editor can scroll to it. Rules: the limits
-above; every range `1 ≤ lo ≤ hi ≤ 1000` (seconds and metres need room); RPT needs ≥2 sets, one
+above; every range `1 ≤ lo ≤ hi ≤ 1000` (seconds and metres need room) or `[0, 0]`, which is the
+one pair that means no target: the set is taken to failure, shown as ∞, and the weight then moves
+on the Light / Heavy mark alone; RPT needs ≥2 sets, one
 range per set, `measure = 'reps'`; `step > 0` unless bodyweight; `rpt.value` 1–50 % or
 0.5–50 kg; superset members consecutive, 2–3 of them.
 
@@ -497,7 +504,7 @@ Later: a stopwatch for timed sets, a YouTube button, reminders on training days,
   existing name; Block 1 = rows with `week_from = 1`, Block 2 = rows with `week_to ≥ 12`;
   FK and integrity checks.
 - RPT equivalence over all Batumi RPT exercises.
-- History order (§3.2): slot → start weight → name with the same load and measure → nothing.
+- History order (§3.2): slot → start weight → nothing; no log from another plan is ever read.
 - `validatePlan`: a table of good and bad docs.
 - Diff: rename keeps slot history; removing a logged exercise archives it; deleting day B
   re-letters C → B in `plan_days` only, old workouts still say C with the old title; superset
