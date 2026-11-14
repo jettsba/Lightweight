@@ -362,11 +362,12 @@ function RepInput({
   );
   if (!fail) return input;
   // The placeholder can't hold a drawing: the ∞ lies over the empty field and steps aside on input.
+  // The box is the field's own, so the sign centres on the field and not on its grid column.
   return (
-    <>
+    <span className="rin-box">
       {input}
       <Icon name="inf" className="rin-inf" />
-    </>
+    </span>
   );
 }
 
@@ -520,7 +521,9 @@ export function ExerciseCard({ def, draft, last, variant, error, onChange, onInf
                     <li className={clsx('set', shown, shown && 'marked', moved && 'moved')}>
                       <span className="sn">{i + 1}</span>
                       <span className="sw disp">{w === null || w === undefined ? '—' : <Kg value={w} />}</span>
-                      <span className="sr num">{toFailure(rangeFor(def, i)) ? <Inf /> : `${lo}–${hi}`}</span>
+                      <span className={toFailure(rangeFor(def, i)) ? 'sr sr-fail' : 'sr num'}>
+                        {toFailure(rangeFor(def, i)) ? t.card.failShort : `${lo}–${hi}`}
+                      </span>
                       <RepInput def={def} idx={i} value={v} onChange={(val) => setSet(i, val)} />
                       <Mark status={shown} />
                     </li>

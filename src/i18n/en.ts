@@ -397,6 +397,7 @@ export const en = {
     about: (name: string) => `About ${name}`,
     drop: 'Drop',
     toFailure: ['reps to', 'failure'],
+    failShort: 'to failure',
     dropAria: (name: string) => `${name} drop set, reps to failure`,
     errDistance: 'Distance must be a number of metres',
     errTime: 'Time is seconds or minutes:seconds, like 90 or 1:30',

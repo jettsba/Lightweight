@@ -396,6 +396,7 @@ export const ru: Dict = {
     about: (name) => `${name}: подробнее`,
     drop: 'Дроп',
     toFailure: ['повторы', 'в отказ'],
+    failShort: 'в отказ',
     dropAria: (name) => `${name}, дроп-сет, повторы в отказ`,
     errDistance: 'Дистанция — это число в метрах',
     errTime: 'Время — секунды или минуты:секунды, например 90 или 1:30',

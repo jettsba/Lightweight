@@ -12,6 +12,8 @@ const PATHS = {
   rise: 'M2.5 18.5l7-7 4 4 8-9',
   goup: 'M6 13l6-6 6 6M6 19l6-6 6 6',
   next: 'M12 4v15M6 13l6 6 6-6',
+  // A bare chevron: a list that unfolds, not a value that fell.
+  chev: 'M5 9l7 7 7-7',
   drop: 'M12 4v10M7 9.5l5 5 5-5M5 20h14',
   back: 'M20 12H5M11 6l-6 6 6 6',
   forward: 'M4 12h15M13 6l6 6-6 6',

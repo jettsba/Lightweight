@@ -74,7 +74,7 @@ function PlanPick({ label, value, options, onPick }: {
         onClick={() => setOpen((o) => !o)}
       >
         <span className="plan-pick-v">{current.name}</span>
-        <Icon name="next" />
+        <Icon name="chev" />
       </button>
       <ul ref={list} className="plan-pick-menu" role="listbox" aria-label={label} inert={!open} onKeyDown={move}>
         {options.map((o, i) => (

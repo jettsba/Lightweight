@@ -100,10 +100,10 @@ function FatChart({ data, view, height }: { data: ReturnType<typeof useFat>; vie
 }
 
 /** Which way a number went: up, down, or holding (a plateau). */
-function TrendIcon({ trend }: { trend: number }) {
+function TrendIcon({ trend, tone }: { trend: number; tone?: boolean }) {
   const d = trend > 0 ? 'M3 13 L13 3 M6 3 H13 V10' : trend < 0 ? 'M3 3 L13 13 M13 6 V13 H6' : 'M2 8 H13 M9 4 L13 8 L9 12';
   return (
-    <svg className="trend-ic" viewBox="0 0 16 16" aria-hidden="true">
+    <svg className={tone ? `trend-ic ${trend > 0 ? 'up' : trend < 0 ? 'down' : ''}` : 'trend-ic'} viewBox="0 0 16 16" aria-hidden="true">
       <path d={d} />
     </svg>
   );
@@ -272,6 +272,9 @@ export function BodyScreen() {
   const rows = useMemo(() => boxRows(dots), [dots]);
   const lastFat = fat.fat[fat.fat.length - 1];
   const lastLean = fat.lean[fat.lean.length - 1];
+  // The same week-over-week direction the cards and the chart show, as a bare arrow on a phone.
+  const fatTrend = trendOver(fat.fat, 7, 10);
+  const leanTrend = trendOver(fat.lean, 7, 100);
 
   // Opening a sheet raises the keyboard inside this very tap; the sheet then claims it.
   const open = (field: BodyField) => {
@@ -325,6 +328,7 @@ export function BodyScreen() {
               {lastLean && (
                 <span>
                   <b className="disp">
+                    {leanTrend !== null && <TrendIcon trend={leanTrend} tone />}
                     {t.fmt.weightNum(lastLean.value)}
                     <small>{t.fmt.weightUnit}</small>
                   </b>{' '}
@@ -334,6 +338,7 @@ export function BodyScreen() {
               {lastFat && (
                 <span>
                   <b className="disp">
+                    {fatTrend !== null && <TrendIcon trend={fatTrend} tone />}
                     {fmtPct(lastFat.value)}
                     <small>%</small>
                   </b>{' '}

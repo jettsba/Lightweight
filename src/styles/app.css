@@ -213,10 +213,10 @@ input::placeholder {
 .rin:not(:placeholder-shown) + .rin-inf {
   display: none;
 }
-/* In a set row, over the field's own column rather than the whole row. */
-.set > .rin-inf {
-  grid-column: 4;
-  grid-row: 1;
+/* The field and its ∞ in one box, so the sign centres on the field itself. */
+.rin-box {
+  position: relative;
+  display: block;
 }
 /* A target is a ghost, not a value: lighter, smaller, never the 900-weight numeral. */
 .rin::placeholder {
@@ -1312,6 +1312,14 @@ small.tu {
 .set .sr {
   font-size: 15px;
 }
+/* A set with no target says so in words: the ∞ is already in the field beside it. */
+.set .sr-fail {
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
 .rin {
   height: 48px;
   width: 100%;
@@ -2039,6 +2047,22 @@ small.tu {
   font-size: 0.72em;
   margin-left: 2px;
 }
+/* The chart's trend arrow ahead of the number, centred on its figures and kept small so the
+   number barely moves. */
+.bw-line .trend-ic {
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 4px;
+  vertical-align: 0.1em;
+  stroke-width: 2.5;
+  color: var(--muted);
+}
+.bw-line .trend-ic.up {
+  color: var(--fg);
+}
+.bw-line .trend-ic.down {
+  color: var(--accent);
+}
 @media (min-width: 900px) {
   .bw-line {
     display: none;
@@ -2457,8 +2481,8 @@ small.tu {
 }
 .plan-pick-btn .i {
   flex: none;
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   color: var(--accent);
   transition: transform 220ms var(--ease-out);
 }
