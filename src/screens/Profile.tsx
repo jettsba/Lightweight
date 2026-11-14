@@ -159,6 +159,9 @@ function ProfileTab() {
           <span className="erow-l" id="sex-l">
             {t.profile.sex}
           </span>
+          <span className={p.sex ? 'erow-v disp' : 'erow-v disp empty'} aria-hidden="true">
+            {p.sex ? t.profile.sexNames[p.sex] : '—'}
+          </span>
           <span className="seg even" role="radiogroup" aria-labelledby="sex-l">
             {(['m', 'f'] as const).map((x) => (
               <button

@@ -20,6 +20,85 @@ import { useTokens } from '../lib/themes';
 import { csv, download } from '../lib/download';
 
 
+/** The plan the progress is read in: a line of text with an arrow, opening the app's own list
+ *  (not the system one). It stays mounted so it can fold away as it unfolded. */
+function PlanPick({ label, value, options, onPick }: {
+  label: string;
+  value: string;
+  options: { id: string; name: string }[];
+  onPick: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const current = options.find((o) => o.id === value) ?? options[0]!;
+
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        btn.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', key);
+    list.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', key);
+    };
+  }, [open]);
+
+  const move = (e: React.KeyboardEvent) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const items = [...(list.current?.querySelectorAll<HTMLElement>('button') ?? [])];
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    items[(at + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
+  };
+
+  return (
+    <div className="plan-pick" ref={root} data-open={open || undefined}>
+      <button
+        ref={btn}
+        type="button"
+        className="plan-pick-btn"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`${label}: ${current.name}`}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span className="plan-pick-v">{current.name}</span>
+        <Icon name="next" />
+      </button>
+      <ul ref={list} className="plan-pick-menu" role="listbox" aria-label={label} inert={!open} onKeyDown={move}>
+        {options.map((o, i) => (
+          <li key={o.id} style={{ '--i': i } as React.CSSProperties}>
+            <button
+              type="button"
+              role="option"
+              aria-selected={o.id === value}
+              onClick={() => {
+                onPick(o.id);
+                setOpen(false);
+                btn.current?.focus({ preventScroll: true });
+              }}
+            >
+              <span>{o.name}</span>
+              {o.id === value && <Icon name="check" />}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function setsText(t: T, def: ExerciseDef | null, l: HistoryWorkout['logs'][number]): ReactNode {
   const measure = def?.measure ?? 'reps';
   const parts = [...l.sets]
@@ -333,18 +412,12 @@ export function Logs() {
                     {t.logs.progress}
                   </h2>
                   {plans.length > 1 && (
-                    <label className="plan-pick">
-                      <span className="sr-only">{t.logs.plan}</span>
-                      <select value={plan} onChange={(e) => setPlanPick(e.target.value)}>
-                        <option value="all">{t.logs.allPlans}</option>
-                        {plans.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name}
-                          </option>
-                        ))}
-                      </select>
-                      <Icon name="next" />
-                    </label>
+                    <PlanPick
+                      label={t.logs.plan}
+                      value={plan}
+                      options={[{ id: 'all', name: t.logs.allPlans }, ...plans]}
+                      onPick={setPlanPick}
+                    />
                   )}
                 </div>
                 <div className="ex-select" role="group" aria-label={t.logs.exercise}>

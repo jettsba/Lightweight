@@ -186,6 +186,38 @@ input::placeholder {
   color: var(--muted);
   opacity: 1;
 }
+/* The app's own ∞, set in a line of text: as wide as the font's, its strokes as heavy as the
+   display face around it. */
+.inf {
+  display: inline-block;
+  width: 1.05em;
+  height: 1em;
+  vertical-align: -0.16em;
+}
+.inf .i {
+  width: 100%;
+  height: 100%;
+  stroke-width: 3;
+}
+/* Over an empty set taken to failure, in place of the placeholder the field can't draw. */
+.rin-inf {
+  position: absolute;
+  inset: 0;
+  width: 34px;
+  height: 34px;
+  margin: auto;
+  stroke-width: 2.2;
+  color: var(--muted);
+  pointer-events: none;
+}
+.rin:not(:placeholder-shown) + .rin-inf {
+  display: none;
+}
+/* In a set row, over the field's own column rather than the whole row. */
+.set > .rin-inf {
+  grid-column: 4;
+  grid-row: 1;
+}
 /* A target is a ghost, not a value: lighter, smaller, never the 900-weight numeral. */
 .rin::placeholder {
   font-weight: 500;
@@ -2389,49 +2421,141 @@ small.tu {
   align-items: start;
   justify-content: space-between;
   gap: 12px;
+  margin-bottom: 14px;
 }
 .panel-top h2 {
-  margin-bottom: 12px;
+  margin-bottom: 0;
 }
+/* The plan pick is a line of text with an arrow, not a box: it reads as the heading's caption
+   and opens the app's own list, unfolding from under the arrow. */
 .plan-pick {
   position: relative;
-  display: inline-flex;
-  align-items: center;
   flex: 0 1 auto;
   min-width: 0;
-  max-width: 55%;
-  box-shadow: inset 0 0 0 1.5px var(--line);
+  max-width: 60%;
+  /* Optically on the heading's cap line, not on its top. */
+  margin-top: 2px;
 }
-.plan-pick select {
-  appearance: none;
-  min-height: 40px;
+.plan-pick-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   max-width: 100%;
-  padding: 0 34px 0 12px;
-  border: 0;
-  background: none;
+  min-height: 32px;
+  padding: 0;
   color: var(--fg);
   font: 500 12px var(--font);
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  text-overflow: ellipsis;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-.plan-pick select:focus-visible {
+.plan-pick-v {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.plan-pick-btn .i {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+  transition: transform 220ms var(--ease-out);
+}
+.plan-pick[data-open] .plan-pick-btn .i {
+  transform: rotate(180deg);
+}
+.plan-pick-btn:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
-.plan-pick .i {
+.plan-pick-menu {
   position: absolute;
-  right: 9px;
-  width: 16px;
-  height: 16px;
-  pointer-events: none;
-  color: var(--muted);
-}
-/* A native menu paints itself: the options need a readable pair of their own. */
-.plan-pick option {
+  z-index: 20;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 200px;
+  max-width: min(300px, calc(100vw - 32px));
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
   background: var(--ground);
+  box-shadow:
+    inset 0 0 0 1.5px var(--fg),
+    0 12px 32px rgb(0 0 0 / 0.35);
+  clip-path: inset(0 0 100% 0);
+  visibility: hidden;
+  transition:
+    clip-path 160ms var(--ease-out),
+    visibility 0s 160ms;
+}
+.plan-pick[data-open] .plan-pick-menu {
+  clip-path: inset(0 0 0 0);
+  visibility: visible;
+  transition: clip-path 260ms var(--ease-drawer);
+}
+.plan-pick-menu li {
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity 120ms ease,
+    transform 120ms ease;
+}
+.plan-pick[data-open] .plan-pick-menu li {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 200ms ease calc(40ms + var(--i) * 30ms),
+    transform 260ms var(--ease-out) calc(40ms + var(--i) * 30ms);
+}
+.plan-pick-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--muted);
+  font: 500 12px var(--font);
+  letter-spacing: 0.05em;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.plan-pick-menu button span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.plan-pick-menu button[aria-selected='true'] {
   color: var(--fg);
+}
+.plan-pick-menu button .i {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+}
+@media (hover: hover) {
+  .plan-pick-menu button:hover {
+    background: var(--line-2);
+    color: var(--fg);
+  }
+}
+.plan-pick-menu button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .plan-pick-btn .i,
+  .plan-pick-menu,
+  .plan-pick[data-open] .plan-pick-menu,
+  .plan-pick-menu li,
+  .plan-pick[data-open] .plan-pick-menu li {
+    transition: none;
+  }
 }
 .panel h2 {
   margin: 0 0 12px;
@@ -2726,6 +2850,10 @@ table.log tr.row {
   grid-column: 2 / -1;
   justify-self: end;
 }
+/* After a value of its own, the switch keeps to the control column. */
+.erow .erow-v + .seg {
+  grid-column: auto;
+}
 /* As wide as the edit buttons above it, so the right edge of the rows stays one line. */
 .erow .seg button {
   min-width: 50px;
@@ -2770,6 +2898,9 @@ table.log tr.row {
 }
 .erow.static {
   grid-template-columns: 84px minmax(0, 1fr);
+}
+.erow.static:has(> .seg) {
+  grid-template-columns: 84px minmax(0, 1fr) auto;
 }
 
 /* ---------------------------------------------------------------- body charts */
@@ -3836,10 +3967,15 @@ table.log tr.row {
 }
 /* A set with no target: the field pair gives way to the sign for it. */
 .xs-inf {
+  display: grid;
+  place-items: center;
   min-width: 92px;
-  font-size: 26px;
-  line-height: 48px;
-  text-align: center;
+  height: 48px;
+}
+.xs-inf .i {
+  width: 40px;
+  height: 40px;
+  stroke-width: 2.2;
 }
 /* The same switch as the drop set's, sized to ride at the end of a range row — and, on a phone
    where that row is already full, to drop under it rather than hang off the edge. */

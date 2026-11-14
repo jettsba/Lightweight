@@ -28,9 +28,21 @@ const PATHS = {
   bar: 'M3 19h18M3 15h18M3 11h18M3 7h18',
   flag: 'M5 21V4h12l-2 4 2 4H5',
   list: 'M9 6h11M9 12h11M9 18h11M4 6h1.5M4 12h1.5M4 18h1.5',
+  // Infinity cut from straight strokes, as the rest of the set: a set taken to failure.
+  inf: 'M12 12L8 8H5l-3 3v2l3 3h3l8-8h3l3 3v2l-3 3h-3z',
 } as const;
 
 export type IconName = keyof typeof PATHS;
+
+/** The app's own ∞, inline in a line of text and sized by its font; the glyph is still read. */
+export function Inf({ className }: { className?: string }) {
+  return (
+    <span className={className ? `inf ${className}` : 'inf'}>
+      <Icon name="inf" />
+      <span className="sr-only">∞</span>
+    </span>
+  );
+}
 
 export function Icon({ name, className }: { name: IconName; className?: string }) {
   return (

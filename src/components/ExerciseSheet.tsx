@@ -14,7 +14,7 @@ import { mediaUrl, squarePhoto } from '../lib/photo';
 import { fmtHMS, restDigits, restFromDigits } from '../lib/rest';
 import { SecRange, TimeDigits, TimeRange } from './Clock';
 import { fmtWeight, parseWeightKg, useUnits } from '../lib/units';
-import { Icon } from './Icon';
+import { Icon, Inf } from './Icon';
 
 /** The sheet edits text; numbers are read out of it on Done, in the person's own units. */
 interface Form {
@@ -414,8 +414,8 @@ export function ExerciseSheet({
               <span key={i} className="xs-range">
                 {f.scheme === 'rpt' && <span className="xs-rl">{t.ex.rangeSet(i + 1)}</span>}
                 {failing(i) ? (
-                  <span className="xs-inf disp" aria-label={t.ex.failure}>
-                    ∞
+                  <span className="xs-inf disp" role="img" aria-label={t.ex.failure}>
+                    <Icon name="inf" />
                   </span>
                 ) : (
                   <>
@@ -588,8 +588,15 @@ export function prescription(
  *  numbers, as everywhere a length of time is written. Fragments, to sit inside any line. */
 export function Prescription({ e, secs }: { e: Parameters<typeof prescription>[0]; secs?: boolean }) {
   const t = useT();
-  if (e.measure !== 's' || e.scheme === 'rpt') return <>{prescription(e, t.unit.m, t.unit.hms)}</>;
   const [lo, hi] = e.ranges[0] ?? [0, 0];
+  if (e.scheme !== 'rpt' && toFailure([lo, hi])) {
+    return (
+      <>
+        {e.sets} × <Inf />
+      </>
+    );
+  }
+  if (e.measure !== 's' || e.scheme === 'rpt') return <>{prescription(e, t.unit.m, t.unit.hms)}</>;
   // `secs`: inside a workout, where time is plain seconds (90–120s).
   return (
     <>

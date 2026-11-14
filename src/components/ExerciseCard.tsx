@@ -10,7 +10,7 @@ import type { CardDraft } from '../lib/draft';
 import { fmtWeight, parseWeightKg, parseWeightNear, type UnitSystem, useUnits } from '../lib/units';
 import { type T, tNow, useT } from '../lib/i18n';
 import { SecRange } from './Clock';
-import { Icon } from './Icon';
+import { Icon, Inf } from './Icon';
 import { type InfoPatch, InfoSheet } from './InfoSheet';
 import { showPill, toast } from './Pill';
 import cableFill from '../assets/equip/cable-fill.png';
@@ -143,15 +143,16 @@ function unitOf(t: T, def: ExerciseDef): string {
 
 /** The prescription: how many sets of what. The sub-line names the kind of exercise —
  *  never the program's own arithmetic, which a sparse plan editor could not fill in. */
-function schemeText(t: T, def: ExerciseDef): { main: string; sub: string } {
+function schemeText(t: T, def: ExerciseDef): { main: ReactNode; sub: string } {
   const n = def.sets;
   const sub = t.card.role[def.role];
   // The prescription itself is the program's, so "RPT" and the numbers stay as written.
   if (def.scheme === 'rpt') return { main: `${n} × RPT`, sub };
   const range = rangeFor(def, 0);
   const [lo, hi] = range;
-  const span = toFailure(range) ? '∞' : lo === hi ? `${hi}` : `${lo}–${hi}`;
   const unit = def.measure === 'm' ? ` ${t.unit.m}` : '';
+  if (toFailure(range)) return { main: <>{n} × <Inf />{unit}</>, sub };
+  const span = lo === hi ? `${hi}` : `${lo}–${hi}`;
   return { main: `${n} × ${span}${unit}`, sub };
 }
 
@@ -336,7 +337,7 @@ function RepInput({
   const fail = toFailure(range);
   const status = evaluateSet(def, idx, parseSet(def, value));
   const timed = def.measure === 's';
-  return (
+  const input = (
     <input
       className={clsx('rin', className)}
       inputMode="numeric"
@@ -344,7 +345,8 @@ function RepInput({
       autoComplete="off"
       maxLength={timed || def.measure === 'm' ? 4 : 3}
       // Nothing to hit: the field asks for however many came out.
-      placeholder={fail ? '∞' : showSet(def, hi)}
+      // A space, so :placeholder-shown still tells the drawn ∞ when to show.
+      placeholder={fail ? ' ' : showSet(def, hi)}
       value={value}
       aria-label={
         fail
@@ -357,6 +359,14 @@ function RepInput({
       }
       onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
     />
+  );
+  if (!fail) return input;
+  // The placeholder can't hold a drawing: the ∞ lies over the empty field and steps aside on input.
+  return (
+    <>
+      {input}
+      <Icon name="inf" className="rin-inf" />
+    </>
   );
 }
 
@@ -510,7 +520,7 @@ export function ExerciseCard({ def, draft, last, variant, error, onChange, onInf
                     <li className={clsx('set', shown, shown && 'marked', moved && 'moved')}>
                       <span className="sn">{i + 1}</span>
                       <span className="sw disp">{w === null || w === undefined ? '—' : <Kg value={w} />}</span>
-                      <span className="sr num">{toFailure(rangeFor(def, i)) ? '∞' : `${lo}–${hi}`}</span>
+                      <span className="sr num">{toFailure(rangeFor(def, i)) ? <Inf /> : `${lo}–${hi}`}</span>
                       <RepInput def={def} idx={i} value={v} onChange={(val) => setSet(i, val)} />
                       <Mark status={shown} />
                     </li>
