@@ -372,6 +372,7 @@ export const en = {
     whyBoth: 'topped + light',
     whyLight: 'felt light',
     whyTopped: 'all sets topped',
+    whyHeavyTwice: 'topped again at this weight',
     dropTo: 'Drop to',
     fellShort: 'first set fell short',
     holdHeavy: 'Hold · felt heavy last time',

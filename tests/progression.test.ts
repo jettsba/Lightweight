@@ -30,11 +30,25 @@ describe('suggest', () => {
   it('Light on top of a full top-out still goes up one step, and says why', () => {
     expect(suggest(ex('a4'), log(22, [12, 12, 12], { feeling: 'light' }))).toMatchObject({ kind: 'go_up', weight: 24, why: 'both' });
   });
-  it('Light alone still goes up one step (the old 🟢)', () => {
-    expect(suggest(ex('a4'), log(22, [10, 9, 9], { feeling: 'light' }))).toMatchObject({ kind: 'go_up', weight: 24, why: 'light' });
+  it('Light short of the top holds: reps left in the tank are chased, not loaded', () => {
+    expect(suggest(ex('a4'), log(22, [10, 9, 9], { feeling: 'light' }))).toEqual({ kind: 'hold', weight: 22, why: 'chase' });
+    expect(suggest(ex('a1'), log(75, [5, 8, 10], { feeling: 'light' }, [75, 67.5, 60]))).toMatchObject({ kind: 'hold', why: 'chase' });
   });
-  it('Heavy holds the weight (the old 🔴)', () => {
+  it('Heavy holds a topped weight once (the old 🔴)', () => {
     expect(suggest(ex('a2'), log(20, [10, 10, 10], { feeling: 'heavy' }))).toEqual({ kind: 'hold', weight: 20, why: 'heavy' });
+    const after = (earlier: ReturnType<typeof log>) => ({ ...log(20, [10, 10, 10], { feeling: 'heavy' }), earlier });
+    // the time before fell short, or was at another weight: this is the first top-out here
+    expect(suggest(ex('a2'), after(log(20, [10, 9, 8], { feeling: 'heavy' })))).toMatchObject({ kind: 'hold', why: 'heavy' });
+    expect(suggest(ex('a2'), after(log(15, [10, 10, 10], { feeling: 'heavy' })))).toMatchObject({ kind: 'hold', why: 'heavy' });
+  });
+  it('topping the same weight again goes up, heavy or not', () => {
+    const again = { ...log(20, [10, 10, 10], { feeling: 'heavy' }), earlier: log(20, [10, 10, 10], { feeling: 'heavy' }) };
+    expect(suggest(ex('a2'), again)).toEqual({ kind: 'go_up', weight: 25, from: 20, why: 'heavy_twice' });
+    const rpt = { ...log(15, [6, 8, 9], { feeling: 'heavy' }, [15, 10, 5]), earlier: log(15, [6, 7, 8], {}, [15, 10, 5]) };
+    expect(suggest(ex('b1'), rpt)).toMatchObject({ kind: 'go_up', weight: 17.5, why: 'heavy_twice' });
+    // heavy and short of the top still just holds
+    const short = { ...log(20, [10, 9, 9], { feeling: 'heavy' }), earlier: log(20, [10, 10, 10]) };
+    expect(suggest(ex('a2'), short)).toMatchObject({ kind: 'hold', why: 'heavy' });
   });
   it('a set taken to failure neither tops out nor falls short; only the mark moves the weight', () => {
     const amrap = { ...ex('a2'), ranges: [[0, 0]] as [number, number][] };

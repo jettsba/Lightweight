@@ -149,7 +149,13 @@ export async function lastFor(
   db: Db, exercises: ExerciseDef[], excludeWorkoutId: string | null, userId: string, own?: Record<string, PastLog[]>,
 ): Promise<Record<string, PastLog | null>> {
   const mine = own ?? (await historyOf(db, exercises.map((e) => e.id), excludeWorkoutId, userId));
-  return Object.fromEntries(exercises.map((e) => [e.id, mine[e.id]?.[0] ?? null]));
+  return Object.fromEntries(
+    exercises.map((e) => {
+      const [last, before] = mine[e.id] ?? [];
+      if (!last) return [e.id, null];
+      return [e.id, { ...last, earlier: before ? { weight: before.weight, feeling: before.feeling, sets: before.sets } : null }];
+    }),
+  );
 }
 
 export async function workoutDetail(db: Db, workout: Workout, userId: string): Promise<WorkoutDetail | null> {

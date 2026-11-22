@@ -1,13 +1,13 @@
 // Progression rules taken from the Batumi program itself (rules tab), plus the
-// author's feeling marks: Light (old 🟢) pushes the weight up, Heavy (old 🔴) holds it.
+// author's feeling marks: Light (old 🟢) backs a topped range, Heavy (old 🔴) holds it once.
 import { rangeFor, toFailure } from './program.ts';
-import type { ExerciseDef, ExerciseLog, SetEntry } from './types.ts';
+import type { ExerciseDef, ExerciseLog, PastLog, SetEntry } from './types.ts';
 
 export type SetStatus = 'top' | 'in' | 'low';
 
 export type Suggestion =
   | { kind: 'first'; weight: number | null }
-  | { kind: 'go_up'; weight: number; from: number; why: 'all_top' | 'light' | 'both' }
+  | { kind: 'go_up'; weight: number; from: number; why: 'all_top' | 'light' | 'both' | 'heavy_twice' }
   | { kind: 'too_heavy'; weight: number; from: number }
   | { kind: 'hold'; weight: number | null; why: 'heavy' | 'chase' }
   | { kind: 'harder'; weight: null };
@@ -79,7 +79,7 @@ export function dropWeight(def: ExerciseDef, weight: number | null): number | nu
  * `go_up` / `too_heavy`, where the default stays at the old weight and the
  * suggestion is offered as a one-tap change.
  */
-export function suggest(def: ExerciseDef, last: ExerciseLog | null): Suggestion {
+export function suggest(def: ExerciseDef, last: PastLog | ExerciseLog | null): Suggestion {
   const lastWeight = last?.weight ?? null;
   if (!last || last.sets.length === 0) return { kind: 'first', weight: usesWeight(def) ? (lastWeight ?? def.initialWeight) : null };
 
@@ -99,11 +99,23 @@ export function suggest(def: ExerciseDef, last: ExerciseLog | null): Suggestion 
     const cut = def.scheme === 'rpt' ? lastWeight - def.step : Math.min(roundTo(lastWeight * 0.925, def.step), lastWeight - def.step);
     return { kind: 'too_heavy', weight: Math.max(0, roundTo(cut, def.step)), from: lastWeight };
   }
-  if (heavy) return { kind: 'hold', weight: lastWeight, why: 'heavy' };
 
-  // RPT reads the top set only; double progression reads every set, whatever it counts.
-  const reached = def.scheme === 'rpt' ? st[0] === 'top' : top;
-  if (reached || light) {
+  const reached = reachedTop(def, st);
+  // Sets taken to failure have no range to top, so on them the Light mark is the only signal left.
+  const unranged = def.scheme === 'rpt' ? st[0] === null : st.every((s) => s === null);
+
+  if (heavy) {
+    // Heavy holds a topped weight once, not for good: topping it again at the same weight goes up,
+    // heavy or not. A weight that was too much shows itself as a short first set and comes back down.
+    const earlier = 'earlier' in last ? last.earlier : null;
+    const again = reached && earlier != null && earlier.weight === lastWeight && reachedTop(def, statuses(def, earlier));
+    if (!again) return { kind: 'hold', weight: lastWeight, why: 'heavy' };
+    return { kind: 'go_up', weight: roundTo(lastWeight + def.step, def.step), from: lastWeight, why: 'heavy_twice' };
+  }
+
+  // Light backs a topped range; it never stands in for one. Light short of the top means reps were
+  // left in the tank, and the answer to that is the reps, not more weight.
+  if (reached || (light && unranged)) {
     // Always one step. Topping the range and feeling light is a stronger reason to go up,
     // not a reason to go up twice as far — a double jump is how a working weight gets lost.
     return {
@@ -114,6 +126,13 @@ export function suggest(def: ExerciseDef, last: ExerciseLog | null): Suggestion 
     };
   }
   return { kind: 'hold', weight: lastWeight, why: 'chase' };
+}
+
+/** RPT reads the top set only; double progression reads every set with a range (to-failure sets don't count). */
+function reachedTop(def: ExerciseDef, st: (SetStatus | null)[]): boolean {
+  if (def.scheme === 'rpt') return st[0] === 'top';
+  const ranged = st.filter((s) => s !== null);
+  return ranged.length > 0 && ranged.every((s) => s === 'top');
 }
 
 /** Default value for the weight field when a card opens with nothing saved yet. */

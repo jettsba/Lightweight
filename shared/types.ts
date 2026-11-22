@@ -104,6 +104,8 @@ export interface PastLog extends ExerciseLog {
   workoutId: string;
   finishedAt: string;
   week: number;
+  /** The log before this one, as far as progression needs it: Heavy holds a topped weight only once. */
+  earlier?: Pick<ExerciseLog, 'weight' | 'feeling' | 'sets'> | null;
 }
 
 export interface Workout {

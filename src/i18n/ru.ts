@@ -373,6 +373,7 @@ export const ru: Dict = {
     whyBoth: 'добил + легко',
     whyLight: 'было легко',
     whyTopped: 'все подходы добиты',
+    whyHeavyTwice: 'второй раз добил этот вес',
     dropTo: 'Сбавь до',
     fellShort: 'первый подход не дотянул',
     holdHeavy: 'Держи вес · в прошлый раз было тяжело',

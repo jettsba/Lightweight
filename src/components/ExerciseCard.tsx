@@ -249,7 +249,7 @@ function ProgressLine({
           <Icon name="goup" />
           {t.card.goUp} → {t.fmt.weightNum(suggestion.weight)}
           <span className="why">
-            {suggestion.why === 'both' ? t.card.whyBoth : suggestion.why === 'light' ? t.card.whyLight : t.card.whyTopped}
+            {suggestion.why === 'both' ? t.card.whyBoth : suggestion.why === 'light' ? t.card.whyLight : suggestion.why === 'heavy_twice' ? t.card.whyHeavyTwice : t.card.whyTopped}
           </span>
         </button>
       );
