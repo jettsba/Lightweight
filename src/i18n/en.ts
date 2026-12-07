@@ -378,6 +378,8 @@ export const en = {
     holdHeavy: 'Hold · felt heavy last time',
     holdReps: 'Hold · chase reps',
     harder: 'All sets topped · make it harder',
+    fromDay: (day: string) => `from day ${day}`,
+    fromDayLong: (day: string) => `Last time was day ${day}: the same exercise, done the same way`,
     firstProgram: (w: string) => `First session · program weight ${w}`,
     firstFind: 'First session · find your working weight',
     first: 'First session',

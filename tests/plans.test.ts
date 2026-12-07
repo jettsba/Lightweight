@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   createPlan, deletePlan, duplicatePlan, importShared, loadDoc, publishPlan, saveInfo, savePlan, sharedPlan, unpublishPlan,
 } from '../api/plans';
+import { lastFor, loadPlan } from '../api/db';
 import { type Db, openDatabase } from '../server/db';
 import { migrate } from '../server/migrate';
 import { canLink, link, move, removeAt, unlink } from '../src/lib/planEdit';
@@ -129,6 +130,52 @@ describe('saving a plan', () => {
   it('is invisible to someone else', async () => {
     const id = await createPlan(db, 'me', doc());
     await expect(savePlan(db, 'stranger', id, doc())).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe('the same work on two days', () => {
+  /** A finished workout with one log that carries its snapshot, as the app saves it. */
+  async function log(planId: string, dayCode: string, e: { id: string; name: string; nameKey: string; scheme: string; measure: string; load: string; ranges: unknown }, weight: number, at: string) {
+    const w = crypto.randomUUID();
+    await db
+      .prepare('INSERT INTO workouts (id, plan_id, day_code, week, started_at, finished_at, status, user_id) VALUES (?, ?, ?, 1, ?, ?, ?, ?)')
+      .bind(w, planId, dayCode, at, at, 'done', 'me')
+      .run();
+    await db
+      .prepare(`INSERT INTO exercise_logs (id, workout_id, exercise_id, weight, saved_at, name, name_key, slot, scheme, measure, load_mode, rep_ranges)
+                VALUES (?, ?, ?, ?, ?, ?, ?, '1', ?, ?, ?, ?)`)
+      .bind(crypto.randomUUID(), w, e.id, weight, at, e.name, e.nameKey, e.scheme, e.measure, e.load, JSON.stringify(e.ranges))
+      .run();
+  }
+
+  it('a weight raised on day B is last time on day A; another range, another plan or another lift stay apart', async () => {
+    const two: PlanDoc = {
+      name: 'Glutes', description: '', weeks: 0,
+      days: [
+        { title: 'A', items: [ex('Glute bridge', { ranges: [[8, 12]] }), ex('Cable kickback', { ranges: [[12, 15]] })] },
+        { title: 'B', items: [ex('glute  bridge', { ranges: [[8, 12]] }), ex('Cable kickback', { ranges: [[6, 8]] })] },
+      ],
+    };
+    const id = await createPlan(db, 'me', two);
+    const other = await createPlan(db, 'me', two);
+    const plan = (await loadPlan(db, id))!;
+    const [bridgeA, kickA, bridgeB, kickB] = plan.exercises;
+    const otherB = (await loadPlan(db, other))!.exercises[2]!;
+    await log(id, 'A', bridgeA!, 10, '2026-10-01T09:00:00Z');
+    await log(id, 'A', kickA!, 20, '2026-10-01T09:00:00Z');
+    await log(id, 'B', bridgeB!, 15, '2026-10-03T09:00:00Z');
+    await log(id, 'B', kickB!, 40, '2026-10-03T09:00:00Z');
+    await log(other, 'B', otherB, 50, '2026-10-05T09:00:00Z');
+
+    const last = await lastFor(db, plan.exercises, id, null, 'me');
+    expect([last[bridgeA!.id]?.weight, last[bridgeA!.id]?.dayCode]).toEqual([15, 'B']); // twin on B, newer
+    expect(last[kickA!.id]?.weight).toBe(20); // 12–15 is not 6–8: its own
+    expect(last[kickB!.id]?.weight).toBe(40);
+    // Without a plan only the exercise's own log counts.
+    expect((await lastFor(db, [bridgeA!], null, null, 'me'))[bridgeA!.id]?.weight).toBe(10);
+    // A copy of the plan starts both bridges at the synced weight.
+    const copy = (await loadDoc(db, await duplicatePlan(db, 'me', id, (n) => `${n} 2`)))!;
+    expect(copy.days.map((d) => d.items[0]!.initialWeight)).toEqual([15, 15]);
   });
 });
 

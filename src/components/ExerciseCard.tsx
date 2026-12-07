@@ -5,7 +5,7 @@ import { rangeFor, toFailure } from '../../shared/program';
 import {
   defaultWeight, dropWeight, evaluateSet, roundTo, type SetStatus, setValue, setWeights, suggest, type Suggestion, usesWeight,
 } from '../../shared/progression';
-import type { ExerciseDef, ExerciseLog, FeelingMark, SaveExerciseBody, SetEntry } from '../../shared/types';
+import type { ExerciseDef, ExerciseLog, FeelingMark, PastLog, SaveExerciseBody, SetEntry } from '../../shared/types';
 import type { CardDraft } from '../lib/draft';
 import { fmtWeight, parseWeightKg, parseWeightNear, type UnitSystem, useUnits } from '../lib/units';
 import { type T, tNow, useT } from '../lib/i18n';
@@ -221,15 +221,24 @@ function WeightBox({
 
 /** The progression line: what changed against last time, or what the program says to do next. */
 function ProgressLine({
-  def, suggestion, lastWeight, current, onApply,
+  def, suggestion, lastWeight, fromDay, current, onApply,
 }: {
   def: ExerciseDef;
   suggestion: Suggestion;
   lastWeight: number | null;
+  fromDay: string | null;
   current: number | null;
   onApply: (w: number) => void;
 }) {
   const t = useT();
+  // The reason and, under it, the day "last time" was — right-aligned, out of the way of the advice.
+  const side = (why: string | null) =>
+    why || fromDay ? (
+      <span className="side">
+        {why && <span className="why">{why}</span>}
+        {fromDay && <span className="from" title={t.card.fromDayLong(fromDay)}>{t.card.fromDay(fromDay)}</span>}
+      </span>
+    ) : null;
   if (usesWeight(def) && lastWeight !== null && current !== null && current !== lastWeight) {
     const up = current > lastWeight;
     return (
@@ -237,6 +246,7 @@ function ProgressLine({
         <span className={up ? 'up' : 'down'}>
           <Icon name="up" />
           {up ? t.card.weightUp : t.card.weightDown} · {t.fmt.weightNum(lastWeight)} → {t.fmt.weightNum(current)}
+          {side(null)}
         </span>
       </div>
     );
@@ -248,9 +258,9 @@ function ProgressLine({
         <button type="button" className="hint" onClick={() => onApply(suggestion.weight)}>
           <Icon name="goup" />
           {t.card.goUp} → {t.fmt.weightNum(suggestion.weight)}
-          <span className="why">
-            {suggestion.why === 'both' ? t.card.whyBoth : suggestion.why === 'light' ? t.card.whyLight : suggestion.why === 'heavy_twice' ? t.card.whyHeavyTwice : t.card.whyTopped}
-          </span>
+          {side(
+            suggestion.why === 'both' ? t.card.whyBoth : suggestion.why === 'light' ? t.card.whyLight : suggestion.why === 'heavy_twice' ? t.card.whyHeavyTwice : t.card.whyTopped,
+          )}
         </button>
       );
       break;
@@ -259,15 +269,25 @@ function ProgressLine({
         <button type="button" className="hint" onClick={() => onApply(suggestion.weight)}>
           <Icon name="low" />
           {t.card.dropTo} {t.fmt.weightNum(suggestion.weight)}
-          <span className="why">{t.card.fellShort}</span>
+          {side(t.card.fellShort)}
         </button>
       );
       break;
     case 'hold':
-      body = <span className="hold">{suggestion.why === 'heavy' ? t.card.holdHeavy : t.card.holdReps}</span>;
+      body = (
+        <span className="hold">
+          {suggestion.why === 'heavy' ? t.card.holdHeavy : t.card.holdReps}
+          {side(null)}
+        </span>
+      );
       break;
     case 'harder':
-      body = <span className="note">{t.card.harder}</span>;
+      body = (
+        <span className="note">
+          {t.card.harder}
+          {side(null)}
+        </span>
+      );
       break;
     default:
       body = (
@@ -398,7 +418,8 @@ function FeelingButtons({ value, onChange }: { value: FeelingMark | null; onChan
 export interface CardProps {
   def: ExerciseDef;
   draft: CardDraft;
-  last: ExerciseLog | null;
+  /** What the progression reads: this exercise's last log, or its twin's from another day. */
+  last: PastLog | null;
   variant: 'full' | 'compact';
   error: string | null;
   onChange: (patch: Partial<CardDraft>) => void;
@@ -503,6 +524,8 @@ export function ExerciseCard({ def, draft, last, variant, error, onChange, onInf
         def={def}
         suggestion={suggestion}
         lastWeight={last?.weight ?? null}
+        // Named only when "last time" was another day: the same work there counts here too.
+        fromDay={last && last.exerciseId !== def.id && last.dayCode !== def.dayCode ? last.dayCode : null}
         current={weight}
         onApply={(w) => onChange({ weight: fmtWeight(w, sys) })}
       />

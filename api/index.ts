@@ -384,7 +384,7 @@ route('GET', '/api/last/:exerciseId', async ({ env, params, userId }) => {
   // Small helper for debugging progression from the browser.
   const [def] = await exercisesByIds(env.DB, [params.exerciseId!]);
   if (!def) throw new HttpError(404, 'not_found', 'No such exercise');
-  return json({ last: (await lastFor(env.DB, [def], null, userId))[def.id] ?? null });
+  return json({ last: (await lastFor(env.DB, [def], null, null, userId))[def.id] ?? null });
 });
 
 route('PUT', '/api/profile', async ({ req, env, userId }) => {

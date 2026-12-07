@@ -120,35 +120,64 @@ export async function logsOfWorkout(db: Db, workoutId: string): Promise<Record<s
   return Object.fromEntries(rows.map((r) => [String(r.exercise_id), toLog(r, sets.get(String(r.id)) ?? [])]));
 }
 
-/** Earlier finished logs per exercise, newest first. */
-export async function historyOf(db: Db, exerciseIds: string[], excludeWorkoutId: string | null, userId: string): Promise<Record<string, PastLog[]>> {
-  if (exerciseIds.length === 0) return {};
+/** Two logs feed each other when they are the same lift done the same way: same name, same
+ *  scheme, same measure, same load, same ranges. A heavy 6–8 day and a light 12–15 day of one lift
+ *  stay apart — merging them would drag one working weight to the other's. */
+export function sameWork(def: Pick<ExerciseDef, 'nameKey' | 'scheme' | 'measure' | 'load' | 'ranges'>, log: ExerciseLog): boolean {
+  const s = log.snap;
+  return s !== null && s.nameKey === def.nameKey && s.scheme === def.scheme && s.measure === def.measure && s.load === def.load
+    && JSON.stringify(s.ranges.map((r) => [r[0], r[1]])) === JSON.stringify(def.ranges.map((r) => [r[0], r[1]]));
+}
+
+/**
+ * Earlier finished logs per exercise, newest first: its own, and — with `planId` — those of the
+ * same work on other days of that plan (`sameWork`), so a weight raised on day B shows up on day A.
+ * Another plan never feeds in: progress is a plan's own.
+ */
+export async function historyOf(
+  db: Db, defs: ExerciseDef[], planId: string | null, excludeWorkoutId: string | null, userId: string,
+): Promise<Record<string, PastLog[]>> {
+  if (defs.length === 0) return {};
+  const ids = defs.map((d) => d.id);
+  const keys = planId ? [...new Set(defs.map((d) => d.nameKey))] : [];
+  const sibling = keys.length > 0 ? ` OR (w.plan_id = ? AND el.name_key IN (${keys.map(() => '?').join(',')}))` : '';
   const rows = (
     await db
-      .prepare(`SELECT el.*, w.finished_at, w.week FROM exercise_logs el JOIN workouts w ON w.id = el.workout_id
-                WHERE w.user_id = ? AND w.status = 'done' AND w.id != ? AND el.exercise_id IN (${exerciseIds.map(() => '?').join(',')})
+      .prepare(`SELECT el.*, w.finished_at, w.week, w.plan_id AS w_plan, w.day_code AS w_day FROM exercise_logs el JOIN workouts w ON w.id = el.workout_id
+                WHERE w.user_id = ? AND w.status = 'done' AND w.id != ?
+                  AND (el.exercise_id IN (${ids.map(() => '?').join(',')})${sibling})
                 ORDER BY w.finished_at DESC`)
-      .bind(userId, excludeWorkoutId ?? '', ...exerciseIds)
+      .bind(userId, excludeWorkoutId ?? '', ...ids, ...(keys.length > 0 ? [planId, ...keys] : []))
       .all<Row>()
   ).results;
   const sets = await attachSets(db, rows);
   const out: Record<string, PastLog[]> = {};
   for (const r of rows) {
-    const past: PastLog = { ...toLog(r, sets.get(String(r.id)) ?? []), workoutId: String(r.workout_id), finishedAt: String(r.finished_at), week: Number(r.week) };
-    (out[past.exerciseId] ??= []).push(past);
+    const past: PastLog = {
+      ...toLog(r, sets.get(String(r.id)) ?? []), workoutId: String(r.workout_id), finishedAt: String(r.finished_at), week: Number(r.week),
+      dayCode: String(r.w_day ?? ''),
+    };
+    for (const d of defs) {
+      if (past.exerciseId === d.id || (String(r.w_plan) === planId && sameWork(d, past))) (out[d.id] ??= []).push(past);
+    }
+  }
+  // One workout can hold both an exercise and its twin; on a tie its own log comes first.
+  for (const [id, list] of Object.entries(out)) {
+    list.sort((a, b) => (a.finishedAt === b.finishedAt ? Number(b.exerciseId === id) - Number(a.exerciseId === id) : b.finishedAt.localeCompare(a.finishedAt)));
   }
   return out;
 }
 
 /**
- * The log each card's progression reads (docs/EDITOR.md §3.2): this plan exercise's last log, else
- * the plan's start weight, else nothing. Progress is a plan's own — a new plan starts clean, and
- * two plans that share an exercise never feed each other's weights.
+ * The log each card's progression reads (docs/EDITOR.md §3.2): the last log of this plan exercise
+ * or of the same work on another day of `planId` (`historyOf`), else the plan's start weight, else
+ * nothing. Progress is a plan's own — a new plan starts clean, and two plans that share an exercise
+ * never feed each other's weights.
  */
 export async function lastFor(
-  db: Db, exercises: ExerciseDef[], excludeWorkoutId: string | null, userId: string, own?: Record<string, PastLog[]>,
+  db: Db, exercises: ExerciseDef[], planId: string | null, excludeWorkoutId: string | null, userId: string, own?: Record<string, PastLog[]>,
 ): Promise<Record<string, PastLog | null>> {
-  const mine = own ?? (await historyOf(db, exercises.map((e) => e.id), excludeWorkoutId, userId));
+  const mine = own ?? (await historyOf(db, exercises, planId, excludeWorkoutId, userId));
   return Object.fromEntries(
     exercises.map((e) => {
       const [last, before] = mine[e.id] ?? [];
@@ -162,7 +191,7 @@ export async function workoutDetail(db: Db, workout: Workout, userId: string): P
   const plan = await loadPlan(db, workout.planId);
   if (!plan) return null;
   const exercises = exercisesFor(plan.exercises, workout.dayCode);
-  const [logs, last] = await Promise.all([logsOfWorkout(db, workout.id), lastFor(db, exercises, workout.id, userId)]);
+  const [logs, last] = await Promise.all([logsOfWorkout(db, workout.id), lastFor(db, exercises, workout.planId, workout.id, userId)]);
   return { workout, exercises, logs, last };
 }
 
@@ -182,7 +211,7 @@ export async function summary(db: Db, workout: Workout, userId: string): Promise
     .filter((e): e is ExerciseDef => e !== null)
     .sort((a, b) => a.position - b.position);
   const [history, counts] = await Promise.all([
-    historyOf(db, exercises.map((e) => e.id), workout.id, userId),
+    historyOf(db, exercises, workout.planId, workout.id, userId),
     db
       .prepare(`SELECT (SELECT count(*) FROM exercise_logs WHERE workout_id = ?1) AS ex,
                        (SELECT count(*) FROM set_logs s JOIN exercise_logs e ON e.id = s.exercise_log_id

@@ -104,6 +104,9 @@ export interface PastLog extends ExerciseLog {
   workoutId: string;
   finishedAt: string;
   week: number;
+  /** The day it was done on, as lettered then. Differs from the card's day when the log came from
+   *  the same work on another day of the plan. */
+  dayCode: string;
   /** The log before this one, as far as progression needs it: Heavy holds a topped weight only once. */
   earlier?: Pick<ExerciseLog, 'weight' | 'feeling' | 'sets'> | null;
 }

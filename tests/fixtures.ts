@@ -46,6 +46,6 @@ export function log(weight: number | null, reps: (number | null)[], extra: Parti
   return { exerciseId: 'x', weight, prevWeight: null, feeling: 'normal', dropWeight: null, dropReps: null, sets, savedAt: '2026-10-01T10:00:00Z', snap: null, ...extra };
 }
 
-export function past(l: ExerciseLog, finishedAt = '2026-09-29T10:00:00Z', week = 1): PastLog {
-  return { ...l, workoutId: finishedAt, finishedAt, week };
+export function past(l: ExerciseLog, finishedAt = '2026-09-29T10:00:00Z', week = 1, dayCode = 'A'): PastLog {
+  return { ...l, workoutId: finishedAt, finishedAt, week, dayCode };
 }

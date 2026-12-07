@@ -2,7 +2,7 @@
 import type { Db, PreparedStatement, Row } from '../server/db.ts';
 import { docFromPlan, type ExerciseDoc, LETTERS, LIMITS, type PlanDoc, slotsOf, tidyGroups } from '../shared/plan.ts';
 import { localDate, nameKey } from '../shared/program.ts';
-import { loadPlan, nowIso } from './db.ts';
+import { lastFor, loadPlan, nowIso } from './db.ts';
 import { HttpError } from './http.ts';
 
 /** Scoped by owner: someone else's plan reads as missing, like someone else's workout. */
@@ -178,16 +178,10 @@ export async function duplicatePlan(db: Db, userId: string, planId: string, copy
   await ownPlan(db, planId, userId);
   const doc = await loadDoc(db, planId);
   if (!doc) throw new HttpError(404, 'not_found', 'Plan not found');
-  const trained = new Map<string, number>();
-  const rows = (
-    await db
-      .prepare(`SELECT l.exercise_id AS id, l.weight FROM exercise_logs l JOIN workouts w ON w.id = l.workout_id
-                JOIN plan_exercises e ON e.id = l.exercise_id JOIN plan_days d ON d.id = e.day_id
-                WHERE d.plan_id = ? AND w.status = 'done' AND l.weight IS NOT NULL ORDER BY w.finished_at DESC`)
-      .bind(planId)
-      .all<{ id: string; weight: number }>()
-  ).results;
-  for (const r of rows) if (!trained.has(r.id)) trained.set(r.id, r.weight);
+  // The weight each exercise is at now, read the way its card reads it (twins on other days included).
+  const plan = await loadPlan(db, planId);
+  const last = plan ? await lastFor(db, plan.exercises, planId, null, userId) : {};
+  const trained = new Map(Object.entries(last).flatMap(([id, l]) => (l?.weight != null ? [[id, l.weight] as const] : [])));
   const copy: PlanDoc = {
     ...doc,
     name: copyName(doc.name).slice(0, 60),
