@@ -211,11 +211,18 @@ function ProfileTab() {
   );
 }
 
+const AUTHOR_URL = 'https://t.me/casheaterr';
+
 function SettingsTab() {
   const [me, setMe] = useState<{ email: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [armed, setArmed] = useState(false);
   const taps = useRef({ n: 0, at: 0 });
+  const onVersionTap = () => {
+    const now = Date.now();
+    taps.current = now - taps.current.at < 1500 ? { n: taps.current.n + 1, at: now } : { n: 1, at: now };
+    if (taps.current.n >= 5) toggleViewportProbe();
+  };
   const t = useT();
   const lang = useLang((s) => s.lang);
   const setLang = useLang((s) => s.setLang);
@@ -314,22 +321,14 @@ function SettingsTab() {
             </span>
           </li>
         </ul>
-        <div>
+        {/* The account and the way out, then the colophon: on a phone the name runs edge to edge
+            along the bottom of the screen with the credit on it; beside the settings list it is one
+            line, level with the list's last row. */}
+        <div className="set-side">
           <ul className="list-rows">
             <li>
               <span>{t.settings.signedInAs}</span>
               <span>{me?.email ?? '…'}</span>
-            </li>
-            <li
-              onClick={() => {
-                // Five taps on the version: the viewport readout for diagnosing on a phone.
-                const now = Date.now();
-                taps.current = now - taps.current.at < 1500 ? { n: taps.current.n + 1, at: now } : { n: 1, at: now };
-                if (taps.current.n >= 5) toggleViewportProbe();
-              }}
-            >
-              <span>{t.settings.version}</span>
-              <span className="num">{__APP_VERSION__}</span>
             </li>
           </ul>
           <button
@@ -341,6 +340,30 @@ function SettingsTab() {
           >
             {busy ? t.settings.signingOut : armed ? t.settings.tapSignOut : t.settings.signOut}
           </button>
+          <footer className="colophon">
+            {/* Five taps on the version: the viewport readout for diagnosing on a phone. */}
+            <span className="num colophon-ver" onClick={onVersionTap}>
+              v{__APP_VERSION__}
+            </span>
+            <div className="colophon-mark">
+              <span className="disp" aria-hidden="true">
+                Lightweight!
+              </span>
+              <a className="colophon-by" href={AUTHOR_URL} target="_blank" rel="noopener noreferrer">
+                crafted by jettsba ↗
+              </a>
+            </div>
+            <p className="colophon-line">
+              Lightweight! by{' '}
+              <a href={AUTHOR_URL} target="_blank" rel="noopener noreferrer">
+                jettsba
+              </a>
+              <span className="colophon-sep" aria-hidden="true" />
+              <span className="num" onClick={onVersionTap}>
+                v{__APP_VERSION__}
+              </span>
+            </p>
+          </footer>
         </div>
       </div>
     </section>

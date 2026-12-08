@@ -2,6 +2,7 @@ import type { PlanDoc } from '../../shared/plan';
 import type {
   BodyField, BodySummary, Bootstrap, ExerciseLog, History, Profile, SaveExerciseBody, WorkoutDetail, WorkoutSummary,
 } from '../../shared/types';
+import { dropBoot } from './bootCache';
 import { dropCache, useCached, warm } from './cache';
 
 /** One row of body_metrics: every field that was filled in at that moment. */
@@ -67,11 +68,12 @@ export const api = {
 
   auth: {
     requestCode: (email: string) => req<null>('POST', '/api/auth/code', { email }),
-    verify: (email: string, code: string) => req<{ email: string }>('POST', '/api/auth/session', { email, code }),
-    signOut: () => req<null>('DELETE', '/api/auth/session'),
+    // Whatever another account left cached on this device goes the moment one signs in or out.
+    verify: (email: string, code: string) => req<{ email: string }>('POST', '/api/auth/session', { email, code }).finally(dropBoot),
+    signOut: () => req<null>('DELETE', '/api/auth/session').finally(dropBoot),
     me: () => req<{ email: string | null; createdAt: string | null; sessions: number }>('GET', '/api/auth/me'),
     signOutOthers: () => req<null>('DELETE', '/api/auth/sessions'),
-    deleteAccount: (email: string) => req<null>('DELETE', '/api/auth/account', { email }),
+    deleteAccount: (email: string) => req<null>('DELETE', '/api/auth/account', { email }).finally(dropBoot),
   },
 };
 

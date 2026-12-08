@@ -574,7 +574,7 @@ input::placeholder {
 .hero {
   position: relative;
   height: 246px;
-  margin-top: 6px;
+  margin-top: 18px;
   flex: none;
   color: var(--accent);
 }
@@ -757,6 +757,52 @@ input::placeholder {
 }
 .home-actions .link {
   min-height: 36px;
+}
+
+/* No plan yet. The picture keeps one height on every phone (the two crops centred on the big
+   frame) and only gives way on a screen too short for it; the words sit on the button, and the
+   spare height opens up between them and the picture. Sized from the width, never from a
+   height breakpoint, so Safari with its bars and the home-screen app look the same. */
+@media (max-width: 1023px), (pointer: coarse) {
+  .wel .hero {
+    container-type: inline-size;
+    height: min(357px, calc(100svh - 442px - var(--safe-top) - var(--safe-bottom)));
+    min-height: 200px;
+    margin-top: 18px;
+  }
+  .wel .hero .main {
+    inset: 0 calc(24cqi + 10px) 0 0;
+  }
+  .wel .hero .crop {
+    width: 24cqi;
+    height: 26cqi;
+  }
+  .wel .hero .c1 {
+    top: calc(50% - 26cqi - 4px);
+  }
+  .wel .hero .c2 {
+    top: calc(50% + 4px);
+  }
+  .wel .hero .reg.r2 {
+    right: calc(24cqi + 1px);
+  }
+  .wel .spacer {
+    min-height: 24px;
+  }
+  .wel .wel-text {
+    container-type: inline-size;
+    margin-bottom: 24px;
+  }
+  /* The longest word (ПОЖАЛОВАТЬ!) stays whole on the narrowest phone. */
+  .wel .greet {
+    margin: 0;
+    font-size: min(62px, 13.8cqi);
+    overflow-wrap: normal;
+  }
+  .wel .sub {
+    margin-top: 12px;
+    max-width: 34ch;
+  }
 }
 
 /* ---------------------------------------------------------------- workout */
@@ -2331,6 +2377,111 @@ small.tu {
     margin-top: 0;
     padding-top: 16px;
     border-top: 1.5px solid var(--line);
+  }
+}
+/* Settings, beside the account: the colophon. On a phone the name is a faint accent band, edge
+   to edge along the bottom of the screen, with the credit set on it and the version above its
+   right end. Beside the settings list it is one line instead, level with the list's last row. */
+.set-side {
+  display: flex;
+  flex-direction: column;
+}
+.colophon {
+  margin-top: auto;
+  padding-top: 40px;
+  display: flex;
+  flex-direction: column;
+  color: var(--muted);
+}
+.colophon-ver,
+.colophon-by,
+.colophon-line {
+  font: 500 12px/1 var(--font);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.colophon-ver {
+  align-self: flex-end;
+  margin-bottom: 6px;
+}
+.colophon-mark {
+  container-type: inline-size;
+  position: relative;
+  /* Out through the gutters to the screen's edges, and down onto its bottom edge. */
+  margin: 0 calc(-1 * var(--gutter)) calc(-1 * (24px + var(--safe-bottom)));
+  overflow: hidden;
+}
+.colophon-mark .disp {
+  display: block;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 17.35cqi;
+  line-height: 0.72;
+  color: var(--accent);
+  opacity: 0.22;
+  user-select: none;
+}
+.colophon-by {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+.colophon-line {
+  display: none;
+  margin: 0;
+}
+.colophon-line a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.15s;
+}
+.colophon-sep {
+  display: inline-block;
+  width: 1.5px;
+  height: 11px;
+  margin: 0 12px;
+  vertical-align: -1px;
+  background: var(--line);
+}
+@media (hover: hover) {
+  .colophon-by:hover,
+  .colophon-line a:hover {
+    color: var(--accent);
+  }
+}
+/* On a phone the settings run to the bottom of the screen, so the colophon can sit on it. */
+@media (max-width: 899px) {
+  section:has(> .page-cols > .set-side) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .page-cols:has(> .set-side) {
+    flex: 1;
+    grid-template-rows: auto 1fr;
+  }
+}
+@media (min-width: 900px) {
+  .page-cols:has(> .set-side) {
+    align-items: stretch;
+  }
+  .colophon-ver,
+  .colophon-mark {
+    display: none;
+  }
+  /* A row's height, so its words sit on the line of the last setting beside it. */
+  .colophon-line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
   }
 }
 .list-rows {

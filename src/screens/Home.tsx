@@ -48,19 +48,22 @@ function Hero() {
   );
 }
 
-/** No plan yet: where a new account lands, instead of an error. */
+/** No plan yet: where a new account lands, instead of an error. The picture keeps one height;
+ *  the words sit on the button, and whatever the phone has spare opens up between the two. */
 function Welcome() {
   const t = useT();
   const [entering, setEntering] = useState(false);
   return (
     <>
       <Header />
-      <main className="screen home-screen">
+      <main className="screen home-screen wel">
         <div className="home">
           <Hero />
-          <h1 className="greet disp">{t.home.welcome}</h1>
-          <p className="sub">{t.home.welcomeText}</p>
           <div className="spacer" />
+          <div className="wel-text">
+            <h1 className="greet disp">{t.home.welcome}</h1>
+            <p className="sub">{t.home.welcomeText}</p>
+          </div>
           <div className="home-actions">
             <button type="button" className="btn-go disp" onClick={() => navigate('/plans/new')}>
               {t.home.createPlan}
