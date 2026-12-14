@@ -46,3 +46,6 @@ node_modules/.tmp/
 # Deploy secrets and the local database
 .env
 data-store/
+
+# Claude Code tooling, local to this machine
+.claude/
