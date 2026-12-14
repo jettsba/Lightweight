@@ -1,0 +1,3 @@
+# The app is signed-in space; the landing at lightweight.lol is what search should find.
+User-agent: *
+Disallow: /

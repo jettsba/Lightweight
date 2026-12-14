@@ -459,7 +459,7 @@ function PersonPanel({ id, onClose, onChanged }: { id: string; onClose: () => vo
                 ))}
               </ul>
             ) : (
-              <p className="hint-text">Нигде не вошёл.</p>
+              <p className="hint-text">Нигде не вошел.</p>
             )}
             <h3 className="lwa-h">Планы</h3>
             {d.plans.length ? (
@@ -501,7 +501,7 @@ function PersonPanel({ id, onClose, onChanged }: { id: string; onClose: () => vo
                         void act('delete');
                       }}
                     >
-                      <label htmlFor="lwa-confirm">Впиши {d.email}, чтобы удалить аккаунт и всё в нём</label>
+                      <label htmlFor="lwa-confirm">Впиши {d.email}, чтобы удалить аккаунт и все в нем</label>
                       <input id="lwa-confirm" className="xs-in" autoComplete="off" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
                       <button type="submit" className="btn-line danger" disabled={!!busy || confirm.trim().toLowerCase() !== d.email.toLowerCase()}>
                         Удалить навсегда
@@ -535,7 +535,7 @@ const ACTION: Record<string, string> = {
   unblock: 'разблокирован',
   mark: 'помечен служебным',
   unmark: 'снята пометка «служебный»',
-  delete: 'удалён',
+  delete: 'удален',
 };
 
 function Log() {
@@ -544,7 +544,7 @@ function Log() {
     void adminApi.log().then((r) => setLog(r.log));
   }, []);
   if (!log) return <Loading />;
-  if (!log.length) return <p className="hint-text lwa-empty">Действий ещё не было.</p>;
+  if (!log.length) return <p className="hint-text lwa-empty">Действий еще не было.</p>;
   return (
     <ul className="lwa-list lwa-log">
       {log.map((l, i) => (

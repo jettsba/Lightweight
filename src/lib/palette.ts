@@ -32,11 +32,11 @@ export const CLEAR = 'clear';
 export const THEMES: Record<ThemeId, Theme> = {
   dark: {
     id: 'dark',
-    name: { en: 'Dark', ru: 'Тёмная' },
+    name: { en: 'Dark', ru: 'Темная' },
     ground: '#0b0a09',
     fg: '#e9e1cd',
     accents: [
-      { id: 'blood', name: { en: 'Blood', ru: 'Кровь' }, ink: '#db3325' },
+      { id: 'blood', name: { en: 'Blood', ru: 'Кровь' }, ink: '#dd3e30' },
       { id: 'amber', name: { en: 'Amber', ru: 'Янтарь' }, ink: '#ed8011' },
       { id: 'volt', name: { en: 'Volt', ru: 'Вольт' }, ink: '#b9e60f' },
       { id: 'neon', name: { en: 'Neon', ru: 'Неон' }, ink: '#ff2e7e' },
@@ -50,8 +50,8 @@ export const THEMES: Record<ThemeId, Theme> = {
     accents: [
       { id: 'blood', name: { en: 'Blood', ru: 'Кровь' }, ink: '#c81a10' },
       { id: 'federal', name: { en: 'Ultramarine', ru: 'Ультрамарин' }, ink: '#2b47b8' },
-      { id: 'pine', name: { en: 'Pine', ru: 'Хвоя' }, ink: '#13786b' },
-      { id: 'fluo', name: { en: 'Fuchsia', ru: 'Фуксия' }, ink: '#ca1f71' },
+      { id: 'pine', name: { en: 'Pine', ru: 'Хвоя' }, ink: '#127366' },
+      { id: 'fluo', name: { en: 'Fuchsia', ru: 'Фуксия' }, ink: '#c11e6c' },
     ],
   },
 };

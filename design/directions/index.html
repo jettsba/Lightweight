@@ -213,11 +213,11 @@ body.solo .scr{padding-top:max(env(safe-area-inset-top),10px);padding-bottom:max
 <div class="wrap">
   <header class="intro">
     <h1>Lightweight — раунд 3</h1>
-    <p>Одно направление, собранное из твоих ответов. Ниже — откуда взята каждая часть. Всё по-прежнему живое: ± у веса, повторы, Light/Heavy, копирование названия, «Go up».</p>
+    <p>Одно направление, собранное из твоих ответов. Ниже — откуда взята каждая часть. Все по-прежнему живое: ± у веса, повторы, Light/Heavy, копирование названия, «Go up».</p>
     <ul class="rules">
       <li><h2>Red Ink</h2><p>Раскладка: линейки вместо рамок, якорь без рамки, суперсеты разделены чертой. Картинки печатаются красным, в шапке якоря — зернистый номер.</p></li>
       <li><h2>Iron</h2><p>Одна семья Tektur: заголовки и цифры узким жирным, остальное обычной ширины капсом. Пропущенный подход обводится красной рамкой целиком.</p></li>
-      <li><h2>Flyer</h2><p>Поля ввода в чёткой рамке. Рабочий вес в костяной рамке — главный фокус карточки. Кость в заливке значит только одно: верх диапазона.</p></li>
+      <li><h2>Flyer</h2><p>Поля ввода в четкой рамке. Рабочий вес в костяной рамке — главный фокус карточки. Кость в заливке значит только одно: верх диапазона.</p></li>
       <li><h2>Твои ответы</h2><p>Красный — действие и внимание. Название — самое крупное. На главном в центре хедера — неделя, а не кнопка. Кнопкой он становится в тренировке: STOP.</p></li>
     </ul>
     <p class="nav"><a href="round-2.html">← второй раунд</a> · <a href="round-1.html">первый раунд</a></p>
@@ -245,11 +245,11 @@ body.solo .scr{padding-top:max(env(safe-area-inset-top),10px);padding-bottom:max
   var BATTERY = '<svg viewBox="0 0 27 13" aria-hidden="true"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".45"/><rect x="2.5" y="2.5" width="17" height="8" rx="1.8" fill="currentColor"/><path d="M25 4.5v4" stroke="currentColor" stroke-width="1.5" opacity=".45"/></svg>';
   var REG = '<svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="5"/><path d="M9 0v18M0 9h18"/></svg>';
 
-  var BENCH = { key: 'bench', no: '1', en: 'Bench press', ru: 'Жим штанги лёжа', w: 77.5, last: 75, lastTop: true, step: 2.5,
+  var BENCH = { key: 'bench', no: '1', en: 'Bench press', ru: 'Жим штанги лежа', w: 77.5, last: 75, lastTop: true, step: 2.5,
     sets: [{ lo: 4, hi: 6, v: 6 }, { lo: 6, hi: 8, v: 8 }, { lo: 8, hi: 10, v: 7 }] };
   var SS = [
     { key: 'curl', no: '5a', en: 'Seated leg curl', ru: 'Сгибания ног сидя', w: 35, last: 35, lastTop: true, step: 5, lo: 10, hi: 12, sets: [12, 12, 11], feel: '' },
-    { key: 'raise', no: '5b', en: 'Lateral raise machine', ru: 'Махи в стороны в тренажёре', w: 25, last: 25, lastTop: false, step: 2.5, lo: 12, hi: 20, sets: [20, 17, 15], feel: 'heavy', drop: 14 }
+    { key: 'raise', no: '5b', en: 'Lateral raise machine', ru: 'Махи в стороны в тренажере', w: 25, last: 25, lastTop: false, step: 2.5, lo: 12, hi: 20, sets: [20, 17, 15], feel: 'heavy', drop: 14 }
   ];
   function fmt(n) { return (Math.round(n * 10) / 10).toString(); }
   function roundTo(n, step) { return Math.round(n / step) * step; }

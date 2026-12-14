@@ -124,6 +124,15 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: lightweight.lol' http://127.0.0.1:8080/api/bootstrap)
           [ "$code" = 404 ] || { echo "::error::the landing exposed the API ($code)"; exit 1; }
 
+          # The privacy pages and the link previews: drawn by the server, PNG, the right size.
+          curl -fsS -H 'Host: lightweight.lol' http://127.0.0.1:8080/privacy/ | grep -q 'lang="ru"'
+          curl -fsS -H 'Host: lightweight.lol' http://127.0.0.1:8080/en/privacy/ | grep -q 'lang="en"'
+          for u in 'lightweight.lol /og/landing-ru.png' '127.0.0.1 /og/app-en.png'; do
+            set -- $u
+            t=$(curl -s -o /tmp/og.png -w '%{content_type}' -H "Host: $1" "http://127.0.0.1:8080$2")
+            [ "$t" = image/png ] && [ "$(head -c 8 /tmp/og.png | od -An -tx1 | tr -d ' \n')" = 89504e470d0a1a0a ] || { echo "::error::$1$2 is not a PNG ($t)"; exit 1; }
+          done
+
           # admin.* without the owner's session is the landing's 404, byte for byte.
           a=$(curl -s -H 'Host: admin.lightweight.lol' -H 'Accept-Language: en' http://127.0.0.1:8080/)
           b=$(curl -s -H 'Host: lightweight.lol' -H 'Accept-Language: en' http://127.0.0.1:8080/nothing-here)

@@ -33,9 +33,9 @@ describe('themes and accents', () => {
         const rule = block(selectorFor(theme.id, a.id, i === 0));
         expect(rule['--accent']).toBe(a.ink);
         expect(rule['--on-accent']).toBe(onFill(theme, a.ink));
-        // Large type and fills need 3:1; every ink here clears 4, most clear 4.5.
-        expect(contrast(a.ink, theme.ground)).toBeGreaterThanOrEqual(4.2);
-        expect(contrast(onFill(theme, a.ink), a.ink)).toBeGreaterThanOrEqual(4.2);
+        // Accents set small type too (labels, hints), so every ink clears the 4.5:1 body-text bar.
+        expect(contrast(a.ink, theme.ground)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(onFill(theme, a.ink), a.ink)).toBeGreaterThanOrEqual(4.5);
       });
     }
   }

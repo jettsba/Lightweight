@@ -95,7 +95,7 @@ export function suggest(def: ExerciseDef, last: PastLog | ExerciseLog | null): S
   if (lastWeight === null) return { kind: 'first', weight: def.initialWeight };
 
   if (firstLow) {
-    // "Первый подход ниже нижней границы → вес тяжёлый, снимай 5–10%." RPT: "−2,5 кг".
+    // "Первый подход ниже нижней границы → вес тяжелый, снимай 5–10%." RPT: "−2,5 кг".
     const cut = def.scheme === 'rpt' ? lastWeight - def.step : Math.min(roundTo(lastWeight * 0.925, def.step), lastWeight - def.step);
     return { kind: 'too_heavy', weight: Math.max(0, roundTo(cut, def.step)), from: lastWeight };
   }

@@ -354,9 +354,9 @@ function SettingsTab() {
               </a>
             </div>
             <p className="colophon-line">
-              Lightweight! by{' '}
+              {/* The whole credit is the link; only the name lights up. */}
               <a href={AUTHOR_URL} target="_blank" rel="noopener noreferrer">
-                jettsba
+                Lightweight! by <span className="colophon-name">jettsba</span>
               </a>
               <span className="colophon-sep" aria-hidden="true" />
               <span className="num" onClick={onVersionTap}>

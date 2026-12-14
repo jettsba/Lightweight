@@ -1,44 +1,177 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" content="#0b0a09" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#ece5d4" media="(prefers-color-scheme: light)" />
-    <title>Lightweight! — a strength training log</title>
-    <meta name="description" content="A strength training log: your plan, your sets, your weights going up. More here soon." />
-    <link rel="canonical" href="{{SITE}}/en/" />
-    <link rel="alternate" hreflang="ru" href="{{SITE}}/" />
-    <link rel="alternate" hreflang="en" href="{{SITE}}/en/" />
-    <link rel="alternate" hreflang="x-default" href="{{SITE}}/en/" />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content="Lightweight! — a strength training log" />
-    <meta property="og:description" content="A strength training log: your plan, your sets, your weights going up. More here soon." />
-    <meta property="og:url" content="{{SITE}}/en/" />
-    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
-    <link rel="icon" href="/favicon-192.png" sizes="192x192" type="image/png" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="preload" href="/fonts/tektur-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/landing.css" />
-    <script src="/lang.js" defer></script>
-  </head>
-  <body>
-    <header class="top">
-      <a class="mark" href="/en/">LIGHTWEIGHT</a>
-      <nav class="langs" aria-label="Language">
-        <a href="/" hreflang="ru" lang="ru" data-lang="ru">RU</a>
-        <a href="/en/" hreflang="en" lang="en" data-lang="en" aria-current="page">EN</a>
-      </nav>
-    </header>
-    <main>
-      <h1>LIGHT<span>WEIGHT</span></h1>
-      <p class="lede">A strength training log. Your plan, your sets, your weights going up. More here soon.</p>
-      <a class="go" href="{{APP}}/?lang=en">OPEN THE APP <span aria-hidden="true">→</span></a>
-    </main>
-    <footer class="foot">
-      <span>© 2026 Lightweight!</span>
-      <span>lightweight.lol</span>
-    </footer>
-  </body>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Lightweight! — strength training log: plan, weights, progression</title>
+<meta name="description" content="A strength training log with no fluff: your plan for the week, last time’s weights filled in, a set in one tap and a card that tells you when to add weight. Log, charts, body measurements." />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+<meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#0b0a09" />
+<meta name="application-name" content="Lightweight!" />
+<meta name="apple-mobile-web-app-title" content="Lightweight!" />
+<meta name="format-detection" content="telephone=no" />
+<meta name="author" content="jettsba" />
+<link rel="canonical" href="{{SITE}}/en/" />
+<link rel="alternate" hreflang="en" href="{{SITE}}/en/" />
+<link rel="alternate" hreflang="ru" href="{{SITE}}/" />
+<link rel="alternate" hreflang="x-default" href="{{SITE}}/en/" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Lightweight!" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:locale:alternate" content="ru_RU" />
+<meta property="og:title" content="LIGHTWEIGHT, BABY! — a strength training log" />
+<meta property="og:description" content="A strength training log with no fluff: your plan for the week, last time’s weights filled in, a set in one tap and a card that tells you when to add weight. Log, charts, body measurements." />
+<meta property="og:url" content="{{SITE}}/en/" />
+<meta property="og:image" content="{{SITE}}/og/landing-en.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="LIGHTWEIGHT, BABY! Lightweight!, a strength training log" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="LIGHTWEIGHT, BABY! — a strength training log" />
+<meta name="twitter:description" content="A strength training log with no fluff: your plan for the week, last time’s weights filled in, a set in one tap and a card that tells you when to add weight. Log, charts, body measurements." />
+<meta name="twitter:image" content="{{SITE}}/og/landing-en.png" />
+<meta name="twitter:image:alt" content="LIGHTWEIGHT, BABY! Lightweight!, a strength training log" />
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+<link rel="icon" href="/favicon-192.png" sizes="192x192" type="image/png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="preload" href="/fonts/tektur-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="/fonts/tektur-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
+<script src="/gate.js"></script>
+<meta name="lw:app" content="{{APP}}/?lang=en" />
+<link rel="stylesheet" href="/landing.css" />
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"{{SITE}}/#site","name":"Lightweight!","alternateName":"Lightweight","url":"{{SITE}}/","inLanguage":["ru","en"]},{"@type":"WebPage","@id":"{{SITE}}/en/#page","url":"{{SITE}}/en/","name":"Lightweight! — strength training log: plan, weights, progression","description":"A strength training log with no fluff: your plan for the week, last time’s weights filled in, a set in one tap and a card that tells you when to add weight. Log, charts, body measurements.","inLanguage":"en","isPartOf":{"@id":"{{SITE}}/#site"},"about":{"@id":"{{SITE}}/#app"},"primaryImageOfPage":"{{SITE}}/og/landing-en.png"},{"@type":"WebApplication","@id":"{{SITE}}/#app","name":"Lightweight!","url":"{{APP}}/","applicationCategory":"HealthApplication","applicationSubCategory":"Strength training log","operatingSystem":"Web, iOS, Android, Windows, macOS","browserRequirements":"Requires JavaScript","inLanguage":["ru","en"],"image":"{{SITE}}/og/landing-en.png","description":"A strength training log with no fluff: your plan for the week, last time’s weights filled in, a set in one tap and a card that tells you when to add weight. Log, charts, body measurements.","author":{"@type":"Person","name":"jettsba","url":"https://t.me/casheaterr"}}]}</script>
+</head>
+<body>
+<div id="app">
+  <div class="under" id="under" aria-hidden="true">
+    <div class="uin">
+      <ul class="ulinks">
+        <li><a href="/en/privacy/"><span>PRIVACY</span><svg class="ch" viewBox="0 0 24 24"><path d="M8.5 4.5l7.5 7.5-7.5 7.5"/></svg></a></li>
+        <li><a href="/en/terms/"><span>TERMS OF USE</span><svg class="ch" viewBox="0 0 24 24"><path d="M8.5 4.5l7.5 7.5-7.5 7.5"/></svg></a></li>
+        <li><a href="/en/consent/"><span>CONSENT TO DATA PROCESSING</span><svg class="ch" viewBox="0 0 24 24"><path d="M8.5 4.5l7.5 7.5-7.5 7.5"/></svg></a></li>
+        <li><button class="lsw" type="button" lang="ru">ПЕРЕКЛЮЧИТЬ НА РУССКИЙ</button></li>
+      </ul>
+      <a class="sign" id="sign" href="https://t.me/casheaterr" target="_blank" rel="author noopener"><small>CRAFTED BY</small><b class="d">JETTSBA</b></a>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+
+    <section class="cd on" id="hero" data-next="ЧТО ВНУТРИ"><div class="in">
+      <h1 class="d words" id="words" lang="en"><span class="l1" id="l1"><span class="w w1">LIGHT</span><span class="w w2">WEIGHT</span></span><span class="l2"><span class="w w3">BABY!</span></span></h1>
+      <div class="rigbox"><div class="rig" id="rig" aria-hidden="true">
+        <span class="shaft"></span>
+        <span class="collar"></span>
+        <span class="sleeve" id="sleeve"></span>
+      </div></div>
+      <p class="desc"><b>YOUR STRENGTH TRAINING LOG.</b><span>NO FLUFF: THE PLAN, THE WEIGHTS, A&nbsp;LOG WITH HISTORY — AND&nbsp;GUTS.</span></p>
+      <button class="skip" id="skip" type="button">TAP TO SKIP</button>
+    </div></section>
+
+    <section class="cd" data-next="ВЕС" data-t-next="n2" id="c-plan"><div class="in">
+      <div class="cp">
+      <h2 class="d ghost">OPEN IT. DONE.</h2>
+      <p class="sub">TODAY’S DAY IS ALREADY PICKED AND LAST WEEK’S WEIGHTS ARE ALREADY IN. ALL THAT’S LEFT IS LOGGING YOUR SETS.</p>
+      </div>
+      <div class="wd">
+      <div class="days" id="days">
+        <button class="day sel" data-d="A"><b class="num">A</b><span>CHEST<br>TRICEPS</span></button>
+        <button class="day" data-d="B"><b class="num">B</b><span>BACK<br>BICEPS</span></button>
+        <button class="day" data-d="C"><b class="num">C</b><span>SHOULDERS<br>LEGS</span></button>
+      </div>
+      <ul class="rows dl" id="dlist"></ul>
+      </div>
+    </div></section>
+
+    <section class="cd" data-next="ЖУРНАЛ" data-t-next="n3" id="c-weight"><div class="in">
+      <div class="cp">
+      <h2 class="d ghost">IT TELLS YOU WHAT TO LOAD</h2>
+      <p class="sub">TAP THE REPS AND HOW IT FELT. NEXT TIME THE CARD SAYS: GO UP, HOLD OR DROP THE WEIGHT.</p>
+      </div>
+      <div class="wd">
+      <div class="card" id="demoCard">
+        <h3 class="d nm">BENCH PRESS</h3>
+        <div class="tg"><span>FLAT BARBELL · 3 × 8–10</span></div>
+        <div class="set"><span class="mut">1</span><b class="num wt">60<i>KG</i></b><span class="t">8–10</span><button class="rep num" data-r="10">10</button></div>
+        <div class="set"><span class="mut">2</span><b class="num wt">60<i>KG</i></b><span class="t">8–10</span><button class="rep num ping" data-r="9">9</button></div>
+        <div class="set"><span class="mut">3</span><b class="num wt">60<i>KG</i></b><span class="t">8–10</span><button class="rep num" data-r="8">8</button></div>
+        <div class="feel" id="feel"><button class="lt" data-f="lt"><i></i><b>LIGHT</b></button><button class="hv" data-f="hv"><i></i><b>HEAVY</b></button></div>
+        <div class="adv" id="adv"></div>
+      </div>
+      </div>
+    </div></section>
+
+    <section class="cd" data-next="ТЕЛО" data-t-next="n4" id="c-log"><div class="in">
+      <div class="cp">
+      <h2 class="d ghost">IT ALL STAYS IN THE LOG</h2>
+      <p class="sub">EVERY SESSION, EVERY SET&nbsp;— INTO THE LOG AND ONTO THE CHARTS.</p>
+      </div>
+      <div class="wd">
+      <div class="tabs" id="tabs"><button class="sel" data-k="top">TOP SET</button><button data-k="rm">EST. 1RM</button><button data-k="vol">VOLUME</button></div>
+      <svg class="chart" id="chart" viewBox="0 0 320 150" aria-hidden="true"></svg>
+      <div class="exp">
+        <div class="file"><span>EXPORT THE LOG</span><div class="tbl"><i>DATE</i><i>EXERCISE</i><i>SET</i><i>KG</i><i>REPS</i><b class="num">09.12</b><b class="num">BENCH PRESS</b><b class="num">1</b><b class="num">70</b><b class="num">9</b><b class="num">09.12</b><b class="num">BENCH PRESS</b><b class="num">2</b><b class="num">70</b><b class="num">8</b><b class="num">09.12</b><b class="num">INCLINE DB PRESS</b><b class="num">1</b><b class="num">34</b><b class="num">10</b></div></div>
+        <div class="fmt"><b class="num">CSV<svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v16M5 12l7 7 7-7"/></svg></b><b class="num">JSON<svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v16M5 12l7 7 7-7"/></svg></b></div>
+      </div>
+      </div>
+    </div></section>
+
+    <section class="cd" data-next="ПОДЕЛИТЬСЯ" data-t-next="n5" id="c-body"><div class="in">
+      <div class="cp">
+      <h2 class="d ghost">BODY&nbsp;— RIGHT HERE</h2>
+      <p class="sub">LOG WEIGHT AND MEASUREMENTS IN ONE TAP&nbsp;— THEY GO TO THE LOG TOO. ALL OF THE PROGRESS IN ONE PLACE.</p>
+      </div>
+      <div class="wd">
+      <div class="bwl"><span>BODY WEIGHT</span><b class="num" id="bwv">130<small>КГ</small></b></div>
+      <div class="figbox"><svg class="fig" id="fig" viewBox="0 0 380 446" aria-hidden="true"></svg></div>
+      </div>
+    </div></section>
+
+    <section class="cd" data-next="СТАРТ" data-t-next="n6" data-enter="code" id="c-share"><div class="in">
+      <div class="cp">
+      <h2 class="d ghost">A PLAN BY CODE</h2>
+      <p class="sub sp">BUILD A PLAN FOR A CLIENT OR SHARE YOURS WITH A FRIEND. IT’S ADDED BY CODE OR LINK.</p>
+      </div>
+      <div class="wd">
+      <div class="tk">
+        <div class="stub">
+          <div class="code num" id="code"><b>4</b><b>8</b><b>2</b><b>9</b><b>1</b><b>3</b><b>7</b></div></div>
+        <div class="perf"></div>
+        <div class="plan">
+          <h3 class="d">THE GOLDEN SPLIT</h3>
+          <div class="by">BY JETTSBA · 3 DAYS · 18 EXERCISES</div>
+          <div class="pd"><span><b class="num">A</b><span>CHEST TRICEPS</span></span><span><b class="num">B</b><span>BACK BICEPS</span></span><span><b class="num">C</b><span>SHOULDERS LEGS</span></span></div>
+          <span class="add">ADD TO MY PLANS</span>
+        </div>
+      </div>
+      </div>
+    </div></section>
+
+    <section class="cd" id="fin"><div class="in">
+      <h2 class="d fin-h">THE BAR IS 20&nbsp;KG. THE REST IS ON&nbsp;YOU.</h2>
+      <div class="barbox"><div class="bar0" id="bar0" aria-hidden="true">
+        <span class="shaft"></span>
+        <span class="collar"></span>
+        <span class="sleeve" id="sleeve0"></span>
+      </div></div>
+      <a class="go dith" id="goB" href="{{APP}}/?lang=en"><span>LIGHTWEIGHT, BABY!</span><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4.5l7.5 7.5-7.5 7.5"/></svg></a>
+    </div></section>
+  </div>
+
+  <div class="hd" id="hd">
+    <div class="bg"></div>
+    <div class="row">
+      <button class="logo d" id="hdLogo" aria-label="Lightweight!" lang="en"><span class="ghost">LIGHTWEIGHT!</span></button>
+      <button class="lsw" type="button" lang="ru">ПЕРЕКЛЮЧИТЬ НА РУССКИЙ</button>
+      <a class="open" id="hdOpen" href="{{APP}}/?lang=en"><span>START</span> <svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4.5l7.5 7.5-7.5 7.5"/></svg></a>
+    </div>
+    <div class="seg" id="seg"></div>
+  </div>
+
+  <div class="ft" id="ft"><div class="fb hero" id="fb"><a class="fbtn red" id="fl" href="{{APP}}/?lang=en"></a><a class="fbtn" id="fr" href="#" role="button"></a></div></div>
+</div>
+<script src="/landing.js"></script>
+</body>
 </html>

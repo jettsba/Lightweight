@@ -1,0 +1,48 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>OG glyph atlas</title>
+<style>
+  @font-face { font-family: 'Tektur Variable'; src: url(/landing/fonts/tektur-latin.woff2) format('woff2-variations'); font-weight: 400 900; font-stretch: 75% 100%; unicode-range: U+0000-00FF, U+2010-2027, U+2190-2199, U+00D7; }
+  @font-face { font-family: 'Tektur Variable'; src: url(/landing/fonts/tektur-cyrillic.woff2) format('woff2-variations'); font-weight: 400 900; font-stretch: 75% 100%; unicode-range: U+0400-045F; }
+  body { font-family: 'Tektur Variable'; }
+</style>
+<p style="font-weight:900;font-stretch:75%">ЖЕ AW 0</p>
+<p style="font-weight:500">ЖЕ aw 0</p>
+<script>
+// Called by scripts/og-font.cjs: draws each character once per setting into a strip and returns
+// the alpha bytes with their metrics. Server-side PNG text (server/og.ts) is built from these.
+window.buildAtlas = async (specs) => {
+  await document.fonts.ready;
+  for (const s of specs) await document.fonts.load(`${s.weight} ${s.px}px "Tektur Variable"`, s.chars);
+  return specs.map((s) => {
+    const c = document.createElement('canvas');
+    const x = c.getContext('2d');
+    const font = () => {
+      x.font = `${s.weight} ${s.px}px "Tektur Variable"`;
+      x.fontStretch = s.stretch;
+      x.textBaseline = 'alphabetic';
+    };
+    font();
+    const chars = [...new Set(s.chars)];
+    const h = Math.ceil(s.px * 1.12);
+    const base = Math.round(s.px * 0.9);
+    const glyphs = {};
+    let total = 0;
+    for (const ch of chars) {
+      const adv = x.measureText(ch).width;
+      const w = Math.ceil(adv) + 4;
+      glyphs[ch] = { x: total, w, adv: Math.round(adv * 100) / 100 };
+      total += w;
+    }
+    c.width = total;
+    c.height = h;
+    font();
+    x.fillStyle = '#fff';
+    for (const ch of chars) x.fillText(ch, glyphs[ch].x + 2, base);
+    const data = x.getImageData(0, 0, total, h).data;
+    const alpha = new Array(total * h);
+    for (let i = 0; i < total * h; i++) alpha[i] = data[i * 4 + 3];
+    return { name: s.name, px: s.px, h, base, width: total, glyphs, alpha };
+  });
+};
+</script>

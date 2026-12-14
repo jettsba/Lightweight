@@ -1,0 +1,116 @@
+@font-face { font-family: 'Tektur'; font-weight: 400 900; font-stretch: 75% 100%; font-display: swap; src: url(/fonts/tektur-latin.woff2) format('woff2-variations'); }
+@font-face { font-family: 'Tektur'; font-weight: 400 900; font-stretch: 75% 100%; font-display: swap; src: url(/fonts/tektur-cyrillic.woff2) format('woff2-variations'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+:root { --vw: 100vw; --ground: #0b0a09; --fg: #e9e1cd; --muted: #aaa294; --line: rgba(233,225,205,.3); --line-2: rgba(233,225,205,.16); --accent: #dd3e30; --on-accent: #0b0a09; --gutter: 20px; --col: 640px;
+  --font: 'Tektur', 'Arial Narrow', system-ui, sans-serif; --safe-t: env(safe-area-inset-top); --safe-b: env(safe-area-inset-bottom); }
+* { box-sizing: border-box; }
+html { background: var(--ground); color: var(--fg); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: var(--font); font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.u { text-transform: uppercase; letter-spacing: .05em; font-weight: 500; font-size: 13px; }
+.d { font-weight: 900; font-stretch: 75%; font-variation-settings: 'wdth' 75; letter-spacing: 0; line-height: .86; text-transform: uppercase; }
+.ch { flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: square; stroke-linejoin: miter; }
+
+
+.top { position: sticky; top: 0; z-index: 5; background: var(--ground); box-shadow: inset 0 -1px 0 var(--line-2); padding-top: var(--safe-t); }
+.top .row { max-width: var(--col); margin: 0 auto; height: 60px; padding: 0 var(--gutter); display: flex; align-items: center; justify-content: space-between; }
+.top .mark { font-size: 28px; text-decoration: none; }
+/* the landing's header: the word left, the red start right */
+.top .open { height: 40px; padding: 0 14px; display: flex; align-items: center; gap: 10px; background: var(--accent); color: var(--on-accent); text-decoration: none;
+  text-transform: uppercase; font-weight: 700; font-size: 12px; letter-spacing: .05em; }
+.top .open:active { transform: scale(.97); }
+
+main { max-width: var(--col); margin: 0 auto; padding: 36px var(--gutter) 40px; }
+h1 { font-size: min(11vw, 64px); hyphens: manual; overflow-wrap: normal; margin: 0 0 14px; text-wrap: balance; }
+.upd { color: var(--muted); margin: 0 0 28px; }
+.lead { font-size: 17px; line-height: 1.55; margin: 0 0 8px; padding: 16px 0 18px; box-shadow: inset 0 1.5px 0 var(--line), inset 0 -1.5px 0 var(--line-2); }
+section { padding: 22px 0 6px; box-shadow: inset 0 -1.5px 0 var(--line-2); }
+section h2 { display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px; font-size: 26px; }
+section h2 b { color: var(--muted); font-size: 18px; min-width: 26px; font-variant-numeric: tabular-nums; }
+section p, section li { margin: 0 0 12px; color: color-mix(in srgb, var(--fg) 88%, var(--muted)); }
+section ul { margin: 0 0 12px; padding: 0; list-style: none; }
+section li { position: relative; padding-left: 20px; }
+section li::before { content: ''; position: absolute; left: 2px; top: .62em; width: 7px; height: 7px; background: var(--accent); }
+section b.k { color: var(--fg); font-weight: 700; }
+.todo { color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); padding: 0 6px; white-space: nowrap; }
+
+/* the footer is the landing's underlay: bone grain on ink, boiling in hard steps */
+.foot { position: relative; max-width: none; padding: 8px 0 calc(28px + var(--safe-b)); margin-top: 24px; }
+.foot::before { content: ''; position: absolute; inset: 0; background: var(--fg); opacity: .16; pointer-events: none;
+  -webkit-mask-image: url(/img/grain-w-50.png); mask-image: url(/img/grain-w-50.png); -webkit-mask-size: 52px; mask-size: 52px; animation: static 480ms steps(1, end) infinite; }
+@keyframes static {
+  0% { -webkit-mask-position: 0 0; mask-position: 0 0; }
+  25% { -webkit-mask-position: -17px 9px; mask-position: -17px 9px; }
+  50% { -webkit-mask-position: 11px -23px; mask-position: 11px -23px; }
+  75% { -webkit-mask-position: -29px -5px; mask-position: -29px -5px; }
+}
+.foot > * { position: relative; max-width: var(--col); margin-left: auto; margin-right: auto; padding-left: var(--gutter); padding-right: var(--gutter); }
+.foot nav a { display: flex; align-items: center; justify-content: space-between; height: 44px; text-decoration: none; box-shadow: inset 0 -1.5px 0 var(--line-2); }
+.foot nav a[aria-current] { color: var(--accent); }
+.foot nav .ch { color: var(--muted); }
+/* the language: the other one, in its own words, underlined like a link */
+.lsw { display: flex; align-items: center; justify-content: center; width: 100%; height: 44px; font-size: 11px; letter-spacing: .05em; color: var(--fg); opacity: .38;
+  text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; box-shadow: inset 0 -1.5px 0 var(--line-2); }
+.foot .lsw { width: calc(100% - var(--gutter) * 2); max-width: calc(var(--col) - var(--gutter) * 2); padding: 0; }
+.sign { display: block; margin-top: 30px; text-decoration: none; }
+.sign small { display: block; font-size: 10px; color: color-mix(in srgb, var(--fg) 34%, transparent); margin-bottom: 4px; }
+.sign b { display: inline-block; font-size: 60px; line-height: .8; white-space: nowrap; color: var(--ground);
+  text-shadow: .035em .03em 0 color-mix(in srgb, var(--fg) 34%, transparent); }
+@media (prefers-reduced-motion: reduce) { .foot::before { animation: none; } }
+
+/* the house selection and focus (src/styles/app.css) */
+::selection { background: var(--accent); color: var(--on-accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+:focus:not(:focus-visible) { outline: none; }
+/* the switch in the footer reads in full white, like the links; the header's copy is the desk's */
+.foot .lsw { opacity: 1; }
+.top .lsw { display: none; }
+
+/* desk: header and footer as wide as the landing's; the text keeps its reading measure */
+@media (min-width: 1024px) and (min-height: 560px) {
+  .top .row { max-width: 1240px; height: 68px; padding: 0 56px; }
+  .top .mark { font-size: 36px; }
+  .top .open { height: 44px; padding: 0 26px; gap: 14px; font-size: 13px; }
+  .top .lsw { display: flex; width: auto; height: 44px; margin: 0 10px 0 auto; padding: 0 12px; font-size: 12px; text-decoration: none; box-shadow: none; }
+  /* the footer: the links on the left, the name on the right as tall as they are, its foot on their last rule */
+  .foot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(48px, 6vw, 112px); align-items: end;
+    padding: 24px max(56px, calc((var(--vw) - 1240px) / 2 + 56px)); }
+  .foot > * { max-width: none; margin: 0; padding: 0; }
+  .foot nav { grid-column: 1; grid-row: 1; }
+  .foot nav a { height: 52px; font-size: 14px; }
+  .foot .lsw { display: none; }
+  .sign { grid-column: 2; grid-row: 1; justify-self: end; margin: 0; }
+  .sign b { vertical-align: bottom; position: relative; top: .054em; }
+}
+/* ── 404: a poster — the number across the whole column, a rule, the line and the way back ──
+   the group sits in the middle of a screen that is at least the large viewport tall, so the
+   footer always starts below the fold, toolbars or not */
+:root { --zh: 100lvh; }
+/* the strip past the small viewport (under a phone's toolbar) goes to the bottom padding, so the group
+   centres on what is actually seen between the header and the toolbar */
+main.nf { min-height: calc(var(--zh) - 60px - var(--safe-t)); display: flex; flex-direction: column; justify-content: center; padding-top: 32px; padding-bottom: max(48px, var(--zh) - 100svh + 16px); }
+/* doc.js sets the size so the three figures run the column edge to edge */
+.nf-n { margin: 0; font-size: min(56vw, 34svh); line-height: .78; text-wrap: nowrap; width: max-content; max-width: none; }
+.nf-t { margin-top: 26px; padding-top: 16px; box-shadow: inset 0 1.5px 0 var(--line); }
+.nf-t p { margin: 0; font-size: 16px; line-height: 1.5; color: color-mix(in srgb, var(--fg) 88%, var(--muted)); }
+/* on a phone the way back sits apart, nearer the thumb */
+.nf-go { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: clamp(40px, 12svh, 104px); }
+.nf-go a { height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px; text-decoration: none; font-weight: 700; font-size: 13px; box-shadow: inset 0 0 0 2px var(--line); }
+.nf-go a.hot { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+.nf-go a:active { transform: scale(.98); }
+@media (min-width: 1024px) and (min-height: 560px) {
+  /* the row under the rule keeps the landing's columns: the line on the left, the way back on the right */
+  main.nf { --cg: clamp(48px, 6vw, 112px); max-width: 1240px; padding: 48px 56px 64px; min-height: calc(var(--zh) - 68px - var(--safe-t)); }
+  .nf-t { margin-top: 40px; padding-top: 24px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: var(--cg); align-items: center; }
+  .nf-t p { font-size: 18px; max-width: 26ch; }
+  .nf-go { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin: 0; }
+  .nf-go a { height: 64px; font-size: 14px; }
+}
+@media (min-width: 1800px) and (min-height: 1000px) { body { zoom: 1.2; } :root { --vw: calc(100vw / 1.2); --zh: calc(100lvh / 1.2); } }
+@media (min-width: 2300px) and (min-height: 1250px) { body { zoom: 1.5; } :root { --vw: calc(100vw / 1.5); --zh: calc(100lvh / 1.5); } }
+@media (min-width: 3000px) and (min-height: 1650px) { body { zoom: 2; } :root { --vw: calc(100vw / 2); --zh: calc(100lvh / 2); } }
+@media (hover: hover) and (pointer: fine) {
+  .foot nav a:hover span, .lsw:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
+  .foot nav a:hover .ch { color: var(--fg); }
+  .top .lsw:hover { opacity: 1; }
+}

@@ -21,10 +21,10 @@ export function localDate(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** How an exercise name is matched across plans: case, spacing and ё/е do not make a new
+/** How an exercise name is matched across plans: case, spacing and yo/е do not make a new
  *  exercise. Computed here, never in SQL — SQLite's lower() does not fold Cyrillic. */
 export function nameKey(name: string): string {
-  return name.normalize('NFKC').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+  return name.normalize('NFKC').toLowerCase().replace(/\u0451/g, 'е').replace(/\s+/g, ' ').trim();
 }
 
 export function exercisesFor(exercises: ExerciseDef[], dayCode: string): ExerciseDef[] {

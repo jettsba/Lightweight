@@ -204,7 +204,7 @@ unchanged, every snapshot column non-null, `foreign_key_check` empty, `integrity
   counts reps only. RPT requires `reps`.
 
 ### 3.2 Finding "last time"
-`nameKey(name) = name.normalize('NFKC').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim()`,
+`nameKey(name) = name.normalize('NFKC').toLowerCase().replace(/е/g, 'е').replace(/\s+/g, ' ').trim()`,
 computed in JS (SQLite's `lower()` does not fold Cyrillic).
 
 Progress belongs to the plan it was made on. For a card, in order:

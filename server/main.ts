@@ -5,7 +5,9 @@ import { createHash, randomBytes } from 'node:crypto';
 import { resolveSession } from '../api/auth.ts';
 import { COOKIE, hashToken, readCookie } from './auth.ts';
 import { type Env, handle } from '../api/index.ts';
+import { sharedPlan } from '../api/plans.ts';
 import { BOT_UA, type Hosts, landingLang, type Lang, siteOf } from './hosts.ts';
+import { ogRenderer } from './og.ts';
 import { scheduleBackup } from './backup.ts';
 import { makeMailer } from './mail.ts';
 import { openDatabase } from './db.ts';
@@ -19,6 +21,8 @@ const CLIENT_DIR = resolve(process.env.CLIENT_DIR ?? './dist/client');
 const LANDING_DIR = resolve(process.env.LANDING_DIR ?? './landing');
 // The admin's own build (vite.admin.config.ts), served on admin.* to the owner and nobody else.
 const ADMIN_DIR = resolve(process.env.ADMIN_DIR ?? './dist/admin');
+// The glyph atlases link previews are set in (server/og.ts).
+const og = ogRenderer(resolve(process.env.OG_FONT_DIR ?? './server/og-font'));
 const MIGRATIONS_DIR = resolve(process.env.MIGRATIONS_DIR ?? './migrations');
 const BACKUP_AT = process.env.BACKUP_AT ?? '04:00';
 const PRODUCTION = process.env.NODE_ENV === 'production';
@@ -70,6 +74,7 @@ const TYPES: Record<string, string> = {
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
   '.map': 'application/json; charset=utf-8',
 };
 
@@ -189,10 +194,91 @@ function serveLanding(req: IncomingMessage, res: ServerResponse, pathname: strin
     sendHtml(res, 200, landingPage('en/index.html'));
     return;
   }
+  // Its other pages are folders with an index (/privacy/, /en/privacy/), linked with the slash.
+  if (/^\/(en\/)?[a-z-]+\/?$/.test(pathname)) {
+    const dir = pathname.replace(/\/?$/, '/');
+    const page = resolveIn(LANDING_DIR, `${dir}index.html`);
+    if (page) {
+      if (dir !== pathname) res.writeHead(301, { location: dir }).end();
+      else sendHtml(res, 200, landingPage(`${dir.slice(1)}index.html`));
+      return;
+    }
+  }
+  const pic = /^\/og\/landing-(ru|en)\.png$/.exec(pathname);
+  if (pic) {
+    sendPng(res, og.landing(pic[1] as Lang, HOSTS.landing));
+    return;
+  }
   // Its own files, never its page templates by name.
   const file = extname(pathname) !== '.html' ? resolveIn(LANDING_DIR, pathname) : null;
   if (file) sendFile(res, file, pathname.startsWith('/fonts/'));
   else notFound(req, res);
+}
+
+function sendPng(res: ServerResponse, png: Buffer) {
+  res.writeHead(200, { 'content-type': 'image/png', 'content-length': png.length, 'cache-control': 'public, max-age=86400' });
+  res.end(png);
+}
+
+const SHELL_TEXT = {
+  ru: { title: 'Lightweight! — дневник силовых тренировок', desc: 'План, подходы в одно касание и подсказка, когда пора повышать вес.', plan: 'план тренировок в Lightweight!' },
+  en: { title: 'Lightweight! — a strength training log', desc: 'Your plan, a set in one tap, and a nudge when it is time to add weight.', plan: 'a training plan on Lightweight!' },
+};
+const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+/** A public plan by its code, or null: private and unknown codes look the same, as in the API. */
+async function planOf(code: string) {
+  try {
+    return (await sharedPlan(db, code)).doc;
+  } catch {
+    return null;
+  }
+}
+
+/** The app's page with its link preview filled in: a shared plan's own name and picture at /p/<code>. */
+async function shell(req: IncomingMessage, pathname: string): Promise<string> {
+  const html = readFileSync(join(CLIENT_DIR, 'index.html'), 'utf8');
+  const lang = langOf(req);
+  const t = SHELL_TEXT[lang];
+  let title = t.title;
+  let desc = t.desc;
+  let image = `${APP_ORIGIN}/og/app-${lang}.png`;
+  const code = /^\/p\/(\d{7})\/?$/.exec(pathname)?.[1];
+  const plan = code ? await planOf(code) : null;
+  if (code && plan) {
+    title = `${plan.name} — ${t.plan}`;
+    desc = (plan.description || plan.days.map((d) => d.title).filter(Boolean).join(' · ')).slice(0, 200);
+    image = `${APP_ORIGIN}/og/p/${code}.png`;
+  }
+  return html
+    .replaceAll('{{OG_TITLE}}', attr(title))
+    .replaceAll('{{OG_DESC}}', attr(desc))
+    .replaceAll('{{OG_URL}}', attr(`${APP_ORIGIN}${pathname}`))
+    .replaceAll('{{OG_IMAGE}}', attr(image));
+}
+
+/** The app's own previews: the generic one, and a shared plan's. */
+async function serveAppOg(res: ServerResponse, pathname: string): Promise<boolean> {
+  const app = /^\/og\/app-(ru|en)\.png$/.exec(pathname);
+  if (app) {
+    sendPng(res, og.landing(app[1] as Lang, HOSTS.app));
+    return true;
+  }
+  const code = /^\/og\/p\/(\d{7})\.png$/.exec(pathname)?.[1];
+  if (!code) return false;
+  const plan = await planOf(code);
+  if (!plan) sendPng(res, og.landing('en', HOSTS.app));
+  else
+    sendPng(
+      res,
+      og.plan({
+        name: plan.name,
+        days: plan.days.length,
+        exercises: plan.days.reduce((n, d) => n + d.items.length, 0),
+        url: `${HOSTS.app}/p/${code}`,
+      }),
+    );
+  return true;
 }
 
 /** The owner, signed in: the session cookie of the bare domain reaches admin.* (COOKIE_DOMAIN). */
@@ -262,7 +348,7 @@ async function insider(req: IncomingMessage): Promise<boolean> {
 
 const clip = (v: unknown, n: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null);
 
-/** A view of the landing or a tap on "open the app", sent by landing/lang.js. Always 204. */
+/** A view of the landing or a tap on "open the app", sent by landing/landing.js. Always 204. */
 async function recordHit(req: IncomingMessage, res: ServerResponse) {
   // The body first: once the response has ended, the request stream is no longer there to read.
   let b: Record<string, unknown> | null = null;
@@ -350,18 +436,18 @@ const server = createServer((req, res) => {
         res.writeHead(405, { allow: 'GET, HEAD' }).end('Method not allowed');
         return;
       }
-      const asset = resolveAsset(pathname);
+      if (pathname.startsWith('/og/') && (await serveAppOg(res, pathname))) return;
+      const asset = pathname === '/index.html' ? null : resolveAsset(pathname);
       if (asset) {
         sendFile(res, asset, pathname.startsWith('/assets/'));
         return;
       }
-      // Every other path is a client route: hand back the shell.
-      const shell = join(CLIENT_DIR, 'index.html');
-      if (!existsSync(shell)) {
+      // Every other path is a client route: hand back the shell, its link preview filled in.
+      if (!existsSync(join(CLIENT_DIR, 'index.html'))) {
         res.writeHead(500, { 'content-type': 'text/plain' }).end('Client build missing. Run npm run build.');
         return;
       }
-      sendFile(res, shell, false);
+      sendHtml(res, 200, await shell(req, pathname));
     } catch (e) {
       console.error(`${req.method} ${pathname} failed`, e);
       if (!res.headersSent) res.writeHead(500, { 'content-type': 'application/json' });

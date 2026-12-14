@@ -22,6 +22,7 @@ ENV NODE_ENV=production \
     CLIENT_DIR=/app/client \
     LANDING_DIR=/app/landing \
     ADMIN_DIR=/app/admin \
+    OG_FONT_DIR=/app/og-font \
     MIGRATIONS_DIR=/app/migrations
 WORKDIR /app
 COPY --from=build /app/dist/server ./
@@ -31,6 +32,8 @@ COPY --from=build /app/dist/admin ./admin
 COPY migrations ./migrations
 # The landing is static and served as is: nothing to build.
 COPY landing ./landing
+# Tektur as glyph atlases, for the link previews the server draws (server/og.ts).
+COPY server/og-font ./og-font
 
 # The database lives on a volume owned by the unprivileged user the image already ships.
 RUN mkdir -p /data && chown -R node:node /data /app

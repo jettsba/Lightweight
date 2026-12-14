@@ -1,11 +1,13 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
-import { errText, useT } from '../lib/i18n';
+import { errText, useLang, useT } from '../lib/i18n';
 import { useApp } from '../lib/store';
 import lever from '../assets/dither/lever-worm.png';
 import speck from '../assets/dither/speck.png';
 
 const RESEND_SEC = 30;
+/** The legal pages live on the landing, one set per language. */
+const SITE = 'https://lightweight.lol';
 
 /**
  * One screen, two steps, and the keyboard never drops between them: the email field is
@@ -20,6 +22,8 @@ export function SignIn() {
   const t = useT();
   const [step, setStep] = useState<'email' | 'code'>('email');
   const [email, setEmail] = useState('');
+  const [agreed, setAgreed] = useState(false);
+  const lang = useLang((s) => s.lang);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +39,7 @@ export function SignIn() {
 
   async function sendCode(e?: FormEvent) {
     e?.preventDefault();
-    if (busy || !email.trim()) return;
+    if (busy || !email.trim() || !agreed) return;
     setBusy(true);
     setError(null);
     try {
@@ -73,6 +77,8 @@ export function SignIn() {
     // Six digits is the whole input; waiting for a button press after that is a wasted tap.
     if (digits.length === 6) void verify(digits);
   }
+
+  const legal = SITE + (lang === 'en' ? '/en' : '');
 
   return (
     <main className="screen signin">
@@ -112,7 +118,25 @@ export function SignIn() {
               {error}
             </p>
           )}
-          <button type="submit" className="btn-go disp" disabled={busy || !email.trim()}>
+          {/* The first code for a new address opens the account, so the terms are taken here. */}
+          <label className="si-agree">
+            <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+            <span className="box" aria-hidden="true">
+              <svg viewBox="0 0 16 16">
+                <path d="M3 8.5l3.5 3.5L13 4.5" />
+              </svg>
+            </span>
+            <span className="txt">
+              {t.signIn.agree.a}
+              <Doc href={`${legal}/terms/`}>{t.signIn.agree.terms}</Doc>
+              {t.signIn.agree.b}
+              <Doc href={`${legal}/privacy/`}>{t.signIn.agree.privacy}</Doc>
+              {t.signIn.agree.c}
+              <Doc href={`${legal}/consent/`}>{t.signIn.agree.consent}</Doc>
+              {t.signIn.agree.d}
+            </span>
+          </label>
+          <button type="submit" className="btn-go disp" disabled={busy || !email.trim() || !agreed}>
             {busy ? t.signIn.sending : t.signIn.send}
           </button>
         </form>
@@ -174,5 +198,14 @@ export function SignIn() {
         </div>
       )}
     </main>
+  );
+}
+
+/** A legal page opens beside the app; the tap does not tick the box it sits in. */
+function Doc({ href, children }: { href: string; children: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
+      {children}
+    </a>
   );
 }

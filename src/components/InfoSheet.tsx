@@ -12,7 +12,7 @@ import { showPill, toast } from './Pill';
 /** Google's image results for how an exercise is done. The query is in the name's own script:
  *  a Cyrillic name finds Russian pages, a Latin one English ones, whatever the app's language. */
 export function techniqueUrl(name: string): string {
-  const suffix = /[а-яё]/i.test(name) ? 'техника выполнения' : 'exercise form';
+  const suffix = /[а-я\u0451]/i.test(name) ? 'техника выполнения' : 'exercise form';
   return `https://www.google.com/search?udm=2&q=${encodeURIComponent(`${name} ${suffix}`)}`;
 }
 

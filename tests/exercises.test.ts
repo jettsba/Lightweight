@@ -22,7 +22,9 @@ describe('the exercise catalog', () => {
     expect(ru[0]!.lang).toBe('ru');
     expect(ru[0]!.item.ru.toLowerCase().startsWith('жим')).toBe(true);
     expect(searchCatalog('bench')[0]!.item.en).toBe('Bench press');
-    // A word inside the name, ё as е, and punctuation ignored.
+    // A word inside the name, yo (U+0451) typed as е, and punctuation ignored.
+    expect(searchCatalog('л\u0451жа').map((r) => r.item.en)).toEqual(searchCatalog('лежа').map((r) => r.item.en));
+    expect(searchCatalog('лежа').length).toBeGreaterThan(0);
     expect(searchCatalog('приседан').some((r) => r.item.en === 'Back squat')).toBe(true);
     expect(searchCatalog('farmers')[0]!.item.en).toBe("Farmer's walk");
     expect(searchCatalog('').length).toBe(0);

@@ -47,9 +47,9 @@ describe('a static plan', () => {
 });
 
 describe('nameKey', () => {
-  it('ignores case, spacing and ё', () => {
+  it('ignores case, spacing and yo (U+0451)', () => {
     expect(nameKey('  Bench   Press ')).toBe('bench press');
-    expect(nameKey('Подъёмы ног')).toBe(nameKey('подъемы НОГ'));
+    expect(nameKey('Подъ\u0451мы ног')).toBe(nameKey('подъемы НОГ'));
   });
   it('matches what migration 0006 wrote for the existing ASCII names', () => {
     for (const e of plan.exercises) expect(nameKey(e.name)).toBe(e.name.trim().toLowerCase());

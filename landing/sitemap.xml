@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://lightweight.lol/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lightweight.lol/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://lightweight.lol/en/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lightweight.lol/en/" />
+  </url>
+  <url>
+    <loc>https://lightweight.lol/en/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lightweight.lol/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://lightweight.lol/en/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lightweight.lol/en/" />
+  </url>
+  <url>
+    <loc>https://lightweight.lol/privacy/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lightweight.lol/privacy/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://lightweight.lol/en/privacy/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lightweight.lol/en/privacy/" />
+  </url>
+  <url>
+    <loc>https://lightweight.lol/en/privacy/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lightweight.lol/privacy/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://lightweight.lol/en/privacy/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lightweight.lol/en/privacy/" />
+  </url>
+  <url>
+    <loc>https://lightweight.lol/terms/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lightweight.lol/terms/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://lightweight.lol/en/terms/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lightweight.lol/en/terms/" />
+  </url>
+  <url>
+    <loc>https://lightweight.lol/en/terms/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lightweight.lol/terms/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://lightweight.lol/en/terms/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lightweight.lol/en/terms/" />
+  </url>
+  <url>
+    <loc>https://lightweight.lol/consent/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lightweight.lol/consent/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://lightweight.lol/en/consent/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lightweight.lol/en/consent/" />
+  </url>
+  <url>
+    <loc>https://lightweight.lol/en/consent/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lightweight.lol/consent/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://lightweight.lol/en/consent/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lightweight.lol/en/consent/" />
+  </url>
+</urlset>

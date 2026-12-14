@@ -12,7 +12,7 @@
   --line-2: rgba(233, 225, 205, 0.16);
   /* One accent ink for fills and text alike, and what reads on it. The dark theme with blood is
      the default; the others follow below, chosen in Settings (lib/themes.ts). */
-  --accent: #db3325;
+  --accent: #dd3e30;
   --on-accent: #0b0a09;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
@@ -58,11 +58,11 @@
   --on-accent: #ece5d4;
 }
 :root[data-theme='light'][data-accent='pine'] {
-  --accent: #13786b;
+  --accent: #127366;
   --on-accent: #ece5d4;
 }
 :root[data-theme='light'][data-accent='fluo'] {
-  --accent: #ca1f71;
+  --accent: #c11e6c;
   --on-accent: #ece5d4;
 }
 /* No accent: the type colour does the accent's job, one ink only. */
@@ -376,7 +376,7 @@ input::placeholder {
   color: var(--accent);
   box-shadow: inset 0 0 0 2px var(--accent);
 }
-/* Something behind you is not fully in the log. A ring, not a dot: red framed means "look at
+/* Something behind you is not fully in the log. A frame, not a dot: red framed means "look at
    this" in this system, red filled means "press this". Sits on the corner like a stamp. */
 .gap-mark {
   position: absolute;
@@ -384,7 +384,6 @@ input::placeholder {
   right: -5px;
   width: 12px;
   height: 12px;
-  border-radius: 50%;
   background: var(--ground);
   box-shadow: inset 0 0 0 2.5px var(--accent);
   animation: gap-in 320ms var(--ease-out) both;
@@ -1053,13 +1052,25 @@ small.tu {
 }
 .c-equip::before {
   background: var(--equip-body, var(--raise));
-  -webkit-mask: var(--equip-fill) center / contain no-repeat;
-  mask: var(--equip-fill) center / contain no-repeat;
+  -webkit-mask-image: var(--equip-fill);
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-image: var(--equip-fill);
+  mask-position: center;
+  mask-size: contain;
+  mask-repeat: no-repeat;
 }
 .c-equip::after {
   background: var(--equip-ink, var(--accent));
-  -webkit-mask: var(--equip-lines) center / contain no-repeat;
-  mask: var(--equip-lines) center / contain no-repeat;
+  -webkit-mask-image: var(--equip-lines);
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-image: var(--equip-lines);
+  mask-position: center;
+  mask-size: contain;
+  mask-repeat: no-repeat;
 }
 
 .c-hd {
@@ -2440,6 +2451,9 @@ small.tu {
 .colophon-line a {
   color: inherit;
   text-decoration: none;
+  white-space: pre;
+}
+.colophon-name {
   transition: color 0.15s;
 }
 .colophon-sep {
@@ -2452,7 +2466,7 @@ small.tu {
 }
 @media (hover: hover) {
   .colophon-by:hover,
-  .colophon-line a:hover {
+  .colophon-line a:hover .colophon-name {
     color: var(--accent);
   }
 }
@@ -3575,15 +3589,17 @@ table.log tr.row {
 
 /* The only screen you see before the app. One column, art on top, the field where the thumb
    already is. Both steps live here so the keyboard never drops between them. */
+/* The picture takes the spare height, the form sits at the bottom under the thumb. */
 .signin {
-  justify-content: center;
+  justify-content: flex-end;
   gap: 28px;
   padding-top: calc(16px + var(--safe-top));
 }
 .si-art {
   position: relative;
-  height: 180px;
-  flex: none;
+  flex: 1 1 180px;
+  min-height: 180px;
+  max-height: 440px;
   color: var(--accent);
 }
 .si-art .frame {
@@ -3688,6 +3704,75 @@ table.log tr.row {
 @keyframes si-shake {
   25% { transform: translateX(-3px); }
   75% { transform: translateX(3px); }
+}
+/* The terms: a square of the app's own, ticked with the accent, and the words beside it. The
+   real checkbox stays in the label, invisible, so keyboard and screen readers get a checkbox. */
+.si-agree {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 4px 0 6px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.si-agree input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.si-agree .box {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  box-shadow: inset 0 0 0 2px var(--fg);
+}
+.si-agree .box svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--ground);
+  stroke-width: 2.5;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  visibility: hidden;
+}
+.si-agree input:checked + .box {
+  background: var(--accent);
+  box-shadow: none;
+}
+.si-agree input:checked + .box svg {
+  visibility: visible;
+}
+.si-agree input:focus-visible + .box {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.si-agree .txt {
+  padding-top: 2px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+/* The links sit above the invisible checkbox, so a tap on one opens the page and ticks nothing. */
+.si-agree a {
+  position: relative;
+  z-index: 1;
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+@media (hover: hover) {
+  .si-agree a:hover {
+    color: var(--accent);
+  }
 }
 .si-alt {
   display: flex;
@@ -4759,9 +4844,25 @@ table.log .mid {
     --col: 1120px;
     --gutter: 40px;
   }
-  .done-screen,
-  .signin {
+  .done-screen {
     max-width: calc(760px + 2 * var(--gutter));
+  }
+  /* Sign-in on a wide screen: the picture on the left, the form on the right, both centred. */
+  .signin {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    align-content: center;
+    column-gap: 72px;
+    max-width: calc(1040px + 2 * var(--gutter));
+    padding-top: 40px;
+    padding-bottom: 40px;
+  }
+  .signin .si-art {
+    max-height: none;
+    min-height: 480px;
+  }
+  .signin .si-body {
+    align-self: center;
   }
   /* Home: the photograph on the left, everything you do on the right, Start at the bottom. */
   .home-screen {
