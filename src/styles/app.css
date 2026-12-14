@@ -3620,9 +3620,62 @@ table.log tr.row {
   opacity: 0.5;
   --ts: 64px;
 }
+.si-stage {
+  position: relative;
+  display: grid;
+}
+.si-stage > * {
+  grid-area: 1 / 1;
+}
+/* Between the steps the form goes under the app's loading grain: the ground prints over it in
+   three hard screens, sparse to dense, with the skeletons' live static on top while the server
+   answers; the next step then develops out of it (.develop's steps). */
+.si-veil {
+  position: absolute;
+  inset: -4px;
+  z-index: 5;
+  pointer-events: none;
+  background: var(--ground);
+  -webkit-mask-size: 52px;
+  mask-size: 52px;
+}
+.si-veil.bury {
+  animation: si-bury 360ms steps(1, end) both;
+}
+.si-veil.bury::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--fg);
+  opacity: 0.16;
+  -webkit-mask-image: var(--grain-50);
+  mask-image: var(--grain-50);
+  -webkit-mask-size: 52px;
+  mask-size: 52px;
+  animation: sk-static 480ms steps(1, end) infinite;
+}
+.si-veil.reveal {
+  animation: develop 420ms steps(1, end) both;
+}
+@keyframes si-bury {
+  0% { -webkit-mask-image: var(--grain-18); mask-image: var(--grain-18); }
+  33% { -webkit-mask-image: var(--grain-50); mask-image: var(--grain-50); }
+  66%, 100% { -webkit-mask-image: var(--grain-86); mask-image: var(--grain-86); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .si-veil {
+    display: none;
+  }
+}
 .si-body {
   display: grid;
   gap: 14px;
+}
+.si-held {
+  visibility: hidden;
+}
+.si-code-step {
+  align-self: center;
 }
 .si-h {
   margin: 0;
@@ -3712,7 +3765,7 @@ table.log tr.row {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr);
   gap: 12px;
-  align-items: start;
+  align-items: center;
   padding: 4px 0 6px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -3755,8 +3808,7 @@ table.log tr.row {
   outline-offset: 3px;
 }
 .si-agree .txt {
-  padding-top: 2px;
-  font-size: 13px;
+  font-size: 11px;
   line-height: 1.45;
   color: var(--muted);
 }
@@ -4861,7 +4913,7 @@ table.log .mid {
     max-height: none;
     min-height: 480px;
   }
-  .signin .si-body {
+  .signin .si-stage {
     align-self: center;
   }
   /* Home: the photograph on the left, everything you do on the right, Start at the bottom. */

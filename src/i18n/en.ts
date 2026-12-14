@@ -82,13 +82,13 @@ export const en = {
   },
 
   signIn: {
-    sub: 'Your training log. One email, one code, no password to forget.',
+    sub: 'Enter your email to sign up or sign in.',
     email: 'Email',
     sending: 'Sending…',
     send: 'Send code',
     checkMail: 'Check your mail',
-    sentBefore: 'Six digits sent to ',
-    sentAfter: (min: number) => `. It works for ${min} minutes.`,
+    sentBefore: 'Code sent to ',
+    sentAfter: (min: number) => `, valid for ${min} minutes.`,
     codeAria: 'Six-digit code',
     checking: 'Checking…',
     resendIn: (s: number) => `Resend in ${s}s`,
@@ -102,7 +102,7 @@ export const en = {
       consent: 'consent to data processing',
       d: '.',
     },
-    changeEmail: 'Change email',
+    changeEmail: 'Cancel',
     unreachable: 'Could not reach the server',
   },
 

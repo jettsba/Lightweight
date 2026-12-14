@@ -7,8 +7,9 @@ export { accentsOf, CLEAR, THEMES, type ThemeId } from './palette';
 /**
  * The theme and accent chosen on this device, painted onto <html> (the colours: lib/palette.ts).
  *
- * The theme is `auto` until chosen: it follows the device's light or dark appearance, live, so a
- * phone that turns dark at night takes the app with it. Each theme keeps its own accent, or a
+ * The theme is dark until chosen, the same black as the landing the visitor came from. `auto`
+ * follows the device's light or dark appearance, live, so a phone that turns dark at night takes
+ * the app with it; a device already here before dark became the default keeps `auto`, which it had. Each theme keeps its own accent, or a
  * switch to the other one and back would lose an ink the other theme does not have.
  * index.html reads the same keys before the first paint.
  */
@@ -38,7 +39,23 @@ function write(key: string, value: string | null) {
 
 function storedMode(): ThemeMode {
   const v = read(KEYS.theme);
-  return v === 'dark' || v === 'light' ? v : 'auto';
+  if (v === 'dark' || v === 'light' || v === 'auto') return v;
+  // Before 1.20.1 `auto` was the default and stored as nothing. A device signed in then (it holds
+  // the last visit's cache) keeps it, written down, so signing out later does not repaint it.
+  if (hadVisit()) {
+    write(KEYS.theme, 'auto');
+    return 'auto';
+  }
+  return 'dark';
+}
+
+function hadVisit(): boolean {
+  try {
+    for (let i = 0; i < localStorage.length; i++) if (localStorage.key(i)?.startsWith('lw.boot.')) return true;
+  } catch {
+    // No storage: a first visit as far as the theme goes.
+  }
+  return false;
 }
 
 const effective = (mode: ThemeMode): ThemeId => (mode === 'auto' ? system() : mode);
@@ -86,7 +103,7 @@ export const useTheme = create<State>((set, get) => {
     theme,
     accent,
     setMode: (next) => {
-      write(KEYS.theme, next === 'auto' ? null : next);
+      write(KEYS.theme, next);
       show(next);
     },
     setAccent: (id) => {

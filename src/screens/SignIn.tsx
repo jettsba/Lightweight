@@ -6,6 +6,8 @@ import lever from '../assets/dither/lever-worm.png';
 import speck from '../assets/dither/speck.png';
 
 const RESEND_SEC = 30;
+/** How long the grain takes to print over the form: a reply faster than this waits it out. */
+const BURY_MS = 360;
 /** The legal pages live on the landing, one set per language. */
 const SITE = 'https://lightweight.lol';
 
@@ -29,6 +31,11 @@ export function SignIn() {
   const [error, setError] = useState<string | null>(null);
   const [left, setLeft] = useState(0);
   const codeRef = useRef<HTMLInputElement>(null);
+  // The step change goes through the app's loading grain: the form is buried in it while the
+  // server answers, the next step develops out of it. `n` restarts the animation each time.
+  const [veil, setVeil] = useState<{ kind: 'bury' | 'reveal'; n: number } | null>(null);
+  const bury = () => setVeil((v) => ({ kind: 'bury', n: (v?.n ?? 0) + 1 }));
+  const reveal = () => setVeil((v) => ({ kind: 'reveal', n: (v?.n ?? 0) + 1 }));
   const emailRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -42,8 +49,9 @@ export function SignIn() {
     if (busy || !email.trim() || !agreed) return;
     setBusy(true);
     setError(null);
+    bury();
     try {
-      await api.auth.requestCode(email.trim());
+      await buried(api.auth.requestCode(email.trim()));
       setStep('code');
       setCode('');
       setLeft(RESEND_SEC);
@@ -53,20 +61,23 @@ export function SignIn() {
       setError(errText(t, err, t.signIn.unreachable));
     } finally {
       setBusy(false);
+      reveal();
     }
   }
 
   async function verify(value: string) {
     setBusy(true);
     setError(null);
+    bury();
     try {
-      await api.auth.verify(email.trim(), value);
+      await buried(api.auth.verify(email.trim(), value));
       await load();
     } catch (err) {
       setError(errText(t, err, t.signIn.unreachable));
       setCode('');
       codeRef.current?.focus();
       setBusy(false);
+      reveal();
     }
   }
 
@@ -89,8 +100,21 @@ export function SignIn() {
         </div>
       </div>
 
-      {step === 'email' ? (
-        <form className="si-body" onSubmit={sendCode}>
+      {/* Both steps share one cell. The email form stays laid out under the code step, unseen
+          and inert, so the cell keeps its height and the picture above never jumps; the code
+          step sits centred in it. */}
+      <div className="si-stage">
+        {veil && (
+          <div
+            key={veil.n}
+            className={`si-veil ${veil.kind}`}
+            aria-hidden="true"
+            onAnimationEnd={(e) => {
+              if (e.animationName === 'develop') setVeil(null);
+            }}
+          />
+        )}
+        <form className={step === 'email' ? 'si-body' : 'si-body si-held'} inert={step !== 'email'} onSubmit={sendCode}>
           <h1 className="si-h disp">Lightweight!</h1>
           <p className="si-sub">{t.signIn.sub}</p>
           <label className="si-field">
@@ -140,63 +164,65 @@ export function SignIn() {
             {busy ? t.signIn.sending : t.signIn.send}
           </button>
         </form>
-      ) : (
-        <div className="si-body">
-          <h1 className="si-h disp">{t.signIn.checkMail}</h1>
-          <p className="si-sub">
-            {t.signIn.sentBefore}
-            <b>{email.trim()}</b>
-            {t.signIn.sentAfter(15)}
-          </p>
-
-          {/* One real input behind six cells: iOS fills `one-time-code` into a field, not into
-              a row of boxes, and six separate inputs break paste and backspace. */}
-          <div className={error ? 'si-code bad' : 'si-code'} onClick={() => codeRef.current?.focus()}>
-            <input
-              ref={codeRef}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              enterKeyHint="go"
-              maxLength={6}
-              aria-label={t.signIn.codeAria}
-              aria-invalid={error ? true : undefined}
-              value={code}
-              disabled={busy}
-              onChange={(e) => onCode(e.target.value)}
-            />
-            {Array.from({ length: 6 }, (_, i) => (
-              <span key={i} className={i === code.length && !busy ? 'cell on' : 'cell'} aria-hidden="true">
-                {code[i] ?? ''}
-              </span>
-            ))}
-          </div>
-
-          {error && (
-            <p className="field-error" role="alert">
-              {error}
+        {step === 'code' && (
+          <div className="si-body si-code-step">
+            <h1 className="si-h disp">{t.signIn.checkMail}</h1>
+            <p className="si-sub">
+              {t.signIn.sentBefore}
+              <b>{email.trim()}</b>
+              {t.signIn.sentAfter(15)}
             </p>
-          )}
-          {busy && <p className="si-sub">{t.signIn.checking}</p>}
 
-          <div className="si-alt">
-            <button type="button" className="link" disabled={left > 0 || busy} onClick={() => void sendCode()}>
-              {left > 0 ? t.signIn.resendIn(left) : t.signIn.resend}
-            </button>
-            <button
-              type="button"
-              className="link"
-              onClick={() => {
-                setStep('email');
-                setCode('');
-                setError(null);
-                requestAnimationFrame(() => emailRef.current?.focus());
-              }}
-            >
-              {t.signIn.changeEmail}
-            </button>
+            {/* One real input behind six cells: iOS fills `one-time-code` into a field, not into
+              a row of boxes, and six separate inputs break paste and backspace. */}
+            <div className={error ? 'si-code bad' : 'si-code'} onClick={() => codeRef.current?.focus()}>
+              <input
+                ref={codeRef}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                enterKeyHint="go"
+                maxLength={6}
+                aria-label={t.signIn.codeAria}
+                aria-invalid={error ? true : undefined}
+                value={code}
+                disabled={busy}
+                onChange={(e) => onCode(e.target.value)}
+              />
+              {Array.from({ length: 6 }, (_, i) => (
+                <span key={i} className={i === code.length && !busy ? 'cell on' : 'cell'} aria-hidden="true">
+                  {code[i] ?? ''}
+                </span>
+              ))}
+            </div>
+
+            {error && (
+              <p className="field-error" role="alert">
+                {error}
+              </p>
+            )}
+            {busy && <p className="si-sub">{t.signIn.checking}</p>}
+
+            <div className="si-alt">
+              <button type="button" className="link" disabled={left > 0 || busy} onClick={() => void sendCode()}>
+                {left > 0 ? t.signIn.resendIn(left) : t.signIn.resend}
+              </button>
+              <button
+                type="button"
+                className="link"
+                onClick={() => {
+                  setStep('email');
+                  reveal();
+                  setCode('');
+                  setError(null);
+                  requestAnimationFrame(() => emailRef.current?.focus());
+                }}
+              >
+                {t.signIn.changeEmail}
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </main>
   );
 }
@@ -208,4 +234,11 @@ function Doc({ href, children }: { href: string; children: string }) {
       {children}
     </a>
   );
+}
+
+/** The request, held until the grain has printed over the form (not under reduced motion). */
+async function buried<V>(request: Promise<V>): Promise<V> {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return request;
+  const [value] = await Promise.all([request, new Promise((r) => setTimeout(r, BURY_MS))]);
+  return value;
 }
