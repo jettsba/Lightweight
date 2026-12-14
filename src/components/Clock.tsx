@@ -27,9 +27,10 @@ export function Clock({ seconds, className, stopwatch }: { seconds: number; clas
 }
 
 /** Any length of time in seconds, in the app's one format, unit letters set apart. */
-export function Dur({ seconds }: { seconds: number }) {
+export function Dur({ seconds, coarse }: { seconds: number; /** Drop the seconds once there are hours. */ coarse?: boolean }) {
   const t = useT();
-  return <UnitTime text={fmtHMS(seconds, t.unit.hms)} />;
+  const text = fmtHMS(seconds, t.unit.hms);
+  return <UnitTime text={coarse && seconds >= 3600 ? text.replace(/\s+\S+$/, '') : text} />;
 }
 
 /** A length written with unit letters ("25m 45s", "3м 0с"), the letters a step smaller so the

@@ -26,17 +26,22 @@ const BOX_W = 100;
 const BOX_H = 52;
 /** The least air between two boxes on one side: they never touch, however close their dots. */
 const BOX_GAP = 8;
+/** The least on-screen size of a box, in pixels per drawing unit: a short browser window that
+ *  shrinks the figure grows the boxes back to about what a phone shows when held by the width. */
+const BOX_MIN_SCALE = 0.85;
+/** How far the boxes may step out from the figure when the screen has width to spare. */
+const BOX_SHIFT = 10;
 
 /** Each box's centre on its side: at its dot's height, pushed down just enough to clear the one
  *  above it. The guide then bends from the dot to wherever its box landed. */
-function boxRows(points: { field: BodyField; y: number; side: 'l' | 'r' }[]): Map<BodyField, number> {
+function boxRows(points: { field: BodyField; y: number; side: 'l' | 'r' }[], h = BOX_H): Map<BodyField, number> {
   const out = new Map<BodyField, number>();
   for (const side of ['l', 'r'] as const) {
-    let floor = -Infinity;
+    let floor = h / 2;
     for (const p of points.filter((q) => q.side === side).sort((a, b) => a.y - b.y)) {
       const y = Math.max(p.y, floor);
       out.set(p.field, y);
-      floor = y + BOX_H + BOX_GAP;
+      floor = y + h + BOX_GAP;
     }
   }
   return out;
@@ -254,22 +259,32 @@ export function BodyScreen() {
   // A phone's figure is held by the width; when the screen leaves height to spare, the figure
   // grows into it (up to 15%) rather than floating in empty space above and below.
   const figRef = useRef<SVGSVGElement>(null);
-  const [grow, setGrow] = useState(1);
+  const [area, setArea] = useState<{ w: number; h: number } | null>(null);
   useLayoutEffect(() => {
     const el = figRef.current;
     if (!el) return;
     const fit = () => {
       const { width, height } = el.getBoundingClientRect();
-      if (width > 0) setGrow(Math.min(1.15, Math.max(1, (height / width) * (FIG_W / FIG_H))));
+      if (width > 0 && height > 0) setArea((a) => (a && a.w === width && a.h === height ? a : { w: width, h: height }));
     };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  // The dot rides on the grown figure; its box stays at the edge, the same size.
+  const grow = area ? Math.min(1.15, Math.max(1, (area.h / area.w) * (FIG_W / FIG_H))) : 1;
+  const figH = FIG_H * grow;
+  // Held by the height instead (a browser's short window), the drawing would shrink boxes and
+  // all: the view widens to the screen, the figure stays centred, and the boxes keep a size
+  // a thumb and an eye can use, stepping a little out from the figure into the spare width.
+  const px = area ? Math.min(area.w / FIG_W, area.h / figH) : 1;
+  const pad = area ? Math.max(0, (area.w / px - FIG_W) / 2) : 0;
+  const shift = Math.min(BOX_SHIFT, pad);
+  const k = Math.max(1, Math.min(BOX_MIN_SCALE / px, (BOX_W - shift + pad) / BOX_W));
+  const boxW = BOX_W * k;
+  // The dot rides on the grown figure; its box stays at the edge.
   const dots = useMemo(() => shape.points.map((pt) => ({ ...pt, x: CX + (pt.x - CX) * grow, y: pt.y * grow })), [shape, grow]);
-  const rows = useMemo(() => boxRows(dots), [dots]);
+  const rows = useMemo(() => boxRows(dots, BOX_H * k), [dots, k]);
   const lastFat = fat.fat[fat.fat.length - 1];
   const lastLean = fat.lean[fat.lean.length - 1];
   // The same week-over-week direction the cards and the chart show, as a bare arrow on a phone.
@@ -353,7 +368,7 @@ export function BodyScreen() {
           </div>
 
           <div className="figure-wrap">
-            <svg ref={figRef} className="figure" viewBox={`0 0 ${FIG_W} ${(FIG_H * grow).toFixed(1)}`} role="group" aria-label={t.body.figureAria}>
+            <svg ref={figRef} className="figure" viewBox={`${(-pad).toFixed(1)} 0 ${(FIG_W + 2 * pad).toFixed(1)} ${figH.toFixed(1)}`} role="group" aria-label={t.body.figureAria}>
               <defs>
                 <pattern id="grain-tile" width="48" height="48" patternUnits="userSpaceOnUse">
                   <image href={grain} width="48" height="48" />
@@ -370,7 +385,7 @@ export function BodyScreen() {
                 const by = rows.get(p.field) ?? p.y;
                 const v = body[p.field];
                 const label = t.body.field[p.field];
-                const tx = p.side === 'r' ? 380 - BOX_W - 2 : 2;
+                const tx = p.side === 'r' ? FIG_W - BOX_W - 2 + shift : BOX_W + 2 - shift - boxW;
                 return (
                   <g
                     key={p.field}
@@ -381,16 +396,18 @@ export function BodyScreen() {
                     onClick={() => open(p.field)}
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open(p.field))}
                   >
-                    <line className="guide" x1={p.x} y1={p.y} x2={p.side === 'r' ? tx : tx + BOX_W} y2={by} />
+                    <line className="guide" x1={p.x} y1={p.y} x2={p.side === 'r' ? tx : tx + boxW} y2={by} />
                     <circle cx={p.x} cy={p.y} r="5" />
-                    <rect x={tx} y={by - BOX_H / 2} width={BOX_W} height={BOX_H} />
-                    <text x={tx + 10} y={by - 7}>
-                      {label}
-                    </text>
-                    <text className="v" x={tx + 10} y={by + 16}>
-                      {v ? t.fmt.lengthNum(v.value) : 'X'}
-                      {v && <tspan className="u"> {t.fmt.lengthUnit}</tspan>}
-                    </text>
+                    <g transform={`translate(${tx.toFixed(1)} ${by.toFixed(1)}) scale(${k.toFixed(3)})`}>
+                      <rect x={0} y={-BOX_H / 2} width={BOX_W} height={BOX_H} />
+                      <text x={10} y={-7}>
+                        {label}
+                      </text>
+                      <text className="v" x={10} y={16}>
+                        {v ? t.fmt.lengthNum(v.value) : 'X'}
+                        {v && <tspan className="u"> {t.fmt.lengthUnit}</tspan>}
+                      </text>
+                    </g>
                   </g>
                 );
               })}

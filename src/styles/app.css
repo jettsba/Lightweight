@@ -2577,6 +2577,11 @@ small.tu {
   border-bottom: 1.5px solid var(--line);
   margin-bottom: 26px;
 }
+/* The profile's numbers end the page: the screen's own bottom padding is enough, or a phone
+   browser gets a page a few pixels taller than its window and scrolls into nothing. */
+.profile-tab .kpis {
+  margin-bottom: 0;
+}
 .kpis > div {
   padding: 14px 14px 14px 0;
 }

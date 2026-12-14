@@ -199,7 +199,7 @@ function ProfileTab() {
           <span>{t.profile.sets}</span>
         </div>
         <div>
-          <b className="disp">{tot ? <Dur seconds={tot.trained} /> : '—'}</b>
+          <b className="disp">{tot ? <Dur seconds={tot.trained} coarse /> : '—'}</b>
           <span>{t.profile.time}</span>
         </div>
         <div>
