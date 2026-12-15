@@ -13,11 +13,7 @@
 <p>A strength training log with no fluff.<br>The plan, the weights, a log with history — and guts.</p>
 
 <p>
-  <a href="https://lightweight.lol/en/"><img src="https://img.shields.io/badge/site-lightweight.lol-dd3e30?style=flat-square&labelColor=0b0a09" alt="lightweight.lol"></a>
-  <img src="https://img.shields.io/badge/PWA-iPhone--first-dd3e30?style=flat-square&labelColor=0b0a09" alt="iPhone-first PWA">
-  <img src="https://img.shields.io/badge/node-24-e9e1cd?style=flat-square&labelColor=0b0a09" alt="node 24">
-  <img src="https://img.shields.io/badge/runtime%20deps-0-e9e1cd?style=flat-square&labelColor=0b0a09" alt="zero runtime dependencies">
-  <img src="https://img.shields.io/badge/SQLite-one%20file-e9e1cd?style=flat-square&labelColor=0b0a09" alt="SQLite in one file">
+  <a href="https://lightweight.lol/en/"><img src="https://img.shields.io/badge/%20-lightweight.lol-dd3e30?style=flat-square&amp;labelColor=0b0a09&amp;logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTllMWNkIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iMTAiLz48cGF0aCBkPSJNMiAxMmgyMCIvPjxwYXRoIGQ9Ik0xMiAyYTE1LjMgMTUuMyAwIDAgMSA0IDEwIDE1LjMgMTUuMyAwIDAgMS00IDEwIDE1LjMgMTUuMyAwIDAgMS00LTEwIDE1LjMgMTUuMyAwIDAgMSA0LTEweiIvPjwvc3ZnPg==" alt="lightweight.lol"></a>
 </p>
 
 </div>
