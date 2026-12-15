@@ -1,8 +1,34 @@
-# Lightweight
+<div align="center">
 
-Workout log for the Batumi Block. iPhone-first PWA, desktop for analysis.
-React + Vite on the client, plain Node on the server, SQLite in one file.
-No runtime dependencies: the production image is Node plus one bundled script.
+<a href="https://lightweight.lol/en/"><img src="docs/media/banner.png" width="100%" alt="Lightweight, baby! A strength training log"></a>
+
+<p>
+  <a href="https://lightweight.lol/en/"><b>lightweight.lol</b></a> ·
+  <a href="https://lightweight.lol/">по-русски</a> ·
+  <a href="PRODUCT.md">product</a> ·
+  <a href="docs/SPEC.md">spec</a> ·
+  <a href="DESIGN.md">design</a> ·
+  <a href="docs/DEPLOY.md">deploy</a>
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/SQLite-one%20file-dd3e30?style=flat-square&labelColor=0b0a09" alt="SQLite in one file">
+  <img src="https://img.shields.io/badge/node-24-e9e1cd?style=flat-square&labelColor=0b0a09" alt="node 24">
+  <img src="https://img.shields.io/badge/runtime%20deps-0-e9e1cd?style=flat-square&labelColor=0b0a09" alt="zero runtime dependencies">
+  <img src="https://img.shields.io/badge/PWA-iPhone--first-e9e1cd?style=flat-square&labelColor=0b0a09" alt="iPhone-first PWA">
+</p>
+
+</div>
+
+A strength training log with no fluff. The plan for the week, last time's weights
+already filled in, a set in one tap, and a card that tells you when to add weight.
+Log, charts, body measurements. Built around the Batumi Block.
+
+iPhone-first PWA, desktop for analysis. React + Vite on the client, plain Node on the
+server, SQLite in one file. No runtime dependencies: the production image is Node plus
+one bundled script.
+
+## Run it
 
 ```bash
 fnm use        # Node 24
