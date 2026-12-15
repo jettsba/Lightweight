@@ -49,3 +49,12 @@ data-store/
 
 # Claude Code tooling, local to this machine
 .claude/
+
+# Dev notes, design work and design tooling: kept on this machine, not in the repo
+.impeccable/
+design/
+DESIGN.md
+PRODUCT.md
+docs/*.md
+scripts/dither/
+scripts/intro-frames.mjs
