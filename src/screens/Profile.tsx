@@ -211,7 +211,7 @@ function ProfileTab() {
   );
 }
 
-const AUTHOR_URL = 'https://t.me/casheaterr';
+const AUTHOR_URL = 'https://jettsba.dev';
 
 function SettingsTab() {
   const [me, setMe] = useState<{ email: string | null } | null>(null);
