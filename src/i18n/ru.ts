@@ -119,6 +119,7 @@ export const ru: Dict = {
     starts: 'Старт:',
     nothingYet: 'пока ничего — эта будет первой',
     starting: 'Запускаю…',
+    resume: 'Продолжить',
     updateBody: 'Обновить замеры',
     couldNotStart: 'Не получилось начать тренировку',
     welcome: 'Добро пожаловать!',

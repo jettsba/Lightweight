@@ -120,6 +120,7 @@ export const en = {
     starts: 'Starts:',
     nothingYet: 'nothing yet — this is the first',
     starting: 'Starting…',
+    resume: 'Resume workout',
     updateBody: 'Update body data',
     couldNotStart: 'Could not start the workout',
     welcome: 'Welcome!',
