@@ -68,9 +68,13 @@ docker compose up -d app
 
 if wait_healthy; then
   echo "update: healthy on $tag"
-  # Dangling layers only. Never `-a` and never `--volumes`: other projects share
-  # this daemon, and the volume is the training log.
-  docker image prune -f >/dev/null 2>&1 || true
+  # Keep the three newest builds of this app: the running one and two to roll back to.
+  # Only this repository is listed, so other projects are not touched. Docker itself
+  # refuses to remove an image that a container uses.
+  if [ -n "$repo" ]; then
+    docker images "$repo" --format '{{.Repository}}:{{.Tag}}' | tail -n +4 \
+      | xargs -r docker rmi >/dev/null 2>&1 || true
+  fi
   exit 0
 fi
 
