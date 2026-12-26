@@ -20,6 +20,10 @@
 
 <br>
 
+<p align="center">
+  <img src="docs/media/phones_en.webp" width="100%" alt="three phones: the start screen with the day to train, a bench press card with weights and reps, body measurements on a figure">
+</p>
+
 Lightweight is for logging a workout while you do it. Pick the day, start, and every
 card already holds the weight you lifted last time. Tap in the reps, move on. When all
 your sets hit the top of the range, the card tells you it is time to add weight, and the
