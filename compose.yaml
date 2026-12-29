@@ -20,6 +20,8 @@ services:
     image: ${IMAGE_REPO:-ghcr.io/jettsba/lightweight}:${IMAGE_TAG:-latest}
     container_name: lightweight
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:8082:8080"
     environment:
       # Sign-in is by email code; without a working mailer nobody can get in.
       NODE_ENV: production
