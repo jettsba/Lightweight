@@ -377,15 +377,18 @@ input::placeholder {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 /* Something behind you is not fully in the log. A frame, not a dot: red framed means "look at
-   this" in this system, red filled means "press this". Sits on the corner like a stamp. */
+   this" in this system, red filled means "press this". It takes the place of the button's corner,
+   2px proud of it: the ground ring cuts the button's frame 3px short of the mark. */
 .gap-mark {
   position: absolute;
-  top: -5px;
-  right: -5px;
-  width: 12px;
-  height: 12px;
+  top: -2px;
+  right: -2px;
+  width: 10px;
+  height: 10px;
   background: var(--ground);
-  box-shadow: inset 0 0 0 2.5px var(--accent);
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    0 0 0 3px var(--ground);
   animation: gap-in 320ms var(--ease-out) both;
 }
 @keyframes gap-in {
